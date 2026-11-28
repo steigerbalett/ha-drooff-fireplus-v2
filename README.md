@@ -83,7 +83,7 @@ Like the fire+ web application, the integration refuses changes while the fire+ 
 | `Draught`                 | Sensor | Chimney draught in Pa                                         |
 | `Heating progress`        | Sensor | Heating progress in percent (only available while `HEATING`)  |
 | `Operation status`        | Sensor | Operation status of the fireplace, shown in the language of Home Assistant. The states (for automations) are:<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Up to version 1.5 the states were upper-case (`REGULAR`, …). Automations and scripts that compare them have to be changed to the lower-case states. |
-| `Temperature`             | Sensor | Temperature inside the combustion chamber in °C               |
+| `Temperature`             | Sensor | Temperature inside the combustion chamber in °C, or in °F with the US customary unit system or when °F is chosen in the settings of the entity (also the attribute `max_temperature`) |
 | `Target temperature`      | Sensor | Target Temperature inside the combustion chamber in °C        |
 | `Recommended wood load`   | Sensor | Recommended amount of wood to add in kg (only recent devices) |
 | `Door`                    | Sensor | Door contact switch indicator                                 |

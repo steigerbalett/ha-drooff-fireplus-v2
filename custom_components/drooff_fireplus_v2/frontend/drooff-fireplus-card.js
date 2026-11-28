@@ -123,7 +123,7 @@ const DEFAULTS = {
   draught_optimal_to: -20,
   draught_partial_load: false,
   draught_show_optimal: false,
-  language: "auto", min_temperature: 80, max_temperature: 600, log_weight: 0.9, controls: true, layout: "auto", wall: "chamotte" };
+  language: "auto", temperature_unit: "auto", min_temperature: 80, max_temperature: 600, log_weight: 0.9, controls: true, layout: "auto", wall: "chamotte" };
 
 /* find the entities of the integration */
 const resolveFireplus = (hass, cfg = {}) => {
@@ -233,6 +233,8 @@ const I18N = {
       controls: "Bedienung erlauben (Brennleistung, Glutabbrand)",
       log_weight: "Gewicht eines Holzscheits (kg)",
       layout: "Layout",
+      temperature_unit: "Temperatureinheit",
+      unit_auto: "Wie in Home Assistant",
       language: "Sprache",
       advanced: "Erweitert: Kaminzug",
       draught_min: "Skala von (Pa)",
@@ -385,6 +387,8 @@ const I18N = {
       controls: "Allow controls (burn rate, ember burndown)",
       log_weight: "Weight of one log (kg)",
       layout: "Layout",
+      temperature_unit: "Temperature unit",
+      unit_auto: "As in Home Assistant",
       language: "Language",
       advanced: "Advanced: draught",
       draught_min: "Scale from (Pa)",
@@ -532,6 +536,8 @@ const I18N = {
       show: "Tonen (gevonden fire+ waarden)",
       controls: "Bediening toestaan",
       layout: "Indeling",
+      temperature_unit: "Temperatuureenheid",
+      unit_auto: "Zoals in Home Assistant",
       log_weight: "Gewicht van één blok (kg)",
       min_temperature: "Temperatuur zonder vlam (°C)",
       max_temperature: "Temperatuur voor volle vlam (°C)",
@@ -638,6 +644,8 @@ const I18N = {
       show: "Afficher (valeurs fire+ détectées)",
       controls: "Autoriser les commandes",
       layout: "Disposition",
+      temperature_unit: "Unité de température",
+      unit_auto: "Comme dans Home Assistant",
       log_weight: "Poids d'une bûche (kg)",
       min_temperature: "Température sans flamme (°C)",
       max_temperature: "Température pour pleine flamme (°C)",
@@ -788,6 +796,8 @@ const I18N = {
       show: "Mostra (valori fire+ rilevati)",
       controls: "Consenti comandi",
       layout: "Disposizione",
+      temperature_unit: "Unità di temperatura",
+      unit_auto: "Come in Home Assistant",
       log_weight: "Peso di un ciocco (kg)",
       min_temperature: "Temperatura senza fiamma (°C)",
       max_temperature: "Temperatura per fiamma piena (°C)",
@@ -892,6 +902,8 @@ const I18N = {
       show: "Pokaż (wykryte wartości fire+)",
       controls: "Zezwól na sterowanie",
       layout: "Układ",
+      temperature_unit: "Jednostka temperatury",
+      unit_auto: "Jak w Home Assistant",
       log_weight: "Waga jednego polana (kg)",
       min_temperature: "Temperatura bez płomienia (°C)",
       max_temperature: "Temperatura pełnego płomienia (°C)",
@@ -996,6 +1008,8 @@ const I18N = {
       show: "Zobrazit (nalezené hodnoty fire+)",
       controls: "Povolit ovládání",
       layout: "Rozvržení",
+      temperature_unit: "Jednotka teploty",
+      unit_auto: "Jako v Home Assistant",
       log_weight: "Hmotnost jednoho polena (kg)",
       min_temperature: "Teplota bez plamene (°C)",
       max_temperature: "Teplota pro plný plamen (°C)",
@@ -1100,6 +1114,8 @@ const I18N = {
       show: "Vis (fundne fire+ værdier)",
       controls: "Tillad betjening",
       layout: "Layout",
+      temperature_unit: "Temperaturenhed",
+      unit_auto: "Som i Home Assistant",
       log_weight: "Vægt af ét brændestykke (kg)",
       min_temperature: "Temperatur uden flamme (°C)",
       max_temperature: "Temperatur for fuld flamme (°C)",
@@ -1206,6 +1222,10 @@ const SIM_PHASES = [
 ];
 const SIM_CYCLE = SIM_PHASES.reduce((a, ph) => a + ph.dur, 0);
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+/* the card works in °C, temperature entities may be in °F (unit system or setting of the entity) */
+const toC = (v, unit) => (unit === "°F" ? ((v - 32) * 5) / 9 : v);
+const fromC = (c, unit) => (unit === "°F" ? (c * 9) / 5 + 32 : c);
+
 const num = (s) => {
   if (!s) return NaN;
   const v = parseFloat(s.state);
@@ -2574,7 +2594,7 @@ class DrooffFireplusCard extends HTMLElement {
     const statusObj = this._st("operation_status");
     const status = usable(statusObj) ? normStatus(statusObj.state) : "UNKNOWN";
     const tempObj = this._st("temperature");
-    const temp = num(tempObj);
+    const temp = this._tempC("temperature");
     const fx = this._intensity(status, temp);
 
     /* flame */
@@ -2639,16 +2659,18 @@ class DrooffFireplusCard extends HTMLElement {
     /* temperature */
     if (this._show("temperature") && usable(tempObj)) {
       const sub = [];
-      const tgt = num(this._st("target_temperature"));
-      if (this._show("target_temperature") && Number.isFinite(tgt)) sub.push(`${esc(t.target)} ${Math.round(tgt)} °C`);
-      const mx = parseFloat(tempObj.attributes.max_temperature);
-      if (this._show("max_temperature") && Number.isFinite(mx)) sub.push(`${esc(t.max)} ${Math.round(mx)} °C`);
+      const unit = this._dispUnit();
+      const tgt = this._tempC("target_temperature");
+      if (this._show("target_temperature") && Number.isFinite(tgt)) sub.push(`${esc(t.target)} ${this._tDisp(tgt)} ${unit}`);
+      /* the maximum temperature is in the unit of the temperature sensor */
+      const mx = toC(parseFloat(tempObj.attributes.max_temperature), this._tUnit("temperature"));
+      if (this._show("max_temperature") && Number.isFinite(mx)) sub.push(`${esc(t.max)} ${this._tDisp(mx)} ${unit}`);
       if (this._gfx("temp_ring")) parts.push(this._tempRing(temp, tgt, mx, t, sub));
       else parts.push(`
         <div class="row">
           <span class="label">${esc(t.temperature)}</span>
           <div class="temp">
-            <div class="big">${Math.round(temp)}<small>°C</small></div>
+            <div class="big">${this._tDisp(temp)}<small>${unit}</small></div>
             ${sub.length ? `<div class="sub">${sub.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
           </div>
         </div>`);
@@ -2886,6 +2908,30 @@ class DrooffFireplusCard extends HTMLElement {
     return Array.isArray(this._config.graphics) && this._config.graphics.includes(key);
   }
 
+  /* unit of a temperature entity */
+  _tUnit(key) {
+    const s = this._st(key);
+    return (s && s.attributes && s.attributes.unit_of_measurement) || "°C";
+  }
+
+  /* temperature of an entity in °C */
+  _tempC(key) {
+    return toC(num(this._st(key)), this._tUnit(key));
+  }
+
+  /* unit shown in the card: automatic = that of the temperature sensor */
+  _dispUnit() {
+    const u = this._config.temperature_unit;
+    if (u === "fahrenheit") return "°F";
+    if (u === "celsius") return "°C";
+    return this._tUnit("temperature") === "°F" ? "°F" : "°C";
+  }
+
+  /* rounded temperature in the unit shown */
+  _tDisp(c) {
+    return Math.round(fromC(c, this._dispUnit()));
+  }
+
   /* history of temperature, target and status (and wood load) from the recorder */
   async _fetchHistory(force = false) {
     const needs = ["temp_history", "timeline", "wood_usage"].some((k) => this._gfx(k));
@@ -2952,15 +2998,17 @@ class DrooffFireplusCard extends HTMLElement {
     const t0 = now - hours * 3600 * 1000;
     const W = 300;
     const H = 70;
-    const pts = (h ? h.temp : []).map(([x, v]) => [x, parseFloat(v)]).filter(([, v]) => Number.isFinite(v));
-    const cur = num(this._st("temperature"));
+    const unit = this._tUnit("temperature");
+    const pts = (h ? h.temp : []).map(([x, v]) => [x, toC(parseFloat(v), unit)]).filter(([, v]) => Number.isFinite(v));
+    const cur = this._tempC("temperature");
     if (Number.isFinite(cur)) pts.push([now, cur]);
     /* value at the start of the window */
     const inWin = pts.filter(([x]) => x >= t0);
     const before = pts.filter(([x]) => x < t0).pop();
     if (before) inWin.unshift([t0, before[1]]);
     if (inWin.length < 2) return `<div class="row"><span class="label">${esc(t.temp_history)}</span><div class="sub" style="color:var(--secondary-text-color);font-size:0.85em">${esc(t.no_history)}</div></div>`;
-    const tg = (h ? h.target : []).map(([x, v]) => [x, parseFloat(v)]).filter(([, v]) => Number.isFinite(v));
+    const tUnit = this._tUnit("target_temperature");
+    const tg = (h ? h.target : []).map(([x, v]) => [x, toC(parseFloat(v), tUnit)]).filter(([, v]) => Number.isFinite(v));
     const vmax = Math.max(100, ...inWin.map(([, v]) => v), ...tg.map(([, v]) => v)) * 1.08;
     const X = (x) => ((x - t0) / (now - t0)) * W;
     const Y = (v) => H - 4 - (v / vmax) * (H - 10);
@@ -2970,12 +3018,12 @@ class DrooffFireplusCard extends HTMLElement {
     });
     const area = `${d} V${H} H0 Z`;
     let target = "";
-    const tgt = num(this._st("target_temperature"));
+    const tgt = this._tempC("target_temperature");
     if (Number.isFinite(tgt)) target = `<line x1="0" x2="${W}" y1="${Y(tgt).toFixed(1)}" y2="${Y(tgt).toFixed(1)}" stroke="#43a047" stroke-width="1" stroke-dasharray="4 3"/>`;
     const peak = Math.max(...inWin.map(([, v]) => v));
     return `
       <div class="row">
-        <div class="top"><span class="label">${esc(t.temp_history)}</span><span class="sub2">${esc(t.max)} ${Math.round(peak)} °C</span></div>
+        <div class="top"><span class="label">${esc(t.temp_history)}</span><span class="sub2">${esc(t.max)} ${this._tDisp(peak)} ${this._dispUnit()}</span></div>
         <svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
           <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#ff7043" stop-opacity="0.55"/><stop offset="1" stop-color="#ff7043" stop-opacity="0"/>
@@ -3112,8 +3160,8 @@ class DrooffFireplusCard extends HTMLElement {
             ${v > 0 ? arc(0, Math.max(v, scaleMax * 0.01), "url(#trg)", 8) : ""}
             ${this._show("target_temperature") ? mark(tgt, "#43a047") : ""}
             ${this._show("max_temperature") ? mark(mx, "var(--secondary-text-color)") : ""}
-            <text x="50" y="54" text-anchor="middle" font-size="20" fill="var(--primary-text-color)">${Math.round(v)}</text>
-            <text x="50" y="68" text-anchor="middle" font-size="8" fill="var(--secondary-text-color)">°C</text>
+            <text x="50" y="54" text-anchor="middle" font-size="20" fill="var(--primary-text-color)">${this._tDisp(v)}</text>
+            <text x="50" y="68" text-anchor="middle" font-size="8" fill="var(--secondary-text-color)">${this._dispUnit()}</text>
           </svg>
           ${sub.length ? `<div class="sub">${sub.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
         </div>
@@ -3675,6 +3723,19 @@ class DrooffFireplusCardEditor extends HTMLElement {
             ? [{ name: "draught_optimal_from_partial", selector: { number: { min: -100, max: 0, step: 0.5, mode: "box" } } }]
             : []),
         ],
+      },
+      {
+        name: "temperature_unit",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: [
+              { value: "auto", label: t.editor.unit_auto },
+              { value: "celsius", label: "°C" },
+              { value: "fahrenheit", label: "°F" },
+            ],
+          },
+        },
       },
       {
         name: "layout",

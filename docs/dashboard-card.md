@@ -37,6 +37,7 @@ A Lovelace dashboard card for the Home Assistant integration [Drooff fire+ V2](h
   - `temp_ring` temperature as ring with target and maximum markers
   - `draught_gauge` chimney draught as gauge instead of a tile (see above)
 - **Simulate fire**: button in the card editor that plays all phases once in the preview without touching the stove
+- **°C or °F**: by default the card shows temperatures in the unit of the temperature sensor, which follows the unit system of Home Assistant or the unit chosen in the settings of the entity. **Temperature unit** (`temperature_unit`) sets °C or °F for the card only
 - **Languages**: German, English, Dutch, French, Italian, Polish, Czech, Danish – automatically from the user language or fixed (`language`). Any other language can be added with your own language code and `translations`.
 - Card version is shown at the bottom of the card editor
 - The animation pauses while the card is not visible
@@ -61,8 +62,9 @@ Everything else is detected automatically.
 | `language` | `auto` | `auto` (user language), `de`, `en`, `nl`, `fr`, `it`, `pl`, `cs`, `da` or any own code (e.g. `es`) |
 | `translations` | – | Own texts that override the built-in ones; missing texts fall back to English (see [template](examples/translations-template.yaml)) |
 | `device` | first fire+ device | Device id, only needed with several stoves |
-| `min_temperature` | `80` | Chamber temperature below which no flame is shown (°C) |
-| `max_temperature` | `600` | Temperature for the full flame (°C) |
+| `temperature_unit` | `auto` | Unit of the temperatures in the card: `auto` (like the temperature sensor), `celsius` or `fahrenheit` |
+| `min_temperature` | `80` | Chamber temperature below which no flame is shown (always °C, also when the card shows °F) |
+| `max_temperature` | `600` | Temperature for the full flame (always °C) |
 | `log_weight` | `0.9` | Weight of one log in kg (converts the wood load into logs) |
 | `wall` | `chamotte` | Chamber background: `chamotte` (three fire-clay plates like in Drooff stoves), `bricks_light`, `bricks_dark` |
 | `stove_image` | – | Picture of the stove (file picker in the editor, or a URL like `/local/stove.png`). Without it the open fireplace is shown |

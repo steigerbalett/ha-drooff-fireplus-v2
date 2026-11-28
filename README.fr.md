@@ -85,7 +85,7 @@ Comme l'application web du fire+, l'intégration refuse les modifications tant q
 | `Tirage`                       | Sensor | Tirage de la cheminée en Pa                                   |
 | `Progression de l'allumage`    | Sensor | Progression de l'allumage en pour cent (uniquement pendant `heating`) |
 | `État de fonctionnement`       | Sensor | État de fonctionnement du poêle, affiché dans la langue de Home Assistant. Les états (pour les automatisations) sont :<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Jusqu'à la version 1.5, les états étaient en majuscules (`REGULAR`, …). Les automatisations et scripts qui les comparent doivent être adaptés aux états en minuscules. |
-| `Température`                  | Sensor | Température dans la chambre de combustion en °C               |
+| `Température`                  | Sensor | Température dans la chambre de combustion en °C, ou en °F avec le système d'unités américain ou si °F est choisi dans les paramètres de l'entité (aussi l'attribut `max_temperature`) |
 | `Température cible`            | Sensor | Température cible dans la chambre de combustion en °C         |
 | `Charge de bois recommandée`   | Sensor | Quantité de bois recommandée à ajouter en kg (uniquement les appareils récents) |
 | `Porte`                        | Sensor | Indicateur du contact de porte                                |

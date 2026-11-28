@@ -37,6 +37,7 @@ Eine Dashboard-Card für die Home-Assistant-Integration [Drooff fire+ V2](https:
   - `temp_ring` Temperatur als Ring mit Ziel- und Max-Markierung
   - `draught_gauge` Kaminzug als Zeigerinstrument statt als Kachel (siehe oben)
 - **Feuer simulieren**: Button im Card-Editor, spielt in der Vorschau einmal alle Phasen durch, ohne den Ofen zu verändern
+- **°C oder °F**: Standardmäßig zeigt die Card Temperaturen in der Einheit des Temperatursensors. Sie folgt dem Einheitensystem von Home Assistant oder der Einheit, die in den Einstellungen der Entität gewählt ist. **Temperatureinheit** (`temperature_unit`) legt °C oder °F nur für die Card fest
 - **Sprachen**: Deutsch, Englisch, Niederländisch, Französisch, Italienisch, Polnisch, Tschechisch, Dänisch – automatisch nach Benutzersprache oder fest eingestellt (`language`). Weitere Sprachen über einen eigenen Sprachcode und `translations`.
 - Die Card-Version steht unten im Card-Editor
 - Die Animation pausiert, wenn die Card nicht sichtbar ist
@@ -61,8 +62,9 @@ Alles Weitere wird automatisch erkannt.
 | `language` | `auto` | `auto` (Benutzersprache), `de`, `en`, `nl`, `fr`, `it`, `pl`, `cs`, `da` oder ein eigener Code (z. B. `es`) |
 | `translations` | – | Eigene Texte, überschreiben die eingebauten; fehlende Texte fallen auf Englisch zurück (siehe [Vorlage](examples/translations-template.yaml)) |
 | `device` | erstes fire+ Gerät | Geräte-ID, nur bei mehreren Öfen nötig |
-| `min_temperature` | `80` | Brennraumtemperatur, unter der keine Flamme gezeigt wird (°C) |
-| `max_temperature` | `600` | Temperatur für die volle Flamme (°C) |
+| `temperature_unit` | `auto` | Einheit der Temperaturen in der Card: `auto` (wie der Temperatursensor), `celsius` oder `fahrenheit` |
+| `min_temperature` | `80` | Brennraumtemperatur, unter der keine Flamme gezeigt wird (immer °C, auch wenn die Card °F zeigt) |
+| `max_temperature` | `600` | Temperatur für die volle Flamme (immer °C) |
 | `log_weight` | `0.9` | Gewicht eines Holzscheits in kg (Umrechnung der Holzauflage in Scheite) |
 | `wall` | `chamotte` | Brennraum-Hintergrund: `chamotte` (drei Schamotteplatten wie bei Drooff), `bricks_light` (Mauer hell), `bricks_dark` (Mauer dunkel) |
 | `stove_image` | – | Bild des Ofens (Dateiauswahl im Editor oder URL wie `/local/ofen.png`). Ohne Bild wird die Feuerstelle gezeigt |

@@ -83,7 +83,7 @@ Wie die fire+ Webapp lehnt die Integration Änderungen ab, solange der fire+ nic
 | `Feinzug` | Sensor | Kaminzug in Pa |
 | `Anheizfortschritt` | Sensor | Fortschritt des Anheizens in Prozent (nur beim Anheizen verfügbar) |
 | `Betriebsstatus` | Sensor | Betriebszustand des Ofens, angezeigt in der Sprache von Home Assistant. Die Werte (für Automationen) sind:<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Bis Version 1.5 waren die Werte großgeschrieben (`REGULAR`, …). Automationen und Skripte, die sie vergleichen, müssen auf die kleingeschriebenen Werte umgestellt werden. |
-| `Temperatur` | Sensor | Temperatur im Brennraum in °C |
+| `Temperatur` | Sensor | Temperatur im Brennraum in °C, in °F beim US-Einheitensystem oder wenn in den Einstellungen der Entität °F gewählt ist (auch das Attribut `max_temperature`) |
 | `Zieltemperatur` | Sensor | Zieltemperatur im Brennraum in °C |
 | `Empfohlene Holzauflage` | Sensor | Empfohlene Holzmenge zum Nachlegen in kg (nur neuere Geräte) |
 | `Tür` | Binärsensor | Türkontakt |

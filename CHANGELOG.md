@@ -6,6 +6,8 @@ Beta: HACS offers it once *Show beta versions* is switched on for the repository
 
 - Dashboard card 1.0.14: the chimney draught gauge is switched on like the temperature ring, as **Chimney draught as gauge** (`draught_gauge`) in the list of additional graphics (#15). The separate setting *Draught display* (`draught_display`) is gone. Cards with `draught_display: gauge` keep their gauge, the editor stores it as `draught_gauge` at the next change.
 - Dashboard card: the additional graphic *Air slider as flap* (`air_flap`) is removed (#15). The air slider is shown as a bar with its value, as without the graphic. Cards that had it switched on simply no longer show the flap.
+- Temperatures in °F (#13): the sensors *Temperature* and *Target temperature* already follow the unit system of Home Assistant or the unit chosen in the settings of the entity. The attribute `max_temperature` of *Temperature* now follows that unit too, instead of always being °C.
+- Dashboard card: new setting **Temperature unit** (`temperature_unit`): *As in Home Assistant* (default, the unit of the temperature sensor), °C or °F. Temperature, target and maximum, the temperature ring and the temperature history use it. The flame thresholds stay in °C.
 - Blueprint: only `source_url` points to the new release, nothing else changed.
 
 ## 2.0.8

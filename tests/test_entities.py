@@ -5,8 +5,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from homeassistant.const import UnitOfTemperature
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
 from custom_components.drooff_fireplus_v2.const import DOMAIN
 
@@ -33,6 +35,37 @@ def entity_id(hass: HomeAssistant, config_entry: MockConfigEntry, suffix: str) -
     )
     assert result, suffix
     return result
+
+
+async def test_temperature_in_fahrenheit(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    """With US customary units the temperatures and the maximum temperature are in °F."""
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    mock_fireplus(aioclient_mock)
+    await setup_integration(hass, config_entry)
+    temperature = hass.states.get(entity_id(hass, config_entry, "sensor.temperature"))
+    assert temperature.attributes["unit_of_measurement"] == UnitOfTemperature.FAHRENHEIT
+    assert float(temperature.state) == 968
+    assert temperature.attributes["max_temperature"] == 1187.6
+    target = hass.states.get(entity_id(hass, config_entry, "sensor.target_temperature"))
+    assert float(target.state) == 896
+
+
+async def test_temperature_unit_of_the_entity(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    """A unit chosen in the settings of the entity also applies to the maximum temperature."""
+    mock_fireplus(aioclient_mock)
+    await setup_integration(hass, config_entry)
+    temperature_id = entity_id(hass, config_entry, "sensor.temperature")
+    er.async_get(hass).async_update_entity_options(
+        temperature_id, "sensor", {"unit_of_measurement": UnitOfTemperature.FAHRENHEIT}
+    )
+    await hass.async_block_till_done()
+    temperature = hass.states.get(temperature_id)
+    assert float(temperature.state) == 968
+    assert temperature.attributes["max_temperature"] == 1187.6
 
 
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")

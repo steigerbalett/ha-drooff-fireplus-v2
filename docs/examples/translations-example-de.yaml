@@ -103,6 +103,8 @@ translations:
     controls: "Bedienung erlauben (Brennleistung, Glutabbrand)"
     log_weight: "Gewicht eines Holzscheits (kg)"
     layout: "Layout"
+    temperature_unit: "Temperatureinheit"
+    unit_auto: "Wie in Home Assistant"
     language: "Sprache"
     advanced: "Erweitert: Kaminzug"
     draught_min: "Skala von (Pa)"

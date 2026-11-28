@@ -101,6 +101,8 @@ translations:
     controls: "Allow controls (burn rate, ember burndown)"
     log_weight: "Weight of one log (kg)"
     layout: "Layout"
+    temperature_unit: "Temperature unit"
+    unit_auto: "As in Home Assistant"
     language: "Language"
     advanced: "Advanced: draught"
     draught_min: "Scale from (Pa)"
