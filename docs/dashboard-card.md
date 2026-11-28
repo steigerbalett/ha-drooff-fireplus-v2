@@ -28,14 +28,14 @@ A Lovelace dashboard card for the Home Assistant integration [Drooff fire+ V2](h
 - Burn rate (1–6 or 1–7, only Eco and Power on stoves with the Blue Angel label) and ember burndown can be changed directly in the card (`controls: false` turns this off). Like the fire+ web app, controls are locked while a remote control, room controller or the panel controls the fire+
 - Settings and diagnostics of the fire+: LED on/off, LED brightness and volume (with slider), Wi-Fi signal, Ethernet link, operating time
 - **Automatic detection**: the card editor finds the fire+ device and all of its entities and preselects everything your device provides under “Show”. Unticking hides the value. The detected entities are listed under “Entities” and can be changed.
-- **Chimney draught as gauge** (optional): scale from +10 Pa (left) to −30 Pa (right). The fire+ reports the draught as negative pressure, so negative values are good. Zones: +10 to 0 red (overpressure), 0 to −12 grey (weak draught), −12 to −20 dark green (optimal), −20 to −30 light green (OK, strong draught). Everything adjustable under “Advanced: draught”
+- **Chimney draught as gauge** (optional, `draught_gauge` under the additional graphics, like the temperature ring): scale from +10 Pa (left) to −30 Pa (right). The fire+ reports the draught as negative pressure, so negative values are good. Zones: +10 to 0 red (overpressure), 0 to −12 grey (weak draught), −12 to −20 dark green (optimal), −20 to −30 light green (OK, strong draught). Everything adjustable under “Advanced: draught”
 - **Additional graphics** (each optional, off by default):
   - `temp_history` temperature history of the last hours with target line (from the HA recorder)
   - `timeline` burn timeline as coloured band with legend
   - `wood_usage` estimated wood usage per day (every heating up / adding wood counts as one load with the wood load recommended at that time, otherwise `wood_per_load`)
   - `heating_ring` glowing progress ring around the window while heating up
-  - `air_flap` air slider as animated damper flap
   - `temp_ring` temperature as ring with target and maximum markers
+  - `draught_gauge` chimney draught as gauge instead of a tile (see above)
 - **Simulate fire**: button in the card editor that plays all phases once in the preview without touching the stove
 - **Languages**: German, English, Dutch, French, Italian, Polish, Czech, Danish – automatically from the user language or fixed (`language`). Any other language can be added with your own language code and `translations`.
 - Card version is shown at the bottom of the card editor
@@ -72,13 +72,12 @@ Everything else is detected automatically.
 | `stove_window_soft` | `false` | Lets the edge of the window fade into the picture. Set for the pictures of Drooff chosen in the editor |
 | `stove_picture` | – | Picture of Drooff chosen in the editor (only used by the editor) |
 | `stove_window_debug` | `false` | Shows the window as red frame for alignment |
-| `draught_display` | `tile` | Chimney draught as `tile` or `gauge` |
 | `draught_min` / `draught_max` | `-30` / `10` | Gauge scale in Pa (strong draught on the right, overpressure on the left) |
 | `draught_optimal_from` / `draught_optimal_to` | `-12` / `-20` | Optimal range in Pa (dark green). Between 0 and `draught_optimal_from` is grey, beyond `draught_optimal_to` light green, above 0 red |
 | `draught_show_optimal` | `false` | Shows the optimal range as a small, muted text below the current draught (gauge only) |
 | `draught_partial_load` | `false` | **Experimental.** At partial load (burn rate 1–3, 1–4 with firmware 1.x) the optimal range starts at `draught_optimal_from_partial` |
 | `draught_optimal_from_partial` | – | Start of the optimal range at partial load, only with `draught_partial_load: true`. Set when you choose a stove model with a partial-load value |
-| `graphics` | `[]` | Additional graphics: `temp_history`, `timeline`, `wood_usage`, `heating_ring`, `air_flap`, `temp_ring` |
+| `graphics` | `[]` | Additional graphics: `temp_history`, `timeline`, `wood_usage`, `heating_ring`, `temp_ring`, `draught_gauge`. Until card 1.0.13 the gauge was `draught_display: gauge`, such configurations keep working |
 | `history_hours` | `6` | Time span of temperature history and timeline in hours |
 | `wood_days` | `7` | Number of days for the wood usage |
 | `wood_per_load` | `2` | kg per load if there is no wood load sensor |

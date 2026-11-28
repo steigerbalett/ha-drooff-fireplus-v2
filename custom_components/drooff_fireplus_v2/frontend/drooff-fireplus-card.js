@@ -6,7 +6,7 @@
  * next to the values of the fire+ combustion control. Every value can be hidden.
  */
 
-const CARD_VERSION = "1.0.13";
+const CARD_VERSION = "1.0.14";
 const DOMAIN = "drooff_fireplus_v2";
 /* share of the window on each side that fades into the picture (stove_window_soft) */
 const SOFT_EDGE = 0.15;
@@ -100,13 +100,23 @@ const NEEDS = {
 const DEFAULT_HIDE = ["brightness", "volume", "wifi", "ethernet"];
 const hideList = (cfg) => (Array.isArray(cfg.hide) ? cfg.hide : DEFAULT_HIDE);
 
-const GRAPHICS = ["temp_history", "timeline", "wood_usage", "heating_ring", "air_flap", "temp_ring"];
+const GRAPHICS = ["temp_history", "timeline", "wood_usage", "heating_ring", "temp_ring", "draught_gauge"];
+
+/* until card 1.0.13 the gauge was set with draught_display and the air slider could be a flap */
+const migrate = (config) => {
+  const cfg = { ...config };
+  let gfx = Array.isArray(cfg.graphics) ? cfg.graphics.filter((k) => GRAPHICS.includes(k)) : [];
+  if (cfg.draught_display === "gauge" && !gfx.includes("draught_gauge")) gfx = [...gfx, "draught_gauge"];
+  delete cfg.draught_display;
+  if (gfx.length) cfg.graphics = gfx;
+  else delete cfg.graphics;
+  return cfg;
+};
 
 const DEFAULTS = {
   history_hours: 6,
   wood_days: 7,
   wood_per_load: 2,
-  draught_display: "tile",
   draught_min: -30,
   draught_max: 10,
   draught_optimal_from: -12,
@@ -224,7 +234,6 @@ const I18N = {
       log_weight: "Gewicht eines Holzscheits (kg)",
       layout: "Layout",
       language: "Sprache",
-      draught_display: "Kaminzug-Anzeige",
       advanced: "Erweitert: Kaminzug",
       draught_min: "Skala von (Pa)",
       draught_max: "Skala bis (Pa)",
@@ -234,8 +243,6 @@ const I18N = {
       draught_partial_load: "Teillast berücksichtigen (experimentell)",
       draught_optimal_from_partial: "Optimal ab bei Teillast (Pa)",
       lang_auto: "Automatisch (Benutzersprache)",
-      draught_tile: "Kachel",
-      draught_gauge: "Zeigerinstrument (Gauge)",
       layout_horizontal: "Nebeneinander",
       layout_vertical: "Untereinander",
       advanced_language: "Erweitert: Sprache / eigene Übersetzung",
@@ -305,7 +312,7 @@ const I18N = {
       wifi: "WLAN-Signal",
       ethernet: "LAN-Verbindung",
     },
-    graphics_labels: {temp_history: "Temperaturverlauf", timeline: "Abbrand-Zeitleiste", wood_usage: "Holzverbrauch pro Tag", heating_ring: "Anheizfortschritt als Ring", air_flap: "Luftschieber als Klappe", temp_ring: "Temperatur als Ring" },
+    graphics_labels: {temp_history: "Temperaturverlauf", timeline: "Abbrand-Zeitleiste", wood_usage: "Holzverbrauch pro Tag", heating_ring: "Anheizfortschritt als Ring", temp_ring: "Temperatur als Ring", draught_gauge: "Kaminzug als Zeigerinstrument" },
     walls: { chamotte: "Schamotteplatten (hochkant)", bricks_light: "Mauer hell", bricks_dark: "Mauer dunkel" },
   },
   en: {
@@ -379,7 +386,6 @@ const I18N = {
       log_weight: "Weight of one log (kg)",
       layout: "Layout",
       language: "Language",
-      draught_display: "Draught display",
       advanced: "Advanced: draught",
       draught_min: "Scale from (Pa)",
       draught_max: "Scale to (Pa)",
@@ -389,8 +395,6 @@ const I18N = {
       draught_partial_load: "Consider partial load (experimental)",
       draught_optimal_from_partial: "Optimal from at partial load (Pa)",
       lang_auto: "Automatic (user language)",
-      draught_tile: "Tile",
-      draught_gauge: "Gauge",
       layout_horizontal: "Side by side",
       layout_vertical: "Stacked",
       advanced_language: "Advanced: language / custom translation",
@@ -460,7 +464,7 @@ const I18N = {
       wifi: "Wi-Fi signal",
       ethernet: "Ethernet link",
     },
-    graphics_labels: {temp_history: "Temperature history", timeline: "Burn timeline", wood_usage: "Wood usage per day", heating_ring: "Heating progress as ring", air_flap: "Air slider as flap", temp_ring: "Temperature as ring" },
+    graphics_labels: {temp_history: "Temperature history", timeline: "Burn timeline", wood_usage: "Wood usage per day", heating_ring: "Heating progress as ring", temp_ring: "Temperature as ring", draught_gauge: "Chimney draught as gauge" },
     walls: { chamotte: "Fire-clay plates (upright)", bricks_light: "Light brick wall", bricks_dark: "Dark brick wall" },
   },
   nl: {
@@ -531,9 +535,6 @@ const I18N = {
       log_weight: "Gewicht van één blok (kg)",
       min_temperature: "Temperatuur zonder vlam (°C)",
       max_temperature: "Temperatuur voor volle vlam (°C)",
-      draught_display: "Weergave schoorsteentrek",
-      draught_tile: "Tegel",
-      draught_gauge: "Meter (gauge)",
       layout_horizontal: "Naast elkaar",
       layout_vertical: "Onder elkaar",
       advanced: "Geavanceerd: schoorsteentrek",
@@ -567,7 +568,7 @@ const I18N = {
       wifi: "Wifi-signaal",
       ethernet: "Netwerkkabel",
     },
-    graphics_labels: {temp_history: "Temperatuurverloop", timeline: "Tijdlijn verbranding", wood_usage: "Houtverbruik per dag", heating_ring: "Opstookvoortgang als ring", air_flap: "Luchtschuif als klep", temp_ring: "Temperatuur als ring" },
+    graphics_labels: {temp_history: "Temperatuurverloop", timeline: "Tijdlijn verbranding", wood_usage: "Houtverbruik per dag", heating_ring: "Opstookvoortgang als ring", temp_ring: "Temperatuur als ring", draught_gauge: "Schoorsteentrek als meter" },
     walls: { chamotte: "Chamotteplaten (staand)", bricks_light: "Lichte bakstenen", bricks_dark: "Donkere bakstenen" },
   },
   fr: {
@@ -640,9 +641,6 @@ const I18N = {
       log_weight: "Poids d'une bûche (kg)",
       min_temperature: "Température sans flamme (°C)",
       max_temperature: "Température pour pleine flamme (°C)",
-      draught_display: "Affichage du tirage",
-      draught_tile: "Tuile",
-      draught_gauge: "Cadran (gauge)",
       layout_horizontal: "Côte à côte",
       layout_vertical: "Superposé",
       advanced: "Avancé : tirage",
@@ -722,7 +720,7 @@ const I18N = {
       wifi: "Signal Wi-Fi",
       ethernet: "Connexion Ethernet",
     },
-    graphics_labels: {temp_history: "Historique de température", timeline: "Chronologie de combustion", wood_usage: "Bois consommé par jour", heating_ring: "Progression de l'allumage en anneau", air_flap: "Registre d'air en clapet", temp_ring: "Température en anneau" },
+    graphics_labels: {temp_history: "Historique de température", timeline: "Chronologie de combustion", wood_usage: "Bois consommé par jour", heating_ring: "Progression de l'allumage en anneau", temp_ring: "Température en anneau", draught_gauge: "Tirage en cadran" },
     walls: { chamotte: "Plaques de chamotte (verticales)", bricks_light: "Briques claires", bricks_dark: "Briques foncées" },
   },
   it: {
@@ -793,9 +791,6 @@ const I18N = {
       log_weight: "Peso di un ciocco (kg)",
       min_temperature: "Temperatura senza fiamma (°C)",
       max_temperature: "Temperatura per fiamma piena (°C)",
-      draught_display: "Visualizzazione tiraggio",
-      draught_tile: "Riquadro",
-      draught_gauge: "Indicatore (gauge)",
       layout_horizontal: "Affiancati",
       layout_vertical: "Sovrapposti",
       advanced: "Avanzate: tiraggio",
@@ -829,7 +824,7 @@ const I18N = {
       wifi: "Segnale Wi-Fi",
       ethernet: "Connessione Ethernet",
     },
-    graphics_labels: {temp_history: "Andamento temperatura", timeline: "Cronologia combustione", wood_usage: "Legna consumata al giorno", heating_ring: "Accensione come anello", air_flap: "Serranda come valvola", temp_ring: "Temperatura come anello" },
+    graphics_labels: {temp_history: "Andamento temperatura", timeline: "Cronologia combustione", wood_usage: "Legna consumata al giorno", heating_ring: "Accensione come anello", temp_ring: "Temperatura come anello", draught_gauge: "Tiraggio come indicatore" },
     walls: { chamotte: "Lastre di chamotte (verticali)", bricks_light: "Mattoni chiari", bricks_dark: "Mattoni scuri" },
   },
   pl: {
@@ -900,9 +895,6 @@ const I18N = {
       log_weight: "Waga jednego polana (kg)",
       min_temperature: "Temperatura bez płomienia (°C)",
       max_temperature: "Temperatura pełnego płomienia (°C)",
-      draught_display: "Wyświetlanie ciągu",
-      draught_tile: "Kafelek",
-      draught_gauge: "Wskaźnik (gauge)",
       layout_horizontal: "Obok siebie",
       layout_vertical: "Jeden pod drugim",
       advanced: "Zaawansowane: ciąg kominowy",
@@ -936,7 +928,7 @@ const I18N = {
       wifi: "Sygnał Wi-Fi",
       ethernet: "Połączenie Ethernet",
     },
-    graphics_labels: {temp_history: "Przebieg temperatury", timeline: "Oś czasu spalania", wood_usage: "Zużycie drewna dziennie", heating_ring: "Postęp rozpalania jako pierścień", air_flap: "Przepustnica jako klapa", temp_ring: "Temperatura jako pierścień" },
+    graphics_labels: {temp_history: "Przebieg temperatury", timeline: "Oś czasu spalania", wood_usage: "Zużycie drewna dziennie", heating_ring: "Postęp rozpalania jako pierścień", temp_ring: "Temperatura jako pierścień", draught_gauge: "Ciąg jako wskaźnik" },
     walls: { chamotte: "Płyty szamotowe (pionowe)", bricks_light: "Jasna cegła", bricks_dark: "Ciemna cegła" },
   },
   cs: {
@@ -1007,9 +999,6 @@ const I18N = {
       log_weight: "Hmotnost jednoho polena (kg)",
       min_temperature: "Teplota bez plamene (°C)",
       max_temperature: "Teplota pro plný plamen (°C)",
-      draught_display: "Zobrazení tahu",
-      draught_tile: "Dlaždice",
-      draught_gauge: "Ručičkový ukazatel (gauge)",
       layout_horizontal: "Vedle sebe",
       layout_vertical: "Pod sebou",
       advanced: "Pokročilé: komínový tah",
@@ -1043,7 +1032,7 @@ const I18N = {
       wifi: "Signál Wi-Fi",
       ethernet: "Připojení Ethernet",
     },
-    graphics_labels: {temp_history: "Průběh teploty", timeline: "Časová osa hoření", wood_usage: "Spotřeba dřeva za den", heating_ring: "Zatápění jako kruh", air_flap: "Šoupátko jako klapka", temp_ring: "Teplota jako kruh" },
+    graphics_labels: {temp_history: "Průběh teploty", timeline: "Časová osa hoření", wood_usage: "Spotřeba dřeva za den", heating_ring: "Zatápění jako kruh", temp_ring: "Teplota jako kruh", draught_gauge: "Tah jako ručičkový ukazatel" },
     walls: { chamotte: "Šamotové desky (svislé)", bricks_light: "Světlé cihly", bricks_dark: "Tmavé cihly" },
   },
   da: {
@@ -1114,9 +1103,6 @@ const I18N = {
       log_weight: "Vægt af ét brændestykke (kg)",
       min_temperature: "Temperatur uden flamme (°C)",
       max_temperature: "Temperatur for fuld flamme (°C)",
-      draught_display: "Visning af træk",
-      draught_tile: "Felt",
-      draught_gauge: "Viserinstrument (gauge)",
       layout_horizontal: "Side om side",
       layout_vertical: "Under hinanden",
       advanced: "Avanceret: skorstenstræk",
@@ -1150,7 +1136,7 @@ const I18N = {
       wifi: "Wi-Fi-signal",
       ethernet: "Ethernet-forbindelse",
     },
-    graphics_labels: {temp_history: "Temperaturforløb", timeline: "Tidslinje for forbrænding", wood_usage: "Brændeforbrug pr. dag", heating_ring: "Optænding som ring", air_flap: "Luftspjæld som klap", temp_ring: "Temperatur som ring" },
+    graphics_labels: {temp_history: "Temperaturforløb", timeline: "Tidslinje for forbrænding", wood_usage: "Brændeforbrug pr. dag", heating_ring: "Optænding som ring", temp_ring: "Temperatur som ring", draught_gauge: "Træk som viserinstrument" },
     walls: { chamotte: "Chamotteplader (stående)", bricks_light: "Lyse mursten", bricks_dark: "Mørke mursten" },
   },
 };
@@ -2237,9 +2223,6 @@ ha-card { overflow: hidden; container-type: inline-size; height: 100%; box-sizin
 .tring { display: flex; align-items: center; gap: 10px; }
 .tring svg { width: 110px; flex: 0 0 auto; }
 .tring .sub { color: var(--secondary-text-color); font-size: 0.9em; display: flex; flex-direction: column; gap: 2px; }
-.flap { width: 30px; height: 21px; vertical-align: -5px; margin-right: 6px; }
-.af { fill: #64b5f6; animation: af 1.5s linear infinite; }
-@keyframes af { from { transform: translateX(0); } to { transform: translateX(36px); } }
 .hring { position: absolute; inset: 0; pointer-events: none; }
 .hring .glow { position: absolute; inset: 0; filter: drop-shadow(0 0 4px #ff6d00); }
 .hring .bg, .hring .p { position: absolute; inset: 0; padding: 4px; border-radius: var(--hr, 16px); box-sizing: border-box;
@@ -2313,7 +2296,7 @@ class DrooffFireplusCard extends HTMLElement {
     if (!config) throw new Error("Invalid configuration");
     const hide = hideList(config);
     const show = config.show && typeof config.show === "object" ? config.show : {};
-    this._config = { ...DEFAULTS, ...config };
+    this._config = { ...DEFAULTS, ...migrate(config) };
     this._histAt = 0;
     this._hidden = new Set(hide);
     for (const [k, v] of Object.entries(show)) if (v === false) this._hidden.add(k);
@@ -2710,7 +2693,7 @@ class DrooffFireplusCard extends HTMLElement {
       const a = clamp(num(air) / 100);
       parts.push(`
         <div class="row">
-          <div class="top"><span class="label">${esc(t.air_slider)}</span><span class="val">${this._gfx("air_flap") ? this._airFlap(a) : ""}${Math.round(a * 100)} %</span></div>
+          <div class="top"><span class="label">${esc(t.air_slider)}</span><span class="val">${Math.round(a * 100)} %</span></div>
           <div class="bar" style="--bc: linear-gradient(90deg,#64b5f6,#1e88e5)"><div style="width:${a * 100}%"></div></div>
         </div>`);
     }
@@ -2721,7 +2704,7 @@ class DrooffFireplusCard extends HTMLElement {
     let gauge = "";
     if (this._show("draught") && usable(dr)) {
       const v = num(dr);
-      if (cfg.draught_display === "gauge" && Number.isFinite(v)) gauge = this._draughtGauge(v, t);
+      if (this._gfx("draught_gauge") && Number.isFinite(v)) gauge = this._draughtGauge(v, t);
       else tiles.push(this._tile(t.draught, "mdi:weather-windy", `${Number.isFinite(v) ? v.toFixed(1) : dr.state} Pa`));
     }
     const wl = this._st("weight");
@@ -3135,29 +3118,6 @@ class DrooffFireplusCard extends HTMLElement {
           ${sub.length ? `<div class="sub">${sub.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
         </div>
       </div>`;
-  }
-
-  /* air slider as a damper flap; the air flows faster the wider it is open */
-  _airFlap(a) {
-    const ang = -90 + 90 * a;
-    const dur = a > 0.02 ? (2.2 - 1.6 * a).toFixed(2) : 0;
-    const flow =
-      a > 0.02
-        ? [8, 14, 20]
-            .map(
-              (y, k) =>
-                `<circle class="af" cx="2" cy="${y}" r="1.4" style="animation-duration:${dur}s;animation-delay:-${(k * dur) / 3}s;opacity:${(0.4 + 0.6 * a).toFixed(2)}"/>`
-            )
-            .join("")
-        : "";
-    return `<svg class="flap" viewBox="0 0 40 28">
-      <rect x="1" y="3" width="38" height="22" rx="4" fill="none" stroke="var(--secondary-text-color)" stroke-width="1.4"/>
-      ${flow}
-      <g transform="translate(20 14) rotate(${ang.toFixed(1)})">
-        <rect x="-1.6" y="-10" width="3.2" height="20" rx="1.4" fill="#1e88e5"/>
-      </g>
-      <circle cx="20" cy="14" r="1.8" fill="var(--primary-text-color)"/>
-    </svg>`;
   }
 
   /* progress ring around the window while heating up */
@@ -3610,7 +3570,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
   }
 
   setConfig(config) {
-    this._config = { ...config };
+    this._config = migrate(config);
     this._render();
   }
 
@@ -3692,18 +3652,6 @@ class DrooffFireplusCardEditor extends HTMLElement {
           { name: "wood_days", selector: { number: { min: 1, max: 31, step: 1, mode: "box" } } },
           { name: "wood_per_load", selector: { number: { min: 0.5, max: 10, step: 0.1, mode: "box", unit_of_measurement: "kg" } } },
         ],
-      },
-      {
-        name: "draught_display",
-        selector: {
-          select: {
-            mode: "dropdown",
-            options: [
-              { value: "tile", label: t.editor.draught_tile },
-              { value: "gauge", label: t.editor.draught_gauge },
-            ],
-          },
-        },
       },
       {
         type: "expandable",

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.9b1
+
+Beta: HACS offers it once *Show beta versions* is switched on for the repository.
+
+- Dashboard card 1.0.14: the chimney draught gauge is switched on like the temperature ring, as **Chimney draught as gauge** (`draught_gauge`) in the list of additional graphics (#15). The separate setting *Draught display* (`draught_display`) is gone. Cards with `draught_display: gauge` keep their gauge, the editor stores it as `draught_gauge` at the next change.
+- Dashboard card: the additional graphic *Air slider as flap* (`air_flap`) is removed (#15). The air slider is shown as a bar with its value, as without the graphic. Cards that had it switched on simply no longer show the flap.
+- Blueprint: only `source_url` points to the new release, nothing else changed.
+
 ## 2.0.8
 
 - Notices under *Settings*, *Repairs* about the software of the fire+ (#7): new software installed (old and new version, also when it was installed while Home Assistant was not running), update waiting until the stove is in standby, update failed. The fire+ can not be asked whether an update is available without installing it; a waiting update is the only hint before an update. For these notices the update result is read every 10 minutes, also when its sensor is disabled.

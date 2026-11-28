@@ -28,14 +28,14 @@ Eine Dashboard-Card für die Home-Assistant-Integration [Drooff fire+ V2](https:
 - Brennleistung (1–6 bzw. 1–7, bei Öfen mit Blauem Engel nur Eco und Power) und Glutabbrand direkt in der Card bedienbar (`controls: false` schaltet das ab). Wie in der fire+ Webapp sind die Bedienelemente gesperrt, solange Fernbedienung, Raumregler oder Panel den fire+ steuern
 - Einstellungen und Diagnosewerte des fire+: LED an/aus, LED-Helligkeit und Lautstärke (mit Schieberegler), WLAN-Signal, LAN-Verbindung, Betriebszeit
 - **Automatische Erkennung**: Der Card-Editor findet das fire+ Gerät und alle Entitäten und hakt unter „Anzeigen“ alles vor, was dein Gerät liefert. Abwählen blendet den Wert aus. Unter „Entitäten“ steht die erkannte Zuordnung, die sich ändern lässt.
-- **Kaminzug als Zeigerinstrument** (optional): Skala von +10 Pa (links) bis −30 Pa (rechts). Die fire+ meldet den Zug als Unterdruck, negative Werte sind also gut. Bereiche: +10 bis 0 rot (Überdruck), 0 bis −12 grau (schwacher Zug), −12 bis −20 dunkelgrün (optimal), −20 bis −30 hellgrün (OK, starker Zug). Alles einstellbar unter „Erweitert: Kaminzug“
+- **Kaminzug als Zeigerinstrument** (optional, `draught_gauge` bei den zusätzlichen Grafiken, wie der Temperatur-Ring): Skala von +10 Pa (links) bis −30 Pa (rechts). Die fire+ meldet den Zug als Unterdruck, negative Werte sind also gut. Bereiche: +10 bis 0 rot (Überdruck), 0 bis −12 grau (schwacher Zug), −12 bis −20 dunkelgrün (optimal), −20 bis −30 hellgrün (OK, starker Zug). Alles einstellbar unter „Erweitert: Kaminzug“
 - **Zusätzliche Grafiken** (einzeln wählbar, standardmäßig aus):
   - `temp_history` Temperaturverlauf der letzten Stunden mit Ziellinie (aus der HA-Historie)
   - `timeline` Abbrand-Zeitleiste als farbiges Band mit Legende
   - `wood_usage` geschätzter Holzverbrauch pro Tag (jedes Anheizen/Nachlegen zählt als Ladung mit der damals empfohlenen Holzauflage, sonst `wood_per_load`)
   - `heating_ring` leuchtender Fortschrittsring um die Scheibe beim Anheizen
-  - `air_flap` Luftschieber als animierte Klappe
   - `temp_ring` Temperatur als Ring mit Ziel- und Max-Markierung
+  - `draught_gauge` Kaminzug als Zeigerinstrument statt als Kachel (siehe oben)
 - **Feuer simulieren**: Button im Card-Editor, spielt in der Vorschau einmal alle Phasen durch, ohne den Ofen zu verändern
 - **Sprachen**: Deutsch, Englisch, Niederländisch, Französisch, Italienisch, Polnisch, Tschechisch, Dänisch – automatisch nach Benutzersprache oder fest eingestellt (`language`). Weitere Sprachen über einen eigenen Sprachcode und `translations`.
 - Die Card-Version steht unten im Card-Editor
@@ -72,13 +72,12 @@ Alles Weitere wird automatisch erkannt.
 | `stove_window_soft` | `false` | Lässt den Rand des Sichtfensters ins Bild übergehen. Gesetzt bei den im Editor gewählten Bildern von Drooff |
 | `stove_picture` | – | Im Editor gewähltes Bild von Drooff (nur für den Editor) |
 | `stove_window_debug` | `false` | Zeigt das Sichtfenster als roten Rahmen zum Ausrichten |
-| `draught_display` | `tile` | Kaminzug als `tile` (Kachel) oder `gauge` (Zeigerinstrument) |
 | `draught_min` / `draught_max` | `-30` / `10` | Skala des Gauges in Pa (starker Zug rechts, Überdruck links) |
 | `draught_optimal_from` / `draught_optimal_to` | `-12` / `-20` | Optimaler Bereich in Pa (dunkelgrün). Zwischen 0 und `draught_optimal_from` grau, jenseits von `draught_optimal_to` hellgrün, über 0 rot |
 | `draught_show_optimal` | `false` | Zeigt den optimalen Bereich als kleinen, dezenten Text unter dem aktuellen Zug (nur beim Zeigerinstrument) |
 | `draught_partial_load` | `false` | **Experimentell.** Bei Teillast (Brennstufe 1–3, bei Firmware 1.x 1–4) beginnt der optimale Bereich bei `draught_optimal_from_partial` |
 | `draught_optimal_from_partial` | – | Beginn des optimalen Bereichs bei Teillast, nur mit `draught_partial_load: true`. Wird bei Auswahl eines Ofenmodells mit Teillastwert gesetzt |
-| `graphics` | `[]` | Zusatzgrafiken: `temp_history`, `timeline`, `wood_usage`, `heating_ring`, `air_flap`, `temp_ring` |
+| `graphics` | `[]` | Zusatzgrafiken: `temp_history`, `timeline`, `wood_usage`, `heating_ring`, `temp_ring`, `draught_gauge`. Bis Karte 1.0.13 hieß das Zeigerinstrument `draught_display: gauge`, solche Konfigurationen funktionieren weiter |
 | `history_hours` | `6` | Zeitraum für Temperaturverlauf und Zeitleiste in Stunden |
 | `wood_days` | `7` | Anzahl Tage beim Holzverbrauch |
 | `wood_per_load` | `2` | kg pro Ladung, falls kein Holzauflage-Sensor vorhanden ist |

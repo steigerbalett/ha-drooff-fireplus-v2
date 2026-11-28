@@ -23,13 +23,14 @@
           # stove_window_debug: true
           # Brennleistung und Glutabbrand direkt in der Card bedienen
           controls: true
-          # Zusatzgrafiken (optional): temp_history, timeline, wood_usage, heating_ring, air_flap, temp_ring
+          # Zusatzgrafiken (optional): temp_history, timeline, wood_usage, heating_ring, temp_ring, draught_gauge
           graphics:
             - temp_history
             - timeline
+            # Kaminzug als Zeigerinstrument: +10 (Überdruck) … -30 Pa
+            - draught_gauge
           history_hours: 6
-          # Kaminzug als Zeigerinstrument: +10 (Überdruck) … -30 Pa
-          draught_display: gauge   # tile | gauge
+          # Skala und optimaler Bereich des Zeigerinstruments
           # draught_min: -30
           # draught_max: 10
           # draught_optimal_from: -12

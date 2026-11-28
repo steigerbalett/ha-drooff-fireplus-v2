@@ -19,13 +19,14 @@
           log_weight: 0.9
           # change burn rate, ember burndown, LED ... directly in the card
           controls: true
-          # additional graphics: temp_history, timeline, wood_usage, heating_ring, air_flap, temp_ring
+          # additional graphics: temp_history, timeline, wood_usage, heating_ring, temp_ring, draught_gauge
           graphics:
             - temp_history
             - timeline
+            # chimney draught as gauge: +10 (overpressure) … -30 Pa
+            - draught_gauge
           history_hours: 6
-          # chimney draught as gauge: +10 (overpressure) … -30 Pa
-          draught_display: gauge   # tile | gauge
+          # scale and optimal range of the draught gauge
           # draught_min: -30
           # draught_max: 10
           # draught_optimal_from: -12
