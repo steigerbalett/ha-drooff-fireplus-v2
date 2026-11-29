@@ -59,6 +59,7 @@ const HIDEABLE = [
   "max_temperature",
   "heating_progress",
   "burn_rate",
+  "burn_rate_kw",
   "air_slider",
   "draught",
   "wood_load",
@@ -82,6 +83,7 @@ const NEEDS = {
   max_temperature: "temperature",
   heating_progress: "heating_progress",
   burn_rate: "burn_rate",
+  burn_rate_kw: "burn_rate",
   air_slider: "air_slider_position",
   draught: "draught",
   wood_load: "weight",
@@ -182,6 +184,7 @@ const I18N = {
     max: "Max",
     heating_progress: "Anheizen",
     burn_rate: "Brennleistung",
+    kw_estimate: "Geschätzt aus dem Leistungsbereich des Ofenmodells, die fire+ meldet keine kW",
     eco: "Eco",
     power: "Power",
     air_slider: "Luftschieber",
@@ -303,6 +306,7 @@ const I18N = {
       max_temperature: "Maximaltemperatur",
       heating_progress: "Anheizfortschritt",
       burn_rate: "Brennleistung",
+      burn_rate_kw: "Geschätzte Leistung (kW)",
       air_slider: "Luftschieber",
       draught: "Kaminzug",
       wood_load: "Empfohlene Holzauflage",
@@ -338,6 +342,7 @@ const I18N = {
     max: "Max",
     heating_progress: "Heating up",
     burn_rate: "Burn rate",
+    kw_estimate: "Estimated from the output range of the stove model, the fire+ reports no kW",
     eco: "Eco",
     power: "Power",
     air_slider: "Air slider",
@@ -459,6 +464,7 @@ const I18N = {
       max_temperature: "Max temperature",
       heating_progress: "Heating progress",
       burn_rate: "Burn rate",
+      burn_rate_kw: "Estimated output (kW)",
       air_slider: "Air slider",
       draught: "Draught",
       wood_load: "Recommended wood load",
@@ -494,6 +500,7 @@ const I18N = {
     max: "Max",
     heating_progress: "Opstoken",
     burn_rate: "Brandvermogen",
+    kw_estimate: "Geschat uit het vermogensbereik van het kachelmodel, de fire+ meldt geen kW",
     air_slider: "Luchtschuif",
     draught: "Schoorsteentrek",
     wood_load: "Aanbevolen houtlading",
@@ -567,6 +574,7 @@ const I18N = {
       max_temperature: "Maximumtemperatuur",
       heating_progress: "Voortgang opstoken",
       burn_rate: "Brandvermogen",
+      burn_rate_kw: "Geschat vermogen (kW)",
       air_slider: "Luchtschuif",
       draught: "Schoorsteentrek",
       wood_load: "Aanbevolen houtlading",
@@ -604,6 +612,7 @@ const I18N = {
     max: "Max",
     heating_progress: "Allumage",
     burn_rate: "Puissance",
+    kw_estimate: "Estimée d'après la plage de puissance du modèle de poêle, le fire+ n'indique pas de kW",
     air_slider: "Registre d'air",
     draught: "Tirage",
     wood_load: "Charge de bois conseillée",
@@ -723,6 +732,7 @@ const I18N = {
       max_temperature: "Température maximale",
       heating_progress: "Progression de l'allumage",
       burn_rate: "Puissance",
+      burn_rate_kw: "Puissance estimée (kW)",
       air_slider: "Registre d'air",
       draught: "Tirage",
       wood_load: "Charge de bois conseillée",
@@ -758,6 +768,7 @@ const I18N = {
     max: "Max",
     heating_progress: "Accensione",
     burn_rate: "Potenza",
+    kw_estimate: "Stimata dall'intervallo di potenza del modello di stufa, il fire+ non indica i kW",
     air_slider: "Serranda aria",
     draught: "Tiraggio",
     wood_load: "Carica di legna consigliata",
@@ -831,6 +842,7 @@ const I18N = {
       max_temperature: "Temperatura massima",
       heating_progress: "Avanzamento accensione",
       burn_rate: "Potenza",
+      burn_rate_kw: "Potenza stimata (kW)",
       air_slider: "Serranda aria",
       draught: "Tiraggio",
       wood_load: "Carica di legna consigliata",
@@ -866,6 +878,7 @@ const I18N = {
     max: "Maks.",
     heating_progress: "Rozpalanie",
     burn_rate: "Moc spalania",
+    kw_estimate: "Oszacowana z zakresu mocy modelu pieca, fire+ nie podaje kW",
     air_slider: "Przepustnica powietrza",
     draught: "Ciąg kominowy",
     wood_load: "Zalecany załadunek drewna",
@@ -939,6 +952,7 @@ const I18N = {
       max_temperature: "Temperatura maksymalna",
       heating_progress: "Postęp rozpalania",
       burn_rate: "Moc spalania",
+      burn_rate_kw: "Szacowana moc (kW)",
       air_slider: "Przepustnica powietrza",
       draught: "Ciąg kominowy",
       wood_load: "Zalecany załadunek drewna",
@@ -974,6 +988,7 @@ const I18N = {
     max: "Max",
     heating_progress: "Zatápění",
     burn_rate: "Výkon",
+    kw_estimate: "Odhad z rozsahu výkonu modelu kamen, fire+ kW nehlásí",
     air_slider: "Šoupátko vzduchu",
     draught: "Komínový tah",
     wood_load: "Doporučená dávka dřeva",
@@ -1047,6 +1062,7 @@ const I18N = {
       max_temperature: "Maximální teplota",
       heating_progress: "Průběh zatápění",
       burn_rate: "Výkon",
+      burn_rate_kw: "Odhadovaný výkon (kW)",
       air_slider: "Šoupátko vzduchu",
       draught: "Komínový tah",
       wood_load: "Doporučená dávka dřeva",
@@ -1082,6 +1098,7 @@ const I18N = {
     max: "Maks.",
     heating_progress: "Optænding",
     burn_rate: "Effekt",
+    kw_estimate: "Anslået ud fra ovnmodellens effektområde, fire+ melder ikke kW",
     air_slider: "Luftspjæld",
     draught: "Skorstenstræk",
     wood_load: "Anbefalet brændemængde",
@@ -1155,6 +1172,7 @@ const I18N = {
       max_temperature: "Maksimal temperatur",
       heating_progress: "Optændingsforløb",
       burn_rate: "Effekt",
+      burn_rate_kw: "Anslået effekt (kW)",
       air_slider: "Luftspjæld",
       draught: "Skorstenstræk",
       wood_load: "Anbefalet brændemængde",
@@ -2301,6 +2319,7 @@ ha-card { overflow: hidden; container-type: inline-size; height: 100%; box-sizin
 .tile .val { font-size: 1.05em; font-weight: 500; color: var(--primary-text-color); overflow-wrap: anywhere; }
 .tile.warn { background: rgba(255, 202, 40, 0.18); }
 .tile.click { cursor: pointer; }
+.val .kw { color: var(--secondary-text-color); font-weight: 400; margin-left: 6px; }
 .tile.click:hover { filter: brightness(1.08); }
 .tile .val ha-icon { --mdc-icon-size: 18px; vertical-align: -3px; margin-right: 2px; }
 .switch { display: inline-block; width: 30px; height: 16px; border-radius: 8px; background: var(--divider-color, #999);
@@ -2713,14 +2732,25 @@ class DrooffFireplusCard extends HTMLElement {
       // stoves with the Blue Angel label only offer Eco and Power (step 5)
       const step = Math.max(1, Math.round(parseFloat(br.attributes.step) || 1));
       const ctl = cfg.controls !== false && !this._locked("burn_rate");
+      /* estimated output, only with a stove model chosen in the editor */
+      const model = this._show("burn_rate_kw") && STOVE_MODELS.find((m) => m.id === cfg.stove_model);
+      const kw = (s) => {
+        const v = model ? stageKw(model.kw, s, min, max) : NaN;
+        return Number.isFinite(v)
+          ? `≈ ${v.toLocaleString(lang(this._hass, this._config), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kW`
+          : "";
+      };
       let btns = "";
       for (let s = min; s <= max; s += step) {
         btns += `<button data-act="burn" data-v="${s}" class="${s <= cur ? "on" : ""} ${s === cur ? "cur" : ""}"
-          ${ctl ? "" : "disabled"} title="${s}">${s}</button>`;
+          ${ctl ? "" : "disabled"} title="${kw(s) ? `${s} · ${kw(s)}` : s}">${s}</button>`;
       }
+      const curKw = kw(cur);
       parts.push(`
         <div class="row">
-          <div class="top"><span class="label">${esc(t.burn_rate)}</span><span class="val">${cur} / ${max}</span></div>
+          <div class="top"><span class="label">${esc(t.burn_rate)}</span><span class="val">${cur} / ${max}${
+            curKw ? ` <small class="kw" title="${esc(t.kw_estimate)}">${curKw}</small>` : ""
+          }</span></div>
           <div class="steps ${ctl ? "ctl" : ""}">${btns}</div>
           <div class="steps"><div class="ends" style="flex:1"><span>${esc(t.eco)}</span><span>${esc(t.power)}</span></div></div>
         </div>`);
@@ -3257,6 +3287,16 @@ const STOVE_MODELS = [
   ["varese3", "VARESE 3", "3–6", 12, null],
   ["varese3w", "VARESE 3 W", "7.9 / 10.5", 12, null],
 ].map(([id, name, kw, pa, partial, slug]) => ({ id, name, kw, pa, partial, url: DROOFF_BASE + (slug || "kaminofen") }));
+
+/* Estimated heat output of a burn rate stage. Drooff only names the range ("3–6", spread evenly over
+   the stages) or two outputs ("4 / 8": the stages of fire+ "Leistung" 4 and 8, from stage 4 on,
+   or 5 on with the 7 stages of firmware 1.x). The fire+ itself reports no kW. */
+const stageKw = (kw, stage, min, max) => {
+  const [a, b] = String(kw).split(/[–/]/).map((x) => parseFloat(x));
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return NaN;
+  if (String(kw).includes("/")) return stage >= (max >= 7 ? 5 : 4) ? b : a;
+  return max > min ? a + ((b - a) * (stage - min)) / (max - min) : a;
+};
 
 /* Product pictures of DROOFF Kaminöfen GmbH & Co. KG, used with permission, see pictures/stoves/LICENSE.md.
    The integration serves small previews from frontend/stoves/<file>.webp, the picture itself is loaded

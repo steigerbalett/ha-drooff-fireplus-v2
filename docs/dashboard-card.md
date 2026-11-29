@@ -26,6 +26,7 @@ A Lovelace dashboard card for the Home Assistant integration [Drooff fire+ V2](h
 - **Optional: a picture of your stove** – the fire is then shown inside its window (default is the open fireplace)
 - **Stove model selection** for all Drooff fire+ stoves: applies the optimal draught range and offers the product pictures of Drooff, which come with the integration
 - Burn rate (1–6 or 1–7, only Eco and Power on stoves with the Blue Angel label) and ember burndown can be changed directly in the card (`controls: false` turns this off). Like the fire+ web app, controls are locked while a remote control, room controller or the panel controls the fire+
+- **Estimated output in kW** next to the burn rate, only when a stove model is chosen: the fire+ reports no kW, so the card spreads the output range of the model (for example 3–6 kW) evenly over the stages. Stoves with two values (Eco / Power) show the lower value for the lower stages and the higher one for the upper stages. Hide it with `burn_rate_kw`
 - Settings and diagnostics of the fire+: LED on/off, LED brightness and volume (with slider), Wi-Fi signal, Ethernet link, operating time
 - **Automatic detection**: the card editor finds the fire+ device and all of its entities and preselects everything your device provides under “Show”. Unticking hides the value. The detected entities are listed under “Entities” and can be changed.
 - **Chimney draught as gauge** (optional, `draught_gauge` under the additional graphics, like the temperature ring): scale from +10 Pa (left) to −30 Pa (right). The fire+ reports the draught as negative pressure, so negative values are good. Zones: +10 to 0 red (overpressure), 0 to −12 grey (weak draught), −12 to −20 dark green (optimal), −20 to −30 light green (OK, strong draught). Everything adjustable under “Advanced: draught”
@@ -89,7 +90,7 @@ Everything else is detected automatically.
 | `entities` | automatic | Assign entities manually, e.g. `temperature: sensor.stove_temperature` |
 | `flame_intensity` | – | Fixed flame size (0–1), e.g. for testing |
 
-Without `hide`, LED brightness, volume, Wi-Fi and Ethernet are hidden and everything else is shown; `hide: []` shows everything. Values for `hide`: `flame`, `name`, `status`, `temperature`, `target_temperature`, `max_temperature`, `heating_progress`, `burn_rate`, `air_slider`, `draught`, `wood_load`, `wood_logs` (only the log graphic), `door`, `ember_burndown`, `error`, `operating_time`, `led`, `brightness`, `volume`, `wifi`, `ethernet`.
+Without `hide`, LED brightness, volume, Wi-Fi and Ethernet are hidden and everything else is shown; `hide: []` shows everything. Values for `hide`: `flame`, `name`, `status`, `temperature`, `target_temperature`, `max_temperature`, `heating_progress`, `burn_rate`, `burn_rate_kw` (only the estimated kW), `air_slider`, `draught`, `wood_load`, `wood_logs` (only the log graphic), `door`, `ember_burndown`, `error`, `operating_time`, `led`, `brightness`, `volume`, `wifi`, `ethernet`.
 
 Keys for `entities`: `operation_status`, `temperature`, `target_temperature`, `heating_progress`, `air_slider_position`, `draught`, `weight`, `error_message`, `operating_time`, `burn_rate`, `ember_burndown`, `error`, `door_open`, `led`, `brightness`, `volume`, `wifi_signal_strength`, `ethernet_link`, `control_mode`, `door_open_too_long`, `filter_problem`, `filter_status`.
 
