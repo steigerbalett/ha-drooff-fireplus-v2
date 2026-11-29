@@ -105,6 +105,8 @@ translations:
     layout: "Layout"
     temperature_unit: "Temperatureinheit"
     unit_auto: "Wie in Home Assistant"
+    report_bug: "Problem melden"
+    suggest_idea: "Idee vorschlagen"
     language: "Sprache"
     advanced: "Erweitert: Kaminzug"
     draught_min: "Skala von (Pa)"

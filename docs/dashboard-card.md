@@ -39,7 +39,7 @@ A Lovelace dashboard card for the Home Assistant integration [Drooff fire+ V2](h
 - **Simulate fire**: button in the card editor that plays all phases once in the preview without touching the stove
 - **°C or °F**: by default the card shows temperatures in the unit of the temperature sensor, which follows the unit system of Home Assistant or the unit chosen in the settings of the entity. **Temperature unit** (`temperature_unit`) sets °C or °F for the card only
 - **Languages**: German, English, Dutch, French, Italian, Polish, Czech, Danish – automatically from the user language or fixed (`language`). Any other language can be added with your own language code and `translations`.
-- Card version is shown at the bottom of the card editor
+- Card version is shown at the bottom of the card editor, next to the links **Report a problem** and **Suggest an idea**. They open the forms of the repository on GitHub; a problem report already lists the versions of the integration, the card, the fire+ software and Home Assistant. Nothing is sent automatically, and no serial number or address of the fire+ is included
 - The animation pauses while the card is not visible
 
 ## Installation

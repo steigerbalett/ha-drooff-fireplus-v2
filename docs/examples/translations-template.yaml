@@ -103,6 +103,8 @@ translations:
     layout: "Layout"
     temperature_unit: "Temperature unit"
     unit_auto: "As in Home Assistant"
+    report_bug: "Report a problem"
+    suggest_idea: "Suggest an idea"
     language: "Language"
     advanced: "Advanced: draught"
     draught_min: "Scale from (Pa)"

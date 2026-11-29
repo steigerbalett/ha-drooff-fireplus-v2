@@ -6,6 +6,12 @@ body:
   attributes:
     value: Before you open a new issue, search through the existing issues to see if others have had the same problem.
 - type: textarea
+  id: versions
+  attributes:
+    label: "Versions"
+    description: "Versions of Drooff fire+ V2, the dashboard card, the fire+ software and Home Assistant. Filled in when you open this form with *Report a problem* in the card editor."
+    render: text
+- type: textarea
   attributes:
     label: "System Health details"
     description: "Paste the data from the System Health card in Home Assistant (https://www.home-assistant.io/more-info/system-health#github-issues)"

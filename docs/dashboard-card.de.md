@@ -39,7 +39,7 @@ Eine Dashboard-Card für die Home-Assistant-Integration [Drooff fire+ V2](https:
 - **Feuer simulieren**: Button im Card-Editor, spielt in der Vorschau einmal alle Phasen durch, ohne den Ofen zu verändern
 - **°C oder °F**: Standardmäßig zeigt die Card Temperaturen in der Einheit des Temperatursensors. Sie folgt dem Einheitensystem von Home Assistant oder der Einheit, die in den Einstellungen der Entität gewählt ist. **Temperatureinheit** (`temperature_unit`) legt °C oder °F nur für die Card fest
 - **Sprachen**: Deutsch, Englisch, Niederländisch, Französisch, Italienisch, Polnisch, Tschechisch, Dänisch – automatisch nach Benutzersprache oder fest eingestellt (`language`). Weitere Sprachen über einen eigenen Sprachcode und `translations`.
-- Die Card-Version steht unten im Card-Editor
+- Die Card-Version steht unten im Card-Editor, daneben die Links **Problem melden** und **Idee vorschlagen**. Sie öffnen die Formulare des Repositorys auf GitHub; bei einer Problemmeldung sind die Versionen von Integration, Card, fire+ Software und Home Assistant schon eingetragen. Es wird nichts automatisch gesendet, Seriennummer und Adresse der fire+ sind nicht enthalten
 - Die Animation pausiert, wenn die Card nicht sichtbar ist
 
 ## Installation

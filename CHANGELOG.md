@@ -8,6 +8,8 @@ Beta: HACS offers it once *Show beta versions* is switched on for the repository
 - Dashboard card: the additional graphic *Air slider as flap* (`air_flap`) is removed (#15). The air slider is shown as a bar with its value, as without the graphic. Cards that had it switched on simply no longer show the flap.
 - Temperatures in °F (#13): the sensors *Temperature* and *Target temperature* already follow the unit system of Home Assistant or the unit chosen in the settings of the entity. The attribute `max_temperature` of *Temperature* now follows that unit too, instead of always being °C.
 - Dashboard card: new setting **Temperature unit** (`temperature_unit`): *As in Home Assistant* (default, the unit of the temperature sensor), °C or °F. Temperature, target and maximum, the temperature ring and the temperature history use it. The flame thresholds stay in °C.
+- Feedback (#6): the card editor has the links **Report a problem** and **Suggest an idea** next to its version. They open the forms on GitHub, a problem report already lists the versions of the integration, the card, the fire+ software and Home Assistant (no serial number, no address). Nothing is sent automatically. The bug form has a new field *Versions* for this.
+- The notice about a failed software update links to a new bug report with *Learn more*.
 - Blueprint: only `source_url` points to the new release, nothing else changed.
 
 ## 2.0.8

@@ -227,7 +227,7 @@
         },
         "update_failed": {
             "title": "{name}: software update failed",
-            "description": "The last software update of the fire+ failed. Try again on the service page of the fire+ web app. If it keeps failing, disconnect the fire+ from the power supply for a moment or contact the Drooff service. Message of the fire+: {message}"
+            "description": "The last software update of the fire+ failed. Try again on the service page of the fire+ web app. If it keeps failing, disconnect the fire+ from the power supply for a moment or contact the Drooff service. Message of the fire+: {message} If you think the integration is involved, report it to the project with *Learn more*."
         },
         "shut_down": {
             "title": "{name} was shut down",

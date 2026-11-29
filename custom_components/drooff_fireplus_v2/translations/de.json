@@ -227,7 +227,7 @@
         },
         "update_failed": {
             "title": "{name}: Software-Update fehlgeschlagen",
-            "description": "Das letzte Software-Update der fire+ ist fehlgeschlagen. Versuche es auf der Serviceseite der fire+ Webapp erneut. Klappt es weiterhin nicht, trenne die fire+ kurz von der Stromversorgung oder wende dich an den Drooff-Service. Meldung der fire+: {message}"
+            "description": "Das letzte Software-Update der fire+ ist fehlgeschlagen. Versuche es auf der Serviceseite der fire+ Webapp erneut. Klappt es weiterhin nicht, trenne die fire+ kurz von der Stromversorgung oder wende dich an den Drooff-Service. Meldung der fire+: {message} Vermutest du die Ursache in der Integration, melde es dem Projekt über „Mehr erfahren“."
         },
         "shut_down": {
             "title": "{name} wurde heruntergefahren",

@@ -8,6 +8,7 @@
 
 const CARD_VERSION = "1.0.14";
 const DOMAIN = "drooff_fireplus_v2";
+const REPOSITORY = "https://github.com/steigerbalett/ha-drooff-fireplus-v2";
 /* share of the window on each side that fades into the picture (stove_window_soft) */
 const SOFT_EDGE = 0.15;
 
@@ -235,6 +236,8 @@ const I18N = {
       layout: "Layout",
       temperature_unit: "Temperatureinheit",
       unit_auto: "Wie in Home Assistant",
+      report_bug: "Problem melden",
+      suggest_idea: "Idee vorschlagen",
       language: "Sprache",
       advanced: "Erweitert: Kaminzug",
       draught_min: "Skala von (Pa)",
@@ -389,6 +392,8 @@ const I18N = {
       layout: "Layout",
       temperature_unit: "Temperature unit",
       unit_auto: "As in Home Assistant",
+      report_bug: "Report a problem",
+      suggest_idea: "Suggest an idea",
       language: "Language",
       advanced: "Advanced: draught",
       draught_min: "Scale from (Pa)",
@@ -538,6 +543,8 @@ const I18N = {
       layout: "Indeling",
       temperature_unit: "Temperatuureenheid",
       unit_auto: "Zoals in Home Assistant",
+      report_bug: "Probleem melden",
+      suggest_idea: "Idee voorstellen",
       log_weight: "Gewicht van één blok (kg)",
       min_temperature: "Temperatuur zonder vlam (°C)",
       max_temperature: "Temperatuur voor volle vlam (°C)",
@@ -646,6 +653,8 @@ const I18N = {
       layout: "Disposition",
       temperature_unit: "Unité de température",
       unit_auto: "Comme dans Home Assistant",
+      report_bug: "Signaler un problème",
+      suggest_idea: "Proposer une idée",
       log_weight: "Poids d'une bûche (kg)",
       min_temperature: "Température sans flamme (°C)",
       max_temperature: "Température pour pleine flamme (°C)",
@@ -798,6 +807,8 @@ const I18N = {
       layout: "Disposizione",
       temperature_unit: "Unità di temperatura",
       unit_auto: "Come in Home Assistant",
+      report_bug: "Segnala un problema",
+      suggest_idea: "Suggerisci un'idea",
       log_weight: "Peso di un ciocco (kg)",
       min_temperature: "Temperatura senza fiamma (°C)",
       max_temperature: "Temperatura per fiamma piena (°C)",
@@ -904,6 +915,8 @@ const I18N = {
       layout: "Układ",
       temperature_unit: "Jednostka temperatury",
       unit_auto: "Jak w Home Assistant",
+      report_bug: "Zgłoś problem",
+      suggest_idea: "Zaproponuj pomysł",
       log_weight: "Waga jednego polana (kg)",
       min_temperature: "Temperatura bez płomienia (°C)",
       max_temperature: "Temperatura pełnego płomienia (°C)",
@@ -1010,6 +1023,8 @@ const I18N = {
       layout: "Rozvržení",
       temperature_unit: "Jednotka teploty",
       unit_auto: "Jako v Home Assistant",
+      report_bug: "Nahlásit problém",
+      suggest_idea: "Navrhnout nápad",
       log_weight: "Hmotnost jednoho polena (kg)",
       min_temperature: "Teplota bez plamene (°C)",
       max_temperature: "Teplota pro plný plamen (°C)",
@@ -1116,6 +1131,8 @@ const I18N = {
       layout: "Layout",
       temperature_unit: "Temperaturenhed",
       unit_auto: "Som i Home Assistant",
+      report_bug: "Rapportér et problem",
+      suggest_idea: "Foreslå en idé",
       log_weight: "Vægt af ét brændestykke (kg)",
       min_temperature: "Temperatur uden flamme (°C)",
       max_temperature: "Temperatur for fuld flamme (°C)",
@@ -3630,6 +3647,35 @@ class DrooffFireplusCardEditor extends HTMLElement {
   }
 
   /* elements this fire+ actually provides */
+  /* link to a new bug report with the versions filled in; nothing is sent, the user sees everything on GitHub.
+     No serial number, host or other data of the fire+ */
+  async _feedback(link) {
+    const versions = () => {
+      const dev = this._det && this._det.device && this._hass.devices && this._hass.devices[this._det.device];
+      return [
+        `Drooff fire+ V2: ${this._integrationVersion || "?"}`,
+        `Drooff fire+ Card: ${CARD_VERSION}`,
+        `fire+ software: ${(dev && dev.sw_version) || "?"}`,
+        `Home Assistant: ${(this._hass.config && this._hass.config.version) || "?"}`,
+      ].join("\n");
+    };
+    const update = () => {
+      link.href = `${REPOSITORY}/issues/new?template=bug.yml&versions=${encodeURIComponent(versions())}`;
+    };
+    update();
+    link.addEventListener("click", update);
+    if (this._integrationVersion === undefined) {
+      this._integrationVersion = null;
+      try {
+        const manifest = await this._hass.callWS({ type: "manifest/get", integration: DOMAIN });
+        this._integrationVersion = manifest && manifest.version;
+      } catch (e) {
+        /* only administrators may read manifests, the version stays open */
+      }
+      update();
+    }
+  }
+
   _detect() {
     const r = resolveFireplus(this._hass, this._config);
     const available = HIDEABLE.filter((k) => !NEEDS[k] || r.entities[NEEDS[k]]);
@@ -3801,9 +3847,15 @@ class DrooffFireplusCardEditor extends HTMLElement {
       this.appendChild(this._form);
       const ver = document.createElement("div");
       ver.className = "dfp-version";
-      ver.style.cssText = "margin-top:16px;font-size:0.85em;color:var(--secondary-text-color);text-align:right";
-      ver.textContent = `Drooff fire+ Card v${CARD_VERSION}`;
+      ver.style.cssText =
+        "margin-top:16px;font-size:0.85em;color:var(--secondary-text-color);display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:flex-end";
+      const t = tr(this._hass, this._config).editor;
+      ver.innerHTML = `<a class="dfp-bug" target="_blank" rel="noopener noreferrer" style="color:var(--primary-color)">${esc(t.report_bug)}</a>
+        <a class="dfp-idea" target="_blank" rel="noopener noreferrer" style="color:var(--primary-color)">${esc(t.suggest_idea)}</a>
+        <span>Drooff fire+ Card v${CARD_VERSION}</span>`;
+      ver.querySelector(".dfp-idea").href = `${REPOSITORY}/issues/new?template=feature_request.yml`;
       this.appendChild(ver);
+      this._feedback(ver.querySelector(".dfp-bug"));
     }
     const hide = hideList(this._config);
     this._form.hass = this._hass;

@@ -227,7 +227,7 @@
         },
         "update_failed": {
             "title": "{name} : échec de la mise à jour logicielle",
-            "description": "La dernière mise à jour logicielle du fire+ a échoué. Réessayez sur la page de service de l'application web du fire+. Si l'échec persiste, débranchez brièvement le fire+ de l'alimentation électrique ou contactez le service Drooff. Message du fire+ : {message}"
+            "description": "La dernière mise à jour logicielle du fire+ a échoué. Réessayez sur la page de service de l'application web du fire+. Si l'échec persiste, débranchez brièvement le fire+ de l'alimentation électrique ou contactez le service Drooff. Message du fire+ : {message} Si vous pensez que l'intégration est en cause, signalez-le au projet via « En savoir plus »."
         },
         "shut_down": {
             "title": "{name} a été éteint",

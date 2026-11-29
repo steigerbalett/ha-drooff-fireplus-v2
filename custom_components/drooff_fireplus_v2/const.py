@@ -36,3 +36,6 @@ CARD_URL = f"/{DOMAIN}/{CARD_FILENAME}"
 STOVES_URL = f"/{DOMAIN}/stoves"
 
 CARD_VERSION = "1.0.14"
+
+# New bug report with the form of the repository, e.g. from the notice about a failed update
+BUG_REPORT_URL = "https://github.com/steigerbalett/ha-drooff-fireplus-v2/issues/new?template=bug.yml"
