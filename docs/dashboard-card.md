@@ -10,7 +10,7 @@ A Lovelace dashboard card for the Home Assistant integration [Drooff fire+ V2](h
 
 ## Features
 
-- **Realistic fire animation** (canvas particle system with flame tongues and sparks) in a combustion chamber lined with **three white fire-clay plates** like in Drooff stoves (back wall and two side walls), side walls in perspective, soot marks and flickering firelight. Light or dark brick walls can be selected instead.
+- **Realistic fire animation** (canvas particle system with six broad flame tongues and sparks, kept light: 20 frames per second, paused while the card is not visible) in a combustion chamber lined with **three white fire-clay plates** like in Drooff stoves (back wall and two side walls), side walls in perspective, soot marks and flickering firelight. Light or dark brick walls can be selected instead.
 - **Split firewood**: 25 cm beech logs with bark, fibres, knots and growth rings. They char and glow while burning. The fire follows the chamber temperature and the operation status:
   - *Off*: cold logs, faint embers while the stove is still warm
   - *Heating up*: the flame grows with the heating progress

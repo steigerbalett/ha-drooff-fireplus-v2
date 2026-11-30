@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.10b1
+
+Beta: HACS offers it once *Show beta versions* is switched on for the repository.
+
+- Dashboard card 1.0.16: **bigger, coarser flames with more contrast** (#11). The fire is drawn from six broad tongues of fewer but larger particles with a firmer edge, so the flames stand out against each other and the chamber like in a real stove, instead of a fine, bright haze.
+- Dashboard card: the flame animation needs **less computing power**. It is only decoration: it now runs at 20 instead of 30 frames per second, draws about a third of the particles and uses at most 1.5x resolution on HiDPI screens. In a test with three cards the browser needed about 45 % less time for them. It still stops when the card is not visible.
+
 ## 2.0.9
 
 - Dashboard card 1.0.15: the chimney draught gauge is switched on like the temperature ring, as **Chimney draught as gauge** (`draught_gauge`) in the list of additional graphics (#15). The separate setting *Draught display* (`draught_display`) is gone. Cards with `draught_display: gauge` keep their gauge, the editor stores it as `draught_gauge` at the next change.
