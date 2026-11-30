@@ -8,23 +8,24 @@ Once Home Assistant has started, the integration installs the blueprint to `conf
 2. Choose **Drooff fire+: Holz nachlegen / Add wood**.
 3. Choose German, English or French as **Sprache** (*Language*). It selects the default texts (title, "Please add wood.", "Add wood now!"); own texts replace them.
 4. Leave **Betriebsstatus** (*Operation status*) empty if you have one fire+, the blueprint finds the sensor itself (see [Sensors found automatically](#sensors-found-automatically)). With several fire+, select the *operation status* sensor of the fire+ this automation is for.
-5. Leave **Empfohlene Holzauflage** (*Recommended wood load*) empty as well. The message then says how much wood to add, by default as the number of logs, e.g. "Bitte Holz nachlegen. (2 Holzscheite)" (see [Wood load](#wood-load)).
-6. Open the collapsed section **Aktion bei Holz nachlegen** (*Action when wood is required*), fill in the channels and save.
+5. Open the collapsed section **Holz nachlegen** (*Wood required*), fill in the channels and save.
 
-By default only **wood urgently required** notifies, with the channels of **Aktion bei Holz nachlegen** (*Action when wood is required*). To be reminded at *wood required* already, switch on **Bei "Holz nachlegen" melden** (*Notify when wood is required*) in that section.
+By default only **wood urgently required** notifies, with the channels of **Holz nachlegen** (*Wood required*). To be reminded at *wood required* already, switch on **Bei "Holz nachlegen" melden** (*Notify when wood is required*) in that section. The message says how much wood to add, by default as the number of logs, e.g. "Bitte Holz nachlegen. (2 Holzscheite)" (see [Wood load](#wood-load)).
+
+The sections from top to bottom: **Holz nachlegen** (*Wood required*), **Dringend Holz nachlegen** (*Wood urgently required*, expanded), **Nach dem Nachlegen** (*After adding wood*), **Holzauflage in der Nachricht** (*Wood load in the message*) and **Weitere Warnungen** (*Other warnings*).
 
 ## Sensors found automatically
 
 The sensor fields can stay empty:
 
 - **Betriebsstatus** (*Operation status*): the blueprint uses the only sensor of the integration that knows the state *wood urgently required*. It does so only when there is exactly one. With two or more fire+ nothing is sent until you select the sensor.
-- **Empfohlene Holzauflage** (*Recommended wood load*), **Tür zu lange offen** (*Door open too long*) and **Fehlermeldung** (*Error message*): the sensors of the same fire+ as the operation status, also when you selected that one.
+- **Empfohlene Holzauflage** (*Recommended wood load*), **Zuletzt nachgelegt** (*Last reload*), **Tür zu lange offen** (*Door open too long*) and **Fehlermeldung** (*Error message*): the sensors of the same fire+ as the operation status, also when you selected that one. The same goes for the door sensor used in [After adding wood](#after-adding-wood).
 
 A selected sensor is always used instead. Disabled entities are not found.
 
 ## Wood load
 
-The fire+ recommends the wood load in kg. With **Holzauflage angeben als** (*Show wood load as*) the message shows it as
+The fire+ recommends the wood load in kg. In the section **Holzauflage in der Nachricht** (*Wood load in the message*), **Holzauflage angeben als** (*Show wood load as*) the message shows it as
 
 | Setting | Example |
 |---|---|
@@ -37,11 +38,17 @@ The number of logs is the amount in kg divided by **Gewicht je Holzscheit** (*We
 
 ## Language
 
-Home Assistant can not translate blueprints, so the blueprint shows all languages at once: every label is German, with English and French below it in smaller print. Options name all three languages, e.g. "Holzscheite / Logs / Bûches". **Sprache** (*Language*) switches the default texts of the messages (German, English, French). In French the message reads e.g. "Veuillez recharger du bois. (2 bûches)". For other languages, enter your own **Titel** (*Title*) and **Nachricht** (*Message*).
+Home Assistant can not translate blueprints, and its blueprint form has no tabs. So every label is German, and each description shows the German text with a folded line **English · Français** below it: a click opens the English and French text (an HTML `<details>` element, which the markdown of Home Assistant shows). Options name all three languages, e.g. "Holzscheite / Logs / Bûches". **Sprache** (*Language*) switches the default texts of the messages (German, English, French). In French the message reads e.g. "Veuillez recharger du bois. (2 bûches)". For other languages, enter your own **Titel** (*Title*) and **Nachricht** (*Message*).
 
 ## Channels
 
-Every channel is optional, a single one is enough (e.g. Echo only or Pushover only), and each has its own **delay** (*Verzögerung*). It only fires if the fire+ still asks for wood after the delay, so nothing is sent once the wood has been added.
+Every channel is optional, a single one is enough (e.g. Echo only or Pushover only).
+
+## When a reminder is sent
+
+**Melden, wenn "Holz nachlegen" seit** (*Notify when "wood required" has been shown for*) and **Melden, wenn "Dringend" seit** (*Notify when "urgent" has been shown for*) set how long the fire+ must show the status without a break before the actions run, e.g. 10 minutes. All channels of the section then run together. If wood is added before, or the status changes in between, nothing is sent and the time starts again with the next request. 0 (default) = right away.
+
+Until 2.0.8 each channel had its own delay. Those settings are no longer used: existing automations keep working, but send right away until you set the time of the section.
 
 | Channel | Inputs | Action |
 |---|---|---|
@@ -69,11 +76,16 @@ Several recipients are several actions. An empty channel sends nothing.
 
 ## Wood urgently required
 
-The section **Aktion bei Dringend Holz nachlegen** (*Action when wood is urgently required*) is expanded. It has the same channels and texts and is only used once **Eigene Aktionen bei "Dringend" verwenden** (*Use own actions when urgent*) is switched on. Until then, *wood urgently required* runs the actions for *wood required*, with their delays but the urgent default text.
+The section **Aktion bei Dringend Holz nachlegen** (*Action when wood is urgently required*) is expanded. It has the same channels and texts and is only used once **Eigene Aktionen bei "Dringend" verwenden** (*Use own actions when urgent*) is switched on. Until then, *wood urgently required* runs the actions for *wood required* with the urgent default text. Its time (**Melden, wenn "Dringend" seit**) is in this section and always applies.
 
-When the status changes from *wood required* to *urgently required*, pending reminders for *wood required* are dropped and the urgent channels start with their own delays.
+After wood was added, the fire+ often goes from *urgently required* to *wood required* for a moment and then to *regular*. This way back sends no reminder.
 
-After wood was added, the fire+ often goes from *urgently required* to *wood required* for a moment and then to *regular*. This way back sends no reminder, and pending urgent reminders are dropped.
+## After adding wood
+
+After adding wood the fire+ often keeps showing *wood required* for a while, or even changes to *urgently required*, until the new wood burns. So the collapsed section **Nach dem Nachlegen** (*After adding wood*) keeps both reminders silent when wood was added shortly before:
+
+- **Keine Erinnerung nach dem Nachlegen für** (*No reminder after adding wood for*), default 30 minutes: if the sensor **Zuletzt nachgelegt** (*Last reload*) shows a time within this span before the status began, or the door of the fire+ is open right now, nothing is sent. 0 = off.
+- **Zuletzt nachgelegt** (*Last reload*): empty = the sensor of the fire+. It comes from the event log of the fire+ (every door opening during regular operation, read every minute), so it is right also after a restart of Home Assistant. Devices without an event log (firmware 1.x) have no value, then only the open door counts.
 
 ## Other warnings
 
@@ -82,7 +94,7 @@ The collapsed section **Weitere Warnungen** (*Other warnings*) adds two warnings
 - **Bei zu lange offener Tür warnen** (*Warn when the door is open too long*), sensor **Tür zu lange offen** (*Door open too long*): the binary sensor of the same name. The fire+ door is open for more than 5 minutes while the stove is hotter than 40 °C, like the warning of the web app (only recent devices). Default text "The stove door has been open too long!".
 - **Bei zu wenig Kaminzug warnen** (*Warn when the chimney draught is too low*), sensor **Fehlermeldung** (*Error message*): the *error message* sensor. It warns at *Chimney draught too low* ("The chimney has too little draught!") and *No chimney draught* ("The chimney has no draught!"), other errors do not warn.
 
-Both have their own message (empty = default text of the selected language). **Aktionen der Warnungen** (*Actions of the warnings*) selects whether they run the actions of *wood urgently required* (default; only when **Eigene Aktionen bei "Dringend" verwenden** is on, otherwise those of *wood required*) or of *wood required*. A warning is sent right away, the delays of the channels do not apply, and the message has no wood load. The automation runs in restart mode: a warning stops a wood reminder that is still waiting for its delay.
+Both have their own message (empty = default text of the selected language). **Aktionen der Warnungen** (*Actions of the warnings*) selects whether they run the actions of *wood urgently required* (default; only when **Eigene Aktionen bei "Dringend" verwenden** is on, otherwise those of *wood required*) or of *wood required*. A warning is sent right away, the times of the wood reminders do not apply, and the message has no wood load.
 
 ## Customising
 

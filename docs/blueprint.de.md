@@ -8,23 +8,24 @@ Die Integration installiert den Blueprint nach dem Start von Home Assistant nach
 2. **Drooff fire+: Holz nachlegen / Add wood** wählen.
 3. Bei **Sprache** Deutsch, Englisch oder Französisch wählen. Die Sprache bestimmt die Standardtexte (Titel, „Bitte Holz nachlegen.“, „Dringend Holz nachlegen!“). Eigene Texte ersetzen sie.
 4. **Betriebsstatus** bei einem fire+ leer lassen, der Blueprint findet den Sensor selbst (siehe [Automatisch gefundene Sensoren](#automatisch-gefundene-sensoren)). Bei mehreren fire+ den Sensor „Betriebsstatus“ des fire+ eintragen, für den die Automation gedacht ist.
-5. **Empfohlene Holzauflage** ebenfalls leer lassen. Dann steht in der Nachricht, wie viel Holz nachgelegt werden soll, standardmäßig als Anzahl der Holzscheite, zum Beispiel „Bitte Holz nachlegen. (2 Holzscheite)“ (siehe [Holzauflage](#holzauflage)).
-6. Den zugeklappten Bereich **Aktion bei Holz nachlegen** öffnen, die gewünschten Kanäle ausfüllen und speichern.
+5. Den zugeklappten Bereich **Holz nachlegen** öffnen, die gewünschten Kanäle ausfüllen und speichern.
 
-Standardmäßig meldet sich nur **Dringend Holz nachlegen**, mit den Kanälen aus **Aktion bei Holz nachlegen**. Wer schon bei „Holz nachlegen“ erinnert werden möchte, schaltet dort **Bei „Holz nachlegen“ melden** ein.
+Standardmäßig meldet sich nur **Dringend Holz nachlegen**, mit den Kanälen aus **Holz nachlegen**. Wer schon bei „Holz nachlegen“ erinnert werden möchte, schaltet dort **Bei „Holz nachlegen“ melden** ein. In der Nachricht steht, wie viel Holz nachgelegt werden soll, standardmäßig als Anzahl der Holzscheite, zum Beispiel „Bitte Holz nachlegen. (2 Holzscheite)“ (siehe [Holzauflage](#holzauflage)).
+
+Die Bereiche von oben nach unten: **Holz nachlegen**, **Dringend Holz nachlegen** (aufgeklappt), **Nach dem Nachlegen**, **Holzauflage in der Nachricht** und **Weitere Warnungen**.
 
 ## Automatisch gefundene Sensoren
 
 Die Sensorfelder dürfen leer bleiben:
 
 - **Betriebsstatus**: Der Blueprint nimmt den einzigen Sensor der Integration, der den Zustand „Dringend Holz nachlegen“ kennt, aber nur, wenn es genau einen gibt. Bei zwei oder mehr fire+ wird nichts gesendet, bis der Sensor eingetragen ist.
-- **Empfohlene Holzauflage**, **Tür zu lange offen** und **Fehlermeldung**: die Sensoren desselben fire+ wie der Betriebsstatus, auch wenn dieser eingetragen ist.
+- **Empfohlene Holzauflage**, **Zuletzt nachgelegt**, **Tür zu lange offen** und **Fehlermeldung**: die Sensoren desselben fire+ wie der Betriebsstatus, auch wenn dieser eingetragen ist. Ebenso der Türsensor für [Nach dem Nachlegen](#nach-dem-nachlegen).
 
 Ein eingetragener Sensor hat immer Vorrang. Deaktivierte Entitäten werden nicht gefunden.
 
 ## Holzauflage
 
-Der fire+ empfiehlt die Holzauflage in kg. Mit **Holzauflage angeben als** zeigt die Nachricht sie als
+Der fire+ empfiehlt die Holzauflage in kg. Im Bereich **Holzauflage in der Nachricht** legt **Holzauflage angeben als** fest, wie zeigt die Nachricht sie als
 
 | Einstellung | Beispiel |
 |---|---|
@@ -37,11 +38,17 @@ Die Anzahl der Holzscheite ist die Menge in kg geteilt durch das **Gewicht je Ho
 
 ## Sprache
 
-Home Assistant kann Blueprints nicht übersetzen, deshalb zeigt der Blueprint alle Sprachen auf einmal: Jede Beschriftung ist deutsch, darunter stehen Englisch und Französisch in kleinerer Schrift. Auswahlfelder nennen alle drei Sprachen, z. B. „Holzscheite / Logs / Bûches“. Die Auswahl **Sprache** schaltet die Standardtexte der Nachrichten um (Deutsch, Englisch, Französisch). Für Französisch heißt die Nachricht z. B. „Veuillez recharger du bois. (2 bûches)“. Weitere Sprachen gehen über eigene Texte bei **Titel** und **Nachricht**.
+Home Assistant kann Blueprints nicht übersetzen, und das Formular kennt keine Reiter. Deshalb ist jede Beschriftung deutsch, und unter jeder Beschreibung steht eine eingeklappte Zeile **English · Français**. Ein Klick darauf zeigt den englischen und französischen Text (ein HTML-Element `<details>`, das Home Assistant in Beschreibungen darstellt). Auswahlfelder nennen alle drei Sprachen, z. B. „Holzscheite / Logs / Bûches“. Die Auswahl **Sprache** schaltet die Standardtexte der Nachrichten um (Deutsch, Englisch, Französisch). Für Französisch heißt die Nachricht z. B. „Veuillez recharger du bois. (2 bûches)“. Weitere Sprachen gehen über eigene Texte bei **Titel** und **Nachricht**.
 
 ## Kanäle
 
-Jeder Kanal ist optional, ein einziger reicht, z. B. nur Echo oder nur Pushover. Leere Kanäle tun nichts. Jeder Kanal hat eine eigene **Verzögerung**. Er meldet sich erst, wenn der fire+ so lange ununterbrochen „Holz nachlegen“ anzeigt. Wird vorher nachgelegt, kommt nichts.
+Jeder Kanal ist optional, ein einziger reicht, z. B. nur Echo oder nur Pushover. Leere Kanäle tun nichts.
+
+## Wann erinnert wird
+
+**Melden, wenn „Holz nachlegen“ seit** und **Melden, wenn „Dringend“ seit** legen fest, wie lange der fire+ den Status ununterbrochen anzeigen muss, bevor die Aktionen laufen, z. B. 10 Minuten. Dann laufen alle Kanäle des Bereichs zusammen. Wird vorher nachgelegt oder wechselt der Status zwischendurch, kommt nichts, und die Zeit beginnt bei der nächsten Anforderung neu. 0 (Standard) = sofort.
+
+Bis 2.0.8 hatte jeder Kanal eine eigene Verzögerung. Diese Einstellungen werden nicht mehr verwendet: bestehende Automationen laufen weiter, melden aber sofort, bis die Zeit des Bereichs eingestellt ist.
 
 | Kanal | Eingaben | Aufruf |
 |---|---|---|
@@ -75,11 +82,16 @@ Mehrere Empfänger sind einfach mehrere Aktionen. Ein leerer Kanal (alle Aktione
 
 ## Dringend Holz nachlegen
 
-Der Bereich **Aktion bei Dringend Holz nachlegen** ist aufgeklappt. Er hat dieselben Kanäle und Texte wie „Holz nachlegen“ und gilt erst, wenn dort **Eigene Aktionen bei „Dringend“ verwenden** eingeschaltet ist. Solange der Schalter aus ist, löst auch „Dringend Holz nachlegen“ die Aktionen für „Holz nachlegen“ aus, mit deren Verzögerung, aber mit dem Standardtext für „Dringend“.
+Der Bereich **Dringend Holz nachlegen** ist aufgeklappt. Er hat dieselben Kanäle und Texte wie „Holz nachlegen“ und gilt erst, wenn dort **Eigene Aktionen bei „Dringend“ verwenden** eingeschaltet ist. Solange der Schalter aus ist, löst auch „Dringend Holz nachlegen“ die Aktionen für „Holz nachlegen“ aus, mit dem Standardtext für „Dringend“. Die Zeit (**Melden, wenn „Dringend“ seit**) steht in diesem Bereich und gilt immer.
 
-Wechselt der Status von „Holz nachlegen“ zu „Dringend“, werden noch ausstehende Erinnerungen für „Holz nachlegen“ verworfen und die Kanäle für „Dringend“ starten mit ihren eigenen Verzögerungen.
+Nach dem Nachlegen geht der fire+ von „Dringend“ oft erst kurz auf „Holz nachlegen“ und dann auf „Regelbetrieb“. Dieser Rückweg löst keine Erinnerung aus.
 
-Nach dem Nachlegen geht der fire+ von „Dringend“ oft erst kurz auf „Holz nachlegen“ und dann auf „Regelbetrieb“. Dieser Rückweg löst keine Erinnerung aus, und noch ausstehende Erinnerungen für „Dringend“ werden verworfen.
+## Nach dem Nachlegen
+
+Nach dem Nachlegen zeigt der fire+ oft noch eine Weile „Holz nachlegen“ oder wechselt sogar auf „Dringend Holz nachlegen“, bis das neue Holz brennt. Der zugeklappte Bereich **Nach dem Nachlegen** hält deshalb beide Erinnerungen zurück, wenn kurz vorher nachgelegt wurde:
+
+- **Keine Erinnerung nach dem Nachlegen für**, Standard 30 Minuten: Zeigt der Sensor **Zuletzt nachgelegt** eine Zeit in dieser Spanne vor Beginn des Status, oder ist die Tür des fire+ gerade offen, kommt nichts. 0 = aus.
+- **Zuletzt nachgelegt**: leer = der Sensor des fire+. Er stammt aus dem Ereignisprotokoll des fire+ (jedes Öffnen der Tür im Regelbetrieb, jede Minute gelesen) und stimmt deshalb auch nach einem Neustart von Home Assistant. Geräte ohne Ereignisprotokoll (Firmware 1.x) haben keinen Wert, dann zählt nur die offene Tür.
 
 ## Weitere Warnungen
 
@@ -88,7 +100,7 @@ Der zugeklappte Bereich **Weitere Warnungen** enthält zwei Warnungen. Beide sin
 - **Bei zu lange offener Tür warnen**, Sensor **Tür zu lange offen**: der gleichnamige Binärsensor. Die Tür der fire+ ist länger als 5 Minuten offen, während der Ofen über 40 °C heiß ist, wie die Warnung der Webapp (nur neuere Geräte). Standardtext „Die Ofentür ist zu lange offen!“.
 - **Bei zu wenig Kaminzug warnen**, Sensor **Fehlermeldung**: der Sensor „Fehlermeldung“. Er warnt bei „Kaminzug zu gering“ („Der Schornstein hat zu wenig Zug!“) und „Kein Kaminzug“ („Der Schornstein hat keinen Zug!“), andere Fehler lösen keine Warnung aus.
 
-Beide haben eine eigene Nachricht (leer = Standardtext der gewählten Sprache). **Aktionen der Warnungen** legt fest, ob sie die Aktionen von „Dringend Holz nachlegen“ (Standard; nur wenn **Eigene Aktionen bei „Dringend“ verwenden** an ist, sonst die von „Holz nachlegen“) oder von „Holz nachlegen“ auslösen. Eine Warnung geht sofort raus, die Verzögerungen der Kanäle gelten nicht, und die Nachricht enthält keine Holzauflage. Die Automation läuft im Modus „restart“: Eine Warnung beendet eine Holz-Erinnerung, die noch auf ihre Verzögerung wartet.
+Beide haben eine eigene Nachricht (leer = Standardtext der gewählten Sprache). **Aktionen der Warnungen** legt fest, ob sie die Aktionen von „Dringend Holz nachlegen“ (Standard; nur wenn **Eigene Aktionen bei „Dringend“ verwenden** an ist, sonst die von „Holz nachlegen“) oder von „Holz nachlegen“ auslösen. Eine Warnung geht sofort raus, die Zeiten der Holz-Erinnerungen gelten nicht, und die Nachricht enthält keine Holzauflage.
 
 ## Anpassen
 

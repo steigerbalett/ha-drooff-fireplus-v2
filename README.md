@@ -23,7 +23,7 @@ A big thank you to **DROOFF Kaminöfen GmbH & Co. KG** for kindly allowing this 
 ## What is new in version 2
 
 - **Dashboard card** with an animated fire, controls, picture of your stove (83 product pictures of Drooff to choose from), draught gauge, history graphics and an alarm area that only appears when something is wrong
-- **Blueprint "Add wood"** with messages (Pushover, Telegram, mobile app, …), Echo announcements and any other actions, each with its own delay
+- **Blueprint "Add wood"** with messages (Pushover, Telegram, mobile app, …), Echo announcements and any other actions, after the status has held for a set time, silent right after adding wood
 - **Statistics** from the event log of the fire+: fires, reloads, estimated wood consumption, last reload
 - **Control locks** like the web app (remote control, room controller, panel), Blue Angel stoves with Eco and Power only
 - New sensors: door open too long, particle filter (Blue Angel), control, update status, web app settings
@@ -156,9 +156,9 @@ The card editor detects the fire+ device and its entities automatically. Every v
 
 The integration installs the automation blueprint **Drooff fire+: Holz nachlegen / Add wood** to `blueprints/automation/drooff_fireplus_v2/` once Home Assistant has started, and updates it with new versions of the integration as long as you have not changed the file. Go to *Settings*, *Automations & scenes*, *Blueprints* and create an automation from it.
 
-It reminds you when the fire+ asks for wood. *Wood required* and *wood urgently required* get separate actions, the urgent ones are optional and have their own section. By default only *wood urgently required* notifies, *wood required* can be switched on. Each kind of reminder can be sent as a message (Pushover, Telegram, mobile app or any other notify action or entity), as an announcement on Amazon Echo devices (Alexa Media Player or Alexa Devices) and as any other actions. Every channel is optional and has its own delay, and nothing is sent once the wood has been added. It also warns when the door is open too long or the chimney has too little draught. With one fire+ the sensors can stay empty, the blueprint finds them itself. Details are in the [blueprint documentation](docs/blueprint.md) ([Deutsch](docs/blueprint.de.md)).
+It reminds you when the fire+ asks for wood. *Wood required* and *wood urgently required* get separate actions, the urgent ones are optional and have their own section. By default only *wood urgently required* notifies, *wood required* can be switched on. Each kind of reminder can be sent as a message (Pushover, Telegram, mobile app or any other notify action or entity), as an announcement on Amazon Echo devices (Alexa Media Player or Alexa Devices) and as any other actions. Every channel is optional. A reminder can wait until the status has held for a set time, and nothing is sent once the wood has been added or shortly after adding it. It also warns when the door is open too long or the chimney has too little draught. With one fire+ the sensors can stay empty, the blueprint finds them itself. Details are in the [blueprint documentation](docs/blueprint.md) ([Deutsch](docs/blueprint.de.md)).
 
-The blueprint is labelled in German, with English and French in smaller print below. Its default texts follow the selected language (German, English or French). If you change the installed file, your changes are kept and the integration no longer updates it. Delete the file to get the current version again at the next start.
+The blueprint is labelled in German, English and French fold out under each description. Its default texts follow the selected language (German, English or French). If you change the installed file, your changes are kept and the integration no longer updates it. Delete the file to get the current version again at the next start.
 
 ## Origin and thanks
 
