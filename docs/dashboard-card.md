@@ -26,6 +26,7 @@ A Lovelace dashboard card for the Home Assistant integration [Drooff fire+ V2](h
 - **Optional: a picture of your stove** – the fire is then shown inside its window (default is the open fireplace)
 - **Stove model selection** for all Drooff fire+ stoves: applies the optimal draught range and offers the product pictures of Drooff, which come with the integration
 - Burn rate (1–6 or 1–7, only Eco and Power on stoves with the Blue Angel label) and ember burndown can be changed directly in the card (`controls: false` turns this off). Like the fire+ web app, controls are locked while a remote control, room controller or the panel controls the fire+
+- **Click for details**: a click on a value opens the dialog of its entity with history and settings, like an entities card (`more_info: false` turns this off)
 - **Estimated output in kW** next to the burn rate, only when a stove model is chosen: the fire+ reports no kW, so the card spreads the output range of the model (for example 3–6 kW) evenly over the stages. Stoves with two values (Eco / Power) show the lower value for the lower stages and the higher one for the upper stages. Hide it with `burn_rate_kw`
 - Settings and diagnostics of the fire+: LED on/off, LED brightness and volume (with slider), Wi-Fi signal, Ethernet link, operating time
 - **Automatic detection**: the card editor finds the fire+ device and all of its entities and preselects everything your device provides under “Show”. Unticking hides the value. The detected entities are listed under “Entities” and can be changed.
@@ -85,6 +86,7 @@ Everything else is detected automatically.
 | `wood_days` | `7` | Number of days for the wood usage |
 | `wood_per_load` | `2` | kg per load if there is no wood load sensor |
 | `controls` | `true` | Burn rate, ember burndown, LED, brightness and volume can be changed in the card |
+| `more_info` | `true` | A click on a value opens the dialog of its entity with history and settings. On LED and ember burndown only the label opens it, the tile itself switches. A click on the fire opens the operation status |
 | `layout` | `auto` | `auto` (narrow = stacked), `horizontal`, `vertical` |
 | `hide` | `[brightness, volume, wifi, ethernet]` | Hidden elements, see below |
 | `entities` | automatic | Assign entities manually, e.g. `temperature: sensor.stove_temperature` |

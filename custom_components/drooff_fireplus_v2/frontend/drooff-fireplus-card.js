@@ -126,7 +126,7 @@ const DEFAULTS = {
   draught_optimal_to: -20,
   draught_partial_load: false,
   draught_show_optimal: false,
-  language: "auto", temperature_unit: "auto", min_temperature: 80, max_temperature: 600, log_weight: 0.9, controls: true, layout: "auto", wall: "chamotte" };
+  language: "auto", temperature_unit: "auto", min_temperature: 80, max_temperature: 600, log_weight: 0.9, controls: true, more_info: true, layout: "auto", wall: "chamotte" };
 
 /* find the entities of the integration */
 const resolveFireplus = (hass, cfg = {}) => {
@@ -235,6 +235,7 @@ const I18N = {
       min_temperature: "Temperatur ohne Flamme (°C)",
       max_temperature: "Temperatur für volle Flamme (°C)",
       controls: "Bedienung erlauben (Brennleistung, Glutabbrand)",
+      more_info: "Klick auf einen Wert öffnet die Entität",
       log_weight: "Gewicht eines Holzscheits (kg)",
       layout: "Layout",
       temperature_unit: "Temperatureinheit",
@@ -393,6 +394,7 @@ const I18N = {
       min_temperature: "Temperature without flame (°C)",
       max_temperature: "Temperature for full flame (°C)",
       controls: "Allow controls (burn rate, ember burndown)",
+      more_info: "Clicking a value opens its entity",
       log_weight: "Weight of one log (kg)",
       layout: "Layout",
       temperature_unit: "Temperature unit",
@@ -547,6 +549,7 @@ const I18N = {
       wall: "Achtergrond verbrandingskamer",
       show: "Tonen (gevonden fire+ waarden)",
       controls: "Bediening toestaan",
+      more_info: "Klik op een waarde opent de entiteit",
       layout: "Indeling",
       temperature_unit: "Temperatuureenheid",
       unit_auto: "Zoals in Home Assistant",
@@ -659,6 +662,7 @@ const I18N = {
       wall: "Fond du foyer",
       show: "Afficher (valeurs fire+ détectées)",
       controls: "Autoriser les commandes",
+      more_info: "Un clic sur une valeur ouvre l'entité",
       layout: "Disposition",
       temperature_unit: "Unité de température",
       unit_auto: "Comme dans Home Assistant",
@@ -815,6 +819,7 @@ const I18N = {
       wall: "Sfondo della camera di combustione",
       show: "Mostra (valori fire+ rilevati)",
       controls: "Consenti comandi",
+      more_info: "Un clic su un valore apre l'entità",
       layout: "Disposizione",
       temperature_unit: "Unità di temperatura",
       unit_auto: "Come in Home Assistant",
@@ -925,6 +930,7 @@ const I18N = {
       wall: "Tło komory spalania",
       show: "Pokaż (wykryte wartości fire+)",
       controls: "Zezwól na sterowanie",
+      more_info: "Kliknięcie wartości otwiera encję",
       layout: "Układ",
       temperature_unit: "Jednostka temperatury",
       unit_auto: "Jak w Home Assistant",
@@ -1035,6 +1041,7 @@ const I18N = {
       wall: "Pozadí spalovací komory",
       show: "Zobrazit (nalezené hodnoty fire+)",
       controls: "Povolit ovládání",
+      more_info: "Kliknutí na hodnotu otevře entitu",
       layout: "Rozvržení",
       temperature_unit: "Jednotka teploty",
       unit_auto: "Jako v Home Assistant",
@@ -1145,6 +1152,7 @@ const I18N = {
       wall: "Baggrund i brændkammeret",
       show: "Vis (fundne fire+ værdier)",
       controls: "Tillad betjening",
+      more_info: "Klik på en værdi åbner entiteten",
       layout: "Layout",
       temperature_unit: "Temperaturenhed",
       unit_auto: "Som i Home Assistant",
@@ -2319,6 +2327,8 @@ ha-card { overflow: hidden; container-type: inline-size; height: 100%; box-sizin
 .tile .val { font-size: 1.05em; font-weight: 500; color: var(--primary-text-color); overflow-wrap: anywhere; }
 .tile.warn { background: rgba(255, 202, 40, 0.18); }
 .tile.click { cursor: pointer; }
+[data-more] { cursor: pointer; }
+.has-more .flame-box { cursor: pointer; }
 .val .kw { color: var(--secondary-text-color); font-weight: 400; margin-left: 6px; }
 .tile.click:hover { filter: brightness(1.08); }
 .tile .val ha-icon { --mdc-icon-size: 18px; vertical-align: -3px; margin-right: 2px; }
@@ -2603,6 +2613,10 @@ class DrooffFireplusCard extends HTMLElement {
     this._values = this.shadowRoot.querySelector(".values");
     this._values.addEventListener("click", (ev) => this._onClick(ev));
     this._values.addEventListener("change", (ev) => this._onChange(ev));
+    this._flameBox.addEventListener("click", () => {
+      const id = this._mi("operation_status") && this._entities.operation_status;
+      if (id) this._moreInfo(id);
+    });
     this._fire = new FireRenderer(this.shadowRoot.querySelector("canvas"));
     this._fire.setWall(this._config.wall || "chamotte");
     if ("IntersectionObserver" in window) {
@@ -2636,6 +2650,7 @@ class DrooffFireplusCard extends HTMLElement {
     /* flame */
     this._wrap.classList.toggle("vertical", cfg.layout === "vertical");
     this._wrap.classList.toggle("horizontal", cfg.layout === "horizontal");
+    this._wrap.classList.toggle("has-more", !!this._mi("operation_status"));
     this._flameBox.style.display = this._show("flame") ? "" : "none";
     if (this._show("flame")) this._fire.set(fx.i, fx.e, fx.mode, fx.fuel);
     else this._fire.set(0, 0, "off");
@@ -2659,7 +2674,7 @@ class DrooffFireplusCard extends HTMLElement {
     if (this._show("status") && statusObj) {
       const blink = ["HEATING", "WOOD_URGENTLY_REQUIRED", "ERROR"].includes(status);
       headBits.push(
-        `<div class="badge ${blink ? "blink" : ""}" style="--sc:${STATUS_COLOR[status] || STATUS_COLOR.UNKNOWN}">
+        `<div class="badge ${blink ? "blink" : ""}"${this._mi("operation_status")} style="--sc:${STATUS_COLOR[status] || STATUS_COLOR.UNKNOWN}">
            <span class="dot"></span>${esc(t.status[status] || status)}</div>`
       );
     }
@@ -2676,16 +2691,16 @@ class DrooffFireplusCard extends HTMLElement {
         const em = this._st("error_message");
         const msg = this._fmt(em) || t.error;
         const draught = !!(em && DRAUGHT_ERRORS.includes(em.state));
-        alarms.push([draught ? "mdi:weather-windy" : "mdi:alert", draught ? t.draught_alarm : "", msg]);
+        alarms.push([draught ? "mdi:weather-windy" : "mdi:alert", draught ? t.draught_alarm : "", msg, em ? "error_message" : "error"]);
       }
-      if (on("door_open_too_long")) alarms.push(["mdi:door-open", "", t.door_too_long]);
-      if (on("filter_problem")) alarms.push(["mdi:air-filter", t.filter, this._fmt(this._st("filter_status")) || t.error]);
+      if (on("door_open_too_long")) alarms.push(["mdi:door-open", "", t.door_too_long, "door_open_too_long"]);
+      if (on("filter_problem")) alarms.push(["mdi:air-filter", t.filter, this._fmt(this._st("filter_status")) || t.error, "filter_status"]);
       if (alarms.length) {
         parts.push(
           `<div class="alarms">${alarms
             .map(
-              ([icon, what, msg]) =>
-                `<div class="error blink"><ha-icon icon="${icon}"></ha-icon><span>${what ? `<span class="what">${esc(what)}:</span>` : ""}${esc(msg)}</span></div>`
+              ([icon, what, msg, key]) =>
+                `<div class="error blink"${this._mi(key)}><ha-icon icon="${icon}"></ha-icon><span>${what ? `<span class="what">${esc(what)}:</span>` : ""}${esc(msg)}</span></div>`
             )
             .join("")}</div>`
         );
@@ -2697,17 +2712,17 @@ class DrooffFireplusCard extends HTMLElement {
       const sub = [];
       const unit = this._dispUnit();
       const tgt = this._tempC("target_temperature");
-      if (this._show("target_temperature") && Number.isFinite(tgt)) sub.push(`${esc(t.target)} ${this._tDisp(tgt)} ${unit}`);
+      if (this._show("target_temperature") && Number.isFinite(tgt)) sub.push([`${esc(t.target)} ${this._tDisp(tgt)} ${unit}`, "target_temperature"]);
       /* the maximum temperature is in the unit of the temperature sensor */
       const mx = toC(parseFloat(tempObj.attributes.max_temperature), this._tUnit("temperature"));
-      if (this._show("max_temperature") && Number.isFinite(mx)) sub.push(`${esc(t.max)} ${this._tDisp(mx)} ${unit}`);
+      if (this._show("max_temperature") && Number.isFinite(mx)) sub.push([`${esc(t.max)} ${this._tDisp(mx)} ${unit}`, "temperature"]);
       if (this._gfx("temp_ring")) parts.push(this._tempRing(temp, tgt, mx, t, sub));
       else parts.push(`
-        <div class="row">
+        <div class="row"${this._mi("temperature")}>
           <span class="label">${esc(t.temperature)}</span>
           <div class="temp">
             <div class="big">${this._tDisp(temp)}<small>${unit}</small></div>
-            ${sub.length ? `<div class="sub">${sub.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
+            ${sub.length ? `<div class="sub">${sub.map(([s, k]) => `<span${this._mi(k)}>${esc(s)}</span>`).join("")}</div>` : ""}
           </div>
         </div>`);
     }
@@ -2717,7 +2732,7 @@ class DrooffFireplusCard extends HTMLElement {
     if (this._show("heating_progress") && usable(hp) && status === "HEATING") {
       const p = clamp(num(hp) / 100);
       parts.push(`
-        <div class="row">
+        <div class="row"${this._mi("heating_progress")}>
           <div class="top"><span class="label">${esc(t.heating_progress)}</span><span class="val">${Math.round(p * 100)} %</span></div>
           <div class="bar" style="--bc: linear-gradient(90deg,#ffb300,#f4511e)"><div style="width:${p * 100}%"></div></div>
         </div>`);
@@ -2748,7 +2763,7 @@ class DrooffFireplusCard extends HTMLElement {
       const curKw = kw(cur);
       parts.push(`
         <div class="row">
-          <div class="top"><span class="label">${esc(t.burn_rate)}</span><span class="val">${cur} / ${max}${
+          <div class="top"${this._mi("burn_rate")}><span class="label">${esc(t.burn_rate)}</span><span class="val">${cur} / ${max}${
             curKw ? ` <small class="kw" title="${esc(t.kw_estimate)}">${curKw}</small>` : ""
           }</span></div>
           <div class="steps ${ctl ? "ctl" : ""}">${btns}</div>
@@ -2761,7 +2776,7 @@ class DrooffFireplusCard extends HTMLElement {
     if (this._show("air_slider") && usable(air)) {
       const a = clamp(num(air) / 100);
       parts.push(`
-        <div class="row">
+        <div class="row"${this._mi("air_slider_position")}>
           <div class="top"><span class="label">${esc(t.air_slider)}</span><span class="val">${Math.round(a * 100)} %</span></div>
           <div class="bar" style="--bc: linear-gradient(90deg,#64b5f6,#1e88e5)"><div style="width:${a * 100}%"></div></div>
         </div>`);
@@ -2774,7 +2789,7 @@ class DrooffFireplusCard extends HTMLElement {
     if (this._show("draught") && usable(dr)) {
       const v = num(dr);
       if (this._gfx("draught_gauge") && Number.isFinite(v)) gauge = this._draughtGauge(v, t);
-      else tiles.push(this._tile(t.draught, "mdi:weather-windy", `${Number.isFinite(v) ? v.toFixed(1) : dr.state} Pa`));
+      else tiles.push(this._tile(t.draught, "mdi:weather-windy", `${Number.isFinite(v) ? v.toFixed(1) : dr.state} Pa`, "", "draught"));
     }
     const wl = this._st("weight");
     const wood = [];
@@ -2785,7 +2800,7 @@ class DrooffFireplusCard extends HTMLElement {
       const warn = ["WOOD_REQUIRED", "WOOD_URGENTLY_REQUIRED"].includes(status);
       const n = logs.toLocaleString(lang(this._hass, this._config));
       wood.push(`
-        <div class="row">
+        <div class="row"${this._mi("weight")}>
           <div class="top"><span class="label">${esc(t.wood_load)}</span></div>
           <div class="wood ${warn ? "warn" : ""}" title="${esc(`${n} × ${per} kg`)}">
             ${this._show("wood_logs") ? woodPile(logs) : ""}
@@ -2797,30 +2812,30 @@ class DrooffFireplusCard extends HTMLElement {
     }
     if (this._show("door") && usable(door)) {
       const open = door.state === "on";
-      tiles.push(this._tile(t.door, open ? "mdi:door-open" : "mdi:door-closed", open ? t.open : t.closed, open ? "warn" : ""));
+      tiles.push(this._tile(t.door, open ? "mdi:door-open" : "mdi:door-closed", open ? t.open : t.closed, open ? "warn" : "", "door_open"));
     }
     const eb = this._st("ember_burndown");
     if (this._show("ember_burndown") && usable(eb)) {
       const on = eb.state === "on";
       const ctl = cfg.controls !== false && !this._locked("ember_burndown");
       tiles.push(`
-        <div class="tile ${ctl ? "click" : ""}" ${ctl ? 'data-act="ember"' : ""}>
-          <span class="label">${esc(t.ember)}</span>
+        <div class="tile ${ctl ? "click" : ""}" ${ctl ? 'data-act="ember"' : this._mi("ember_burndown")}>
+          <span class="label"${ctl ? this._mi("ember_burndown") : ""}>${esc(t.ember)}</span>
           <span class="val"><span class="switch ${on ? "on" : ""}"></span>${esc(on ? t.ember_on : t.ember_off)}</span>
         </div>`);
     }
     const ot = this._st("operating_time");
     if (this._show("operating_time") && usable(ot) && cfg.show_operating_time !== false) {
       const h = num(ot) / 3600;
-      tiles.push(this._tile(t.operating_time, "mdi:history", `${Math.round(h).toLocaleString(lang(this._hass, this._config))} ${esc(t.hours)}`));
+      tiles.push(this._tile(t.operating_time, "mdi:history", `${Math.round(h).toLocaleString(lang(this._hass, this._config))} ${esc(t.hours)}`, "", "operating_time"));
     }
     const ctl = cfg.controls !== false;
     const led = this._st("led");
     if (this._show("led") && usable(led)) {
       const on = led.state === "on";
       tiles.push(`
-        <div class="tile ${ctl ? "click" : ""}" ${ctl ? 'data-act="led"' : ""}>
-          <span class="label">LED</span>
+        <div class="tile ${ctl ? "click" : ""}" ${ctl ? 'data-act="led"' : this._mi("led")}>
+          <span class="label"${ctl ? this._mi("led") : ""}>LED</span>
           <span class="val"><span class="switch led ${on ? "on" : ""}"></span>${esc(on ? t.on : t.off)}</span>
         </div>`);
     }
@@ -2831,7 +2846,7 @@ class DrooffFireplusCard extends HTMLElement {
       const step = parseFloat(st.attributes.step) || 10;
       const icn = key === "volume" ? (v === 0 ? "mdi:volume-off" : v <= 30 ? "mdi:volume-low" : v <= 70 ? "mdi:volume-medium" : "mdi:volume-high") : icon;
       tiles.push(`
-        <div class="tile">
+        <div class="tile"${this._mi(key)}>
           <span class="label">${esc(t[key])}</span>
           <span class="val"><ha-icon icon="${icn}"></ha-icon>${v} %</span>
           ${ctl && !this._locked(key) ? `<input type="range" min="${parseFloat(st.attributes.min) || 0}" max="${parseFloat(st.attributes.max) || 100}" step="${step}" value="${v}" data-range="${key}">` : ""}
@@ -2843,10 +2858,10 @@ class DrooffFireplusCard extends HTMLElement {
     if (this._show("wifi") && usable(wifi) && !ethOn) {
       const v = Math.round(num(wifi));
       const icn = v > 0 && v < 5 ? `mdi:wifi-strength-${v}` : "mdi:wifi-off";
-      tiles.push(this._tile(t.wifi, icn, v > 0 && v < 5 ? `${v} / 4` : t.off));
+      tiles.push(this._tile(t.wifi, icn, v > 0 && v < 5 ? `${v} / 4` : t.off, "", "wifi_signal_strength"));
     }
     if (this._show("ethernet") && usable(eth)) {
-      tiles.push(this._tile("LAN", ethOn ? "mdi:ethernet" : "mdi:ethernet-off", ethOn ? t.connected : t.disconnected));
+      tiles.push(this._tile("LAN", ethOn ? "mdi:ethernet" : "mdi:ethernet-off", ethOn ? t.connected : t.disconnected, "", "ethernet_link"));
     }
     if (gauge) parts.push(gauge);
     parts.push(...wood);
@@ -2921,7 +2936,7 @@ class DrooffFireplusCard extends HTMLElement {
       })
       .join("");
     return `
-      <div class="row gauge-row">
+      <div class="row gauge-row"${this._mi("draught")}>
         <div class="top"><span class="label">${esc(t.draught)}</span></div>
         <div class="gauge-wrap">
           <svg class="gauge" viewBox="0 -8 120 78">
@@ -3069,7 +3084,7 @@ class DrooffFireplusCard extends HTMLElement {
     if (Number.isFinite(tgt)) target = `<line x1="0" x2="${W}" y1="${Y(tgt).toFixed(1)}" y2="${Y(tgt).toFixed(1)}" stroke="#43a047" stroke-width="1" stroke-dasharray="4 3"/>`;
     const peak = Math.max(...inWin.map(([, v]) => v));
     return `
-      <div class="row">
+      <div class="row"${this._mi("temperature")}>
         <div class="top"><span class="label">${esc(t.temp_history)}</span><span class="sub2">${esc(t.max)} ${this._tDisp(peak)} ${this._dispUnit()}</span></div>
         <svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
           <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
@@ -3112,7 +3127,7 @@ class DrooffFireplusCard extends HTMLElement {
       .map((s) => `<span><i style="background:${STATUS_COLOR[s] || STATUS_COLOR.UNKNOWN}"></i>${esc(t.status[s] || s)}</span>`)
       .join("");
     return `
-      <div class="row">
+      <div class="row"${this._mi("operation_status")}>
         <span class="label">${esc(t.timeline)}</span>
         <div class="tl">${segs.join("")}</div>
         <div class="axis"><span>${this._timeLabel(hours)}</span><span>${esc(t.now)}</span></div>
@@ -3165,7 +3180,7 @@ class DrooffFireplusCard extends HTMLElement {
       })
       .join("");
     return `
-      <div class="row">
+      <div class="row"${this._mi("weight")}>
         <div class="top"><span class="label">${esc(t.wood_usage)}</span><span class="sub2">Σ ${fmt(total)} kg</span></div>
         <div class="wchart">${bars}</div>
       </div>`;
@@ -3196,7 +3211,7 @@ class DrooffFireplusCard extends HTMLElement {
     };
     const v = Number.isFinite(temp) ? temp : 0;
     return `
-      <div class="row">
+      <div class="row"${this._mi("temperature")}>
         <span class="label">${esc(t.temperature)}</span>
         <div class="tring">
           <svg viewBox="0 0 100 92">
@@ -3210,7 +3225,7 @@ class DrooffFireplusCard extends HTMLElement {
             <text x="50" y="54" text-anchor="middle" font-size="20" fill="var(--primary-text-color)">${this._tDisp(v)}</text>
             <text x="50" y="68" text-anchor="middle" font-size="8" fill="var(--secondary-text-color)">${this._dispUnit()}</text>
           </svg>
-          ${sub.length ? `<div class="sub">${sub.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
+          ${sub.length ? `<div class="sub">${sub.map(([s, k]) => `<span${this._mi(k)}>${esc(s)}</span>`).join("")}</div>` : ""}
         </div>
       </div>`;
   }
@@ -3225,13 +3240,29 @@ class DrooffFireplusCard extends HTMLElement {
     if (on) ring.style.setProperty("--hp", clamp(num(hp) / 100).toFixed(3));
   }
 
-  _tile(label, icon, value, cls = "") {
-    return `<div class="tile ${cls}"><span class="label">${esc(label)}</span>
+  _tile(label, icon, value, cls = "", key = "") {
+    return `<div class="tile ${cls}"${this._mi(key)}><span class="label">${esc(label)}</span>
       <span class="val"><ha-icon icon="${icon}"></ha-icon>${esc(value)}</span></div>`;
+  }
+
+  /* a click opens the more-info dialog of this entity (more_info: false turns it off) */
+  _mi(key) {
+    const id = key && this._config.more_info !== false && !this._sim && this._entities && this._entities[key];
+    return id ? ` data-more="${esc(id)}"` : "";
+  }
+
+  _moreInfo(entityId) {
+    this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId } }));
   }
 
   _onClick(ev) {
     const el = ev.target.closest("[data-act]");
+    /* the label of a switch tile opens its dialog, the rest of the tile switches */
+    const more = !ev.target.closest("input") && ev.target.closest("[data-more]");
+    if (more && (!el || el.contains(more))) {
+      this._moreInfo(more.dataset.more);
+      return;
+    }
     if (!el || this._config.controls === false) return;
     if (el.dataset.act === "burn") {
       this._hass.callService("number", "set_value", {
@@ -3772,6 +3803,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
       },
       { name: "log_weight", selector: { number: { min: 0.1, max: 5, step: 0.05, mode: "box", unit_of_measurement: "kg" } } },
       { name: "controls", selector: { boolean: {} } },
+      { name: "more_info", selector: { boolean: {} } },
       {
         name: "graphics",
         selector: {

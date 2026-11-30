@@ -26,6 +26,7 @@ Eine Dashboard-Card für die Home-Assistant-Integration [Drooff fire+ V2](https:
 - **Optional: Bild deines Ofens**, das Feuer erscheint dann in seinem Sichtfenster (Standard ist die Feuerstelle)
 - **Ofenmodell-Auswahl** für alle Drooff-Öfen mit fire+: übernimmt den optimalen Zugbereich und bietet die Produktbilder von Drooff an, die mit der Integration geliefert werden
 - Brennleistung (1–6 bzw. 1–7, bei Öfen mit Blauem Engel nur Eco und Power) und Glutabbrand direkt in der Card bedienbar (`controls: false` schaltet das ab). Wie in der fire+ Webapp sind die Bedienelemente gesperrt, solange Fernbedienung, Raumregler oder Panel den fire+ steuern
+- **Klick für Details**: ein Klick auf einen Wert öffnet den Dialog seiner Entität mit Verlauf und Einstellungen, wie bei einer Entitäten-Karte (`more_info: false` schaltet das ab)
 - **Geschätzte Leistung in kW** neben der Brennleistung, nur wenn ein Ofenmodell gewählt ist: die fire+ meldet keine kW, die Card verteilt daher den Leistungsbereich des Modells (zum Beispiel 3–6 kW) gleichmäßig auf die Stufen. Öfen mit zwei Werten (Eco / Power) zeigen bei den unteren Stufen den kleineren, bei den oberen den größeren Wert. Ausblenden mit `burn_rate_kw`
 - Einstellungen und Diagnosewerte des fire+: LED an/aus, LED-Helligkeit und Lautstärke (mit Schieberegler), WLAN-Signal, LAN-Verbindung, Betriebszeit
 - **Automatische Erkennung**: Der Card-Editor findet das fire+ Gerät und alle Entitäten und hakt unter „Anzeigen“ alles vor, was dein Gerät liefert. Abwählen blendet den Wert aus. Unter „Entitäten“ steht die erkannte Zuordnung, die sich ändern lässt.
@@ -85,6 +86,7 @@ Alles Weitere wird automatisch erkannt.
 | `wood_days` | `7` | Anzahl Tage beim Holzverbrauch |
 | `wood_per_load` | `2` | kg pro Ladung, falls kein Holzauflage-Sensor vorhanden ist |
 | `controls` | `true` | Brennleistung, Glutabbrand, LED, Helligkeit und Lautstärke in der Card bedienbar |
+| `more_info` | `true` | Ein Klick auf einen Wert öffnet den Dialog seiner Entität mit Verlauf und Einstellungen. Bei LED und Glutabbrand öffnet ihn nur die Beschriftung, die Kachel selbst schaltet. Ein Klick auf das Feuer öffnet den Betriebsstatus |
 | `layout` | `auto` | `auto` (schmal = untereinander), `horizontal`, `vertical` |
 | `hide` | `[brightness, volume, wifi, ethernet]` | Ausgeblendete Elemente, siehe unten |
 | `entities` | automatisch | Entitäten manuell zuordnen, z. B. `temperature: sensor.kamin_temperatur` |
