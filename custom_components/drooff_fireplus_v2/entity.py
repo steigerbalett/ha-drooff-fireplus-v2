@@ -43,7 +43,7 @@ class FireplusEntity(CoordinatorEntity[FireplusDataUpdateCoordinator]):
             model=MODEL,
             serial_number=data.serial_number if data else None,
             sw_version=str(data.version) if data else None,
-            configuration_url=f"http://{coordinator.host}",
+            configuration_url=f"http://{coordinator.web_host}",
         )
 
     async def _async_update_settings(self, **settings: Any) -> None:

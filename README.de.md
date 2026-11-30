@@ -23,7 +23,7 @@ Ein großes Dankeschön an die **DROOFF Kaminöfen GmbH & Co. KG**, die diesem P
 ## Neu in Version 2
 
 - **Dashboard-Karte** mit animiertem Feuer, Bedienung, Bild deines Ofens (83 Produktbilder von Drooff zur Auswahl), Zeigerinstrument für den Kaminzug, Verlaufsgrafiken und einer Alarmanzeige, die nur erscheint, wenn etwas nicht stimmt
-- **Blueprint „Holz nachlegen“** mit Nachrichten (Pushover, Telegram, Companion-App, …), Echo-Ansagen und beliebigen weiteren Aktionen, jeweils mit eigener Verzögerung
+- **Blueprint „Holz nachlegen“** mit Nachrichten (Pushover, Telegram, Companion-App, …), Echo-Ansagen und beliebigen weiteren Aktionen, erst wenn der Status eine einstellbare Zeit besteht, still direkt nach dem Nachlegen
 - **Statistik** aus dem Ereignis-Log des fire+: Abbrände, Nachlegevorgänge, geschätzter Holzverbrauch, zuletzt nachgelegt
 - **Bediensperren** wie in der Webapp (Fernbedienung, Raumregler, Panel), bei Öfen mit Blauem Engel nur Eco und Power
 - Neue Sensoren: Tür zu lange offen, Feinstaubfilter (Blauer Engel), Bedienung, Update-Status, Einstellungen der Webapp
@@ -61,6 +61,8 @@ Der Button öffnet die Integration im Marketplace bzw. in HACS:
 
 Behält der fire+ seinen Standard-Hostnamen „fire“, findet Home Assistant ihn meist automatisch (DHCP) und bietet unter *Geräte & Dienste* die Einrichtung an. Groß- und Kleinschreibung spielen keine Rolle, ein fire+, der sich als „FIRE“ meldet, wird ebenso gefunden. Ist der fire+ schon eingerichtet, erscheint kein neuer Fund. Wurde der fire+ mit seiner IP-Adresse eingerichtet, wird eine geänderte IP-Adresse automatisch übernommen.
 
+Der Hostname des fire+ löst oft auch auf IPv6-Adressen auf. Über IPv6 antwortet der fire+ mit seinem WLAN-Einrichtungsportal statt mit der Webapp, und Browser bevorzugen IPv6. `http://fire` oder `http://fire.local` im Browser zeigt deshalb unter Umständen dieses Portal. Die Integration nutzt daher standardmäßig IPv4 (*IPv4 erzwingen*), und *Besuchen* auf der Geräteseite verlinkt auf die IPv4-Adresse des fire+. Im Browser die Webapp mit dieser IPv4-Adresse öffnen.
+
 Die Diagnose (ausgewertete Werte und die Rohantworten des fire+, ohne Host und Seriennummer) lässt sich für Fehlerberichte auf der Geräteseite herunterladen.
 
 ## Entitäten
@@ -83,7 +85,7 @@ Wie die fire+ Webapp lehnt die Integration Änderungen ab, solange der fire+ nic
 | `Feinzug` | Sensor | Kaminzug in Pa |
 | `Anheizfortschritt` | Sensor | Fortschritt des Anheizens in Prozent (nur beim Anheizen verfügbar) |
 | `Betriebsstatus` | Sensor | Betriebszustand des Ofens, angezeigt in der Sprache von Home Assistant. Die Werte (für Automationen) sind:<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Bis Version 1.5 waren die Werte großgeschrieben (`REGULAR`, …). Automationen und Skripte, die sie vergleichen, müssen auf die kleingeschriebenen Werte umgestellt werden. |
-| `Temperatur` | Sensor | Temperatur im Brennraum in °C |
+| `Temperatur` | Sensor | Temperatur im Brennraum in °C, in °F beim US-Einheitensystem oder wenn in den Einstellungen der Entität °F gewählt ist (auch das Attribut `max_temperature`) |
 | `Zieltemperatur` | Sensor | Zieltemperatur im Brennraum in °C |
 | `Empfohlene Holzauflage` | Sensor | Empfohlene Holzmenge zum Nachlegen in kg (nur neuere Geräte) |
 | `Tür` | Binärsensor | Türkontakt |
@@ -156,9 +158,9 @@ Der Karteneditor findet das fire+ Gerät und seine Entitäten automatisch. Jeder
 
 Die Integration installiert den Automations-Blueprint **Drooff fire+: Holz nachlegen / Add wood** nach dem Start von Home Assistant in `blueprints/automation/drooff_fireplus_v2/` und aktualisiert ihn mit neuen Versionen der Integration, solange du die Datei nicht geändert hast. Unter *Einstellungen*, *Automationen & Szenen*, *Blueprints* lässt sich daraus eine Automation anlegen.
 
-Er erinnert, wenn der fire+ nach Holz verlangt. *Holz nachlegen* und *Dringend Holz nachlegen* bekommen eigene Aktionen, die dringenden sind optional und stecken in einem eigenen Abschnitt. Standardmäßig meldet sich nur *Dringend Holz nachlegen*, *Holz nachlegen* lässt sich dazuschalten. Jede Art der Erinnerung kann als Nachricht (Pushover, Telegram, Companion-App oder jede andere Notify-Aktion oder -Entität), als Ansage auf Amazon-Echo-Geräten (Alexa Media Player oder Alexa Devices) und als beliebige andere Aktionen gesendet werden. Jeder Kanal ist optional und hat eine eigene Verzögerung, und sobald Holz nachgelegt wurde, wird nichts mehr gesendet. Außerdem warnt er, wenn die Tür zu lange offen ist oder der Schornstein zu wenig Zug hat. Bei einem fire+ dürfen die Sensorfelder leer bleiben, der Blueprint findet die Sensoren selbst. Details stehen in der [Blueprint-Dokumentation](docs/blueprint.de.md) ([English](docs/blueprint.md)).
+Er erinnert, wenn der fire+ nach Holz verlangt. *Holz nachlegen* und *Dringend Holz nachlegen* bekommen eigene Aktionen, die dringenden sind optional und stecken in einem eigenen Abschnitt. Standardmäßig meldet sich nur *Dringend Holz nachlegen*, *Holz nachlegen* lässt sich dazuschalten. Jede Art der Erinnerung kann als Nachricht (Pushover, Telegram, Companion-App oder jede andere Notify-Aktion oder -Entität), als Ansage auf Amazon-Echo-Geräten (Alexa Media Player oder Alexa Devices) und als beliebige andere Aktionen gesendet werden. Jeder Kanal ist optional. Eine Erinnerung kann warten, bis der Status eine einstellbare Zeit besteht, und sobald oder kurz nachdem Holz nachgelegt wurde, wird nichts gesendet. Außerdem warnt er, wenn die Tür zu lange offen ist oder der Schornstein zu wenig Zug hat. Bei einem fire+ dürfen die Sensorfelder leer bleiben, der Blueprint findet die Sensoren selbst. Details stehen in der [Blueprint-Dokumentation](docs/blueprint.de.md) ([English](docs/blueprint.md)).
 
-Der Blueprint ist deutsch beschriftet, darunter stehen Englisch und Französisch in kleinerer Schrift. Seine Standardtexte folgen der gewählten Sprache (Deutsch, Englisch oder Französisch). Änderst du die installierte Datei, bleiben deine Änderungen erhalten und die Integration aktualisiert sie nicht mehr. Wer die Datei löscht, bekommt beim nächsten Start wieder die aktuelle Version.
+Der Blueprint ist deutsch beschriftet, Englisch und Französisch lassen sich unter jeder Beschreibung aufklappen. Seine Standardtexte folgen der gewählten Sprache (Deutsch, Englisch oder Französisch). Änderst du die installierte Datei, bleiben deine Änderungen erhalten und die Integration aktualisiert sie nicht mehr. Wer die Datei löscht, bekommt beim nächsten Start wieder die aktuelle Version.
 
 ## Ursprung und Dank
 

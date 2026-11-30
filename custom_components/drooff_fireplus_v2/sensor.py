@@ -20,6 +20,7 @@ from homeassistant.const import (
     UnitOfTemperature,
     UnitOfTime,
 )
+from homeassistant.util.unit_conversion import TemperatureConverter
 
 from .api import (
     FireplusControlMode,
@@ -61,6 +62,8 @@ class FireplusSensorEntityDescription(SensorEntityDescription):
     # Whether the fire+ supports the value at all (enables the entity by default)
     supported_fn: Callable[[FireplusResponse], bool] = _always
     attributes_fn: Callable[[FireplusResponse], dict[str, Any]] | None = None
+    # attributes in the native unit, shown in the unit of the sensor like its state
+    converted_attributes: tuple[str, ...] = ()
     unique_id_suffix: str | None = None
 
 
@@ -77,7 +80,9 @@ SENSORS: tuple[FireplusSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         suggested_display_precision=0,
         value_fn=lambda data: data.temperature,
+        # in the unit of the sensor, which follows the unit system or the unit chosen for the entity
         attributes_fn=lambda data: {"max_temperature": data.max_temperature},
+        converted_attributes=("max_temperature",),
     ),
     FireplusSensorEntityDescription(
         key="draught",
@@ -315,7 +320,15 @@ class FireplusSensor(FireplusEntity, SensorEntity):
         """Return additional attributes."""
         if self.entity_description.attributes_fn is None:
             return None
-        return self.entity_description.attributes_fn(self.coordinator.data)
+        attributes = self.entity_description.attributes_fn(self.coordinator.data)
+        native = self.native_unit_of_measurement
+        unit = self.unit_of_measurement
+        if native == unit or self.device_class != SensorDeviceClass.TEMPERATURE:
+            return attributes
+        for key in self.entity_description.converted_attributes:
+            if isinstance(attributes.get(key), (int, float)):
+                attributes[key] = round(TemperatureConverter.convert(attributes[key], native, unit), 1)
+        return attributes
 
     @property
     def icon(self) -> str | None:

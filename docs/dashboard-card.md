@@ -26,19 +26,22 @@ A Lovelace dashboard card for the Home Assistant integration [Drooff fire+ V2](h
 - **Optional: a picture of your stove** – the fire is then shown inside its window (default is the open fireplace)
 - **Stove model selection** for all Drooff fire+ stoves: applies the optimal draught range and offers the product pictures of Drooff, which come with the integration
 - Burn rate (1–6 or 1–7, only Eco and Power on stoves with the Blue Angel label) and ember burndown can be changed directly in the card (`controls: false` turns this off). Like the fire+ web app, controls are locked while a remote control, room controller or the panel controls the fire+
+- **Click for details**: a click on a value opens the dialog of its entity with history and settings, like an entities card (`more_info: false` turns this off)
+- **Estimated output in kW** next to the burn rate, only when a stove model is chosen: the fire+ reports no kW, so the card spreads the output range of the model (for example 3–6 kW) evenly over the stages. Stoves with two values (Eco / Power) show the lower value for the lower stages and the higher one for the upper stages. Hide it with `burn_rate_kw`
 - Settings and diagnostics of the fire+: LED on/off, LED brightness and volume (with slider), Wi-Fi signal, Ethernet link, operating time
 - **Automatic detection**: the card editor finds the fire+ device and all of its entities and preselects everything your device provides under “Show”. Unticking hides the value. The detected entities are listed under “Entities” and can be changed.
-- **Chimney draught as gauge** (optional): scale from +10 Pa (left) to −30 Pa (right). The fire+ reports the draught as negative pressure, so negative values are good. Zones: +10 to 0 red (overpressure), 0 to −12 grey (weak draught), −12 to −20 dark green (optimal), −20 to −30 light green (OK, strong draught). Everything adjustable under “Advanced: draught”
+- **Chimney draught as gauge** (optional, `draught_gauge` under the additional graphics, like the temperature ring): scale from +10 Pa (left) to −30 Pa (right). The fire+ reports the draught as negative pressure, so negative values are good. Zones: +10 to 0 red (overpressure), 0 to −12 grey (weak draught), −12 to −20 dark green (optimal), −20 to −30 light green (OK, strong draught). Everything adjustable under “Advanced: draught”
 - **Additional graphics** (each optional, off by default):
   - `temp_history` temperature history of the last hours with target line (from the HA recorder)
   - `timeline` burn timeline as coloured band with legend
   - `wood_usage` estimated wood usage per day (every heating up / adding wood counts as one load with the wood load recommended at that time, otherwise `wood_per_load`)
   - `heating_ring` glowing progress ring around the window while heating up
-  - `air_flap` air slider as animated damper flap
   - `temp_ring` temperature as ring with target and maximum markers
+  - `draught_gauge` chimney draught as gauge instead of a tile (see above)
 - **Simulate fire**: button in the card editor that plays all phases once in the preview without touching the stove
+- **°C or °F**: by default the card shows temperatures in the unit of the temperature sensor, which follows the unit system of Home Assistant or the unit chosen in the settings of the entity. **Temperature unit** (`temperature_unit`) sets °C or °F for the card only
 - **Languages**: German, English, Dutch, French, Italian, Polish, Czech, Danish – automatically from the user language or fixed (`language`). Any other language can be added with your own language code and `translations`.
-- Card version is shown at the bottom of the card editor
+- Card version is shown at the bottom of the card editor, next to the links **Report a problem** and **Suggest an idea**. They open the forms of the repository on GitHub; a problem report already lists the versions of the integration, the card, the fire+ software and Home Assistant. Nothing is sent automatically, and no serial number or address of the fire+ is included
 - The animation pauses while the card is not visible
 
 ## Installation
@@ -61,8 +64,9 @@ Everything else is detected automatically.
 | `language` | `auto` | `auto` (user language), `de`, `en`, `nl`, `fr`, `it`, `pl`, `cs`, `da` or any own code (e.g. `es`) |
 | `translations` | – | Own texts that override the built-in ones; missing texts fall back to English (see [template](examples/translations-template.yaml)) |
 | `device` | first fire+ device | Device id, only needed with several stoves |
-| `min_temperature` | `80` | Chamber temperature below which no flame is shown (°C) |
-| `max_temperature` | `600` | Temperature for the full flame (°C) |
+| `temperature_unit` | `auto` | Unit of the temperatures in the card: `auto` (like the temperature sensor), `celsius` or `fahrenheit` |
+| `min_temperature` | `80` | Chamber temperature below which no flame is shown (always °C, also when the card shows °F) |
+| `max_temperature` | `600` | Temperature for the full flame (always °C) |
 | `log_weight` | `0.9` | Weight of one log in kg (converts the wood load into logs) |
 | `wall` | `chamotte` | Chamber background: `chamotte` (three fire-clay plates like in Drooff stoves), `bricks_light`, `bricks_dark` |
 | `stove_image` | – | Picture of the stove (file picker in the editor, or a URL like `/local/stove.png`). Without it the open fireplace is shown |
@@ -72,23 +76,23 @@ Everything else is detected automatically.
 | `stove_window_soft` | `false` | Lets the edge of the window fade into the picture. Set for the pictures of Drooff chosen in the editor |
 | `stove_picture` | – | Picture of Drooff chosen in the editor (only used by the editor) |
 | `stove_window_debug` | `false` | Shows the window as red frame for alignment |
-| `draught_display` | `tile` | Chimney draught as `tile` or `gauge` |
 | `draught_min` / `draught_max` | `-30` / `10` | Gauge scale in Pa (strong draught on the right, overpressure on the left) |
 | `draught_optimal_from` / `draught_optimal_to` | `-12` / `-20` | Optimal range in Pa (dark green). Between 0 and `draught_optimal_from` is grey, beyond `draught_optimal_to` light green, above 0 red |
 | `draught_show_optimal` | `false` | Shows the optimal range as a small, muted text below the current draught (gauge only) |
 | `draught_partial_load` | `false` | **Experimental.** At partial load (burn rate 1–3, 1–4 with firmware 1.x) the optimal range starts at `draught_optimal_from_partial` |
 | `draught_optimal_from_partial` | – | Start of the optimal range at partial load, only with `draught_partial_load: true`. Set when you choose a stove model with a partial-load value |
-| `graphics` | `[]` | Additional graphics: `temp_history`, `timeline`, `wood_usage`, `heating_ring`, `air_flap`, `temp_ring` |
+| `graphics` | `[]` | Additional graphics: `temp_history`, `timeline`, `wood_usage`, `heating_ring`, `temp_ring`, `draught_gauge`. Until card 1.0.13 the gauge was `draught_display: gauge`, such configurations keep working |
 | `history_hours` | `6` | Time span of temperature history and timeline in hours |
 | `wood_days` | `7` | Number of days for the wood usage |
 | `wood_per_load` | `2` | kg per load if there is no wood load sensor |
 | `controls` | `true` | Burn rate, ember burndown, LED, brightness and volume can be changed in the card |
+| `more_info` | `true` | A click on a value opens the dialog of its entity with history and settings. On LED and ember burndown only the label opens it, the tile itself switches. A click on the fire opens the operation status |
 | `layout` | `auto` | `auto` (narrow = stacked), `horizontal`, `vertical` |
 | `hide` | `[brightness, volume, wifi, ethernet]` | Hidden elements, see below |
 | `entities` | automatic | Assign entities manually, e.g. `temperature: sensor.stove_temperature` |
 | `flame_intensity` | – | Fixed flame size (0–1), e.g. for testing |
 
-Without `hide`, LED brightness, volume, Wi-Fi and Ethernet are hidden and everything else is shown; `hide: []` shows everything. Values for `hide`: `flame`, `name`, `status`, `temperature`, `target_temperature`, `max_temperature`, `heating_progress`, `burn_rate`, `air_slider`, `draught`, `wood_load`, `wood_logs` (only the log graphic), `door`, `ember_burndown`, `error`, `operating_time`, `led`, `brightness`, `volume`, `wifi`, `ethernet`.
+Without `hide`, LED brightness, volume, Wi-Fi and Ethernet are hidden and everything else is shown; `hide: []` shows everything. Values for `hide`: `flame`, `name`, `status`, `temperature`, `target_temperature`, `max_temperature`, `heating_progress`, `burn_rate`, `burn_rate_kw` (only the estimated kW), `air_slider`, `draught`, `wood_load`, `wood_logs` (only the log graphic), `door`, `ember_burndown`, `error`, `operating_time`, `led`, `brightness`, `volume`, `wifi`, `ethernet`.
 
 Keys for `entities`: `operation_status`, `temperature`, `target_temperature`, `heating_progress`, `air_slider_position`, `draught`, `weight`, `error_message`, `operating_time`, `burn_rate`, `ember_burndown`, `error`, `door_open`, `led`, `brightness`, `volume`, `wifi_signal_strength`, `ethernet_link`, `control_mode`, `door_open_too_long`, `filter_problem`, `filter_status`.
 

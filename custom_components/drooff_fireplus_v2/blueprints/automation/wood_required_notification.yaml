@@ -1,17 +1,17 @@
 blueprint:
   name: "Drooff fire+: Holz nachlegen / Add wood"
   description: |-
-    Erinnert, wenn der fire+ nach Holz verlangt. Für "Holz nachlegen" und "Dringend Holz nachlegen" lassen sich getrennte Aktionen einstellen: Nachrichten (Pushover, Telegram, Handy-App und andere Notify-Aktionen), Ansagen auf Amazon-Echo-Geräten und weitere Aktionen. Alle Kanäle sind optional und haben eine eigene Verzögerung. Ein Kanal meldet sich nur, wenn der Zustand nach der Verzögerung noch besteht. Standardmäßig meldet sich nur "Dringend Holz nachlegen", "Holz nachlegen" lässt sich dazuschalten. Solange die Aktionen für "Dringend" nicht eingeschaltet sind, gelten dort die Aktionen für "Holz nachlegen". Außerdem warnt er, wenn die Tür zu lange offen ist oder der Schornstein zu wenig Zug hat. Die Sprache bestimmt die Standardtexte.
-
-    <small>**English:** Reminds you when the fire+ asks for wood. "Wood required" and "wood urgently required" can have separate actions: messages (Pushover, Telegram, mobile app and other notify actions), announcements on Amazon Echo devices and other actions. Every channel is optional and has its own delay. A channel only fires if the status still holds after its delay. By default only "wood urgently required" notifies, "wood required" can be switched on. Until the urgent actions are switched on, the actions for "wood required" are used. It also warns when the door is open too long or the chimney has too little draught. The language selects the default texts.</small>
-
-    <small>**Français :** Vous rappelle quand le fire+ demande du bois. « Recharger du bois » et « Recharger du bois d'urgence » peuvent avoir des actions séparées : messages (Pushover, Telegram, application mobile et autres actions de notification), annonces sur les appareils Amazon Echo et autres actions. Chaque canal est facultatif et a son propre délai. Un canal ne se déclenche que si l'état persiste après son délai. Par défaut, seul « Recharger du bois d'urgence » notifie, « Recharger du bois » peut être activé. Tant que les actions d'urgence ne sont pas activées, les actions de « Recharger du bois » s'appliquent. Il avertit aussi lorsque la porte reste ouverte trop longtemps ou que la cheminée n'a pas assez de tirage. La langue détermine les textes par défaut.</small>
+    Erinnert, wenn der fire+ nach Holz verlangt, und warnt bei zu lange offener Tür oder zu wenig Kaminzug. Für "Holz nachlegen" und "Dringend Holz nachlegen" gibt es eigene Aktionen: Nachrichten (Home Assistant, Pushover, Handy-App, …), Echo-Ansagen und beliebige weitere Aktionen. Standardmäßig meldet sich nur "Dringend". Wurde gerade nachgelegt, bleibt die Erinnerung aus.
 
     Die Integration installiert und aktualisiert diese Datei. Wird sie geändert, bleibt die Änderung erhalten und es gibt keine Updates mehr.
-    <small>The integration installs and updates this file. Once it is changed, the changes are kept and it is no longer updated.</small>
-    <small>L'intégration installe et met à jour ce fichier. S'il est modifié, les modifications sont conservées et il n'est plus mis à jour.</small>
+    <details><summary>English · Français</summary>
+
+    Reminds you when the fire+ asks for wood and warns when the door is open too long or the chimney has too little draught. "Wood required" and "wood urgently required" have their own actions: messages (Home Assistant, Pushover, mobile app, …), Echo announcements and any other actions. By default only "urgent" notifies. Right after wood was added, the reminder stays silent. The integration installs and updates this file; once it is changed, the changes are kept and it is no longer updated.
+
+    Vous rappelle quand le fire+ demande du bois et avertit si la porte reste ouverte trop longtemps ou si le tirage est trop faible. « Recharger du bois » et « Recharger du bois d'urgence » ont leurs propres actions : messages (Home Assistant, Pushover, application mobile, …), annonces Echo et autres actions. Par défaut, seule l'urgence notifie. Juste après avoir rechargé, le rappel reste muet. L'intégration installe et met à jour ce fichier ; s'il est modifié, les modifications sont conservées et il n'est plus mis à jour.
+    </details>
   domain: automation
-  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2.0.8/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
+  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2.0.9/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
   author: Drooff fire+ integration
   homeassistant:
     min_version: "2026.3.0"
@@ -20,8 +20,12 @@ blueprint:
       name: Sprache
       description: |-
         Sprache der Standardtexte.
-        <small>**Language** – Language of the default texts.</small>
-        <small>**Langue** – Langue des textes par défaut.</small>
+        <details><summary>English · Français</summary>
+
+        **Language** – Language of the default texts.
+
+        **Langue** – Langue des textes par défaut.
+        </details>
       default: de
       selector:
         select:
@@ -35,83 +39,71 @@ blueprint:
     status_sensor:
       name: Betriebsstatus
       description: |-
-        Der Sensor "Betriebsstatus" des fire+. Leer = automatisch, wenn genau ein fire+ eingerichtet ist, bei mehreren hier wählen. Leere Sensorfelder weiter unten werden mit den Sensoren desselben fire+ belegt.
-        <small>**Operation status** – The "Operation status" sensor of the fire+. Empty = automatic when exactly one fire+ is set up, with several choose it here. Empty sensor fields further down use the sensors of the same fire+.</small>
-        <small>**État de fonctionnement** – Le capteur « État de fonctionnement » du fire+. Vide = automatique si un seul fire+ est configuré, s'il y en a plusieurs, le choisir ici. Les champs de capteur vides plus bas utilisent les capteurs du même fire+.</small>
+        Leer = automatisch bei genau einem fire+, bei mehreren hier wählen. Alle anderen Sensoren werden beim selben fire+ gefunden.
+        <details><summary>English · Français</summary>
+
+        **Operation status** – Operation status sensor. Empty = automatic with exactly one fire+, with several choose it here. All other sensors are found at the same fire+.
+
+        **État de fonctionnement** – Capteur d'état de fonctionnement. Vide = automatique avec un seul fire+, s'il y en a plusieurs, le choisir ici. Tous les autres capteurs sont trouvés sur le même fire+.
+        </details>
       default: ""
       selector:
         entity:
           filter:
             - integration: drooff_fireplus_v2
               domain: sensor
-    wood_load_sensor:
-      name: Empfohlene Holzauflage
-      description: |-
-        Die Holzauflage wird an die Nachricht angehängt, standardmäßig als Anzahl der Holzscheite. Leer = der Sensor "Empfohlene Holzauflage" des fire+.
-        <small>**Recommended wood load** – The wood load is appended to the message, by default as the number of logs. Empty = the "Recommended wood load" sensor of the fire+.</small>
-        <small>**Charge de bois recommandée** – La charge de bois est ajoutée au message, par défaut en nombre de bûches. Vide = le capteur « Charge de bois recommandée » du fire+.</small>
-      default: ""
-      selector:
-        entity:
-          filter:
-            - integration: drooff_fireplus_v2
-              domain: sensor
-    wood_load_unit:
-      name: Holzauflage angeben als
-      description: |-
-        Die Anzahl der Holzscheite ergibt sich aus der empfohlenen Menge in kg und dem Gewicht je Holzscheit, mindestens 1. Nicht angeben = keine Holzauflage in der Nachricht.
-        <small>**Show wood load as** – The number of logs follows from the recommended amount in kg and the weight per log, at least 1. Do not show = no wood load in the message.</small>
-        <small>**Afficher la charge de bois en** – Le nombre de bûches découle de la quantité recommandée en kg et du poids par bûche, au moins 1. Ne pas afficher = pas de charge de bois dans le message.</small>
-      default: logs
-      selector:
-        select:
-          options:
-            - label: Holzscheite / Logs / Bûches
-              value: logs
-            - label: kg
-              value: kg
-            - label: Holzscheite und kg / Logs and kg / Bûches et kg
-              value: both
-            - label: Nicht angeben / Do not show / Ne pas afficher
-              value: none
-    log_weight:
-      name: Gewicht je Holzscheit
-      description: |-
-        Durchschnittliches Gewicht eines deiner Holzscheite. Drooff nennt in den technischen Informationen z. B. 1,4 kg in 2 Holzscheiten, also etwa 0,7 kg je Scheit. Am genauesten ist es, ein paar eigene Scheite zu wiegen.
-        <small>**Weight per log** – Average weight of one of your logs. Drooff's technical information gives e.g. 1.4 kg in 2 logs, about 0.7 kg per log. Weighing a few of your own logs is most accurate.</small>
-        <small>**Poids par bûche** – Poids moyen d'une de vos bûches. Les informations techniques de Drooff indiquent par ex. 1,4 kg en 2 bûches, soit environ 0,7 kg par bûche. Le plus précis est de peser quelques-unes de vos bûches.</small>
-      default: 0.7
-      selector:
-        number:
-          min: 0.2
-          max: 3
-          step: 0.1
-          unit_of_measurement: kg
-          mode: box
     section:
-      name: Aktion bei Holz nachlegen
+      name: Holz nachlegen
       icon: mdi:fireplace
       description: |-
-        Was passiert bei "Holz nachlegen". Diese Aktionen gelten auch für "Dringend", solange dort keine eigenen eingeschaltet sind.<br>
-        <small>**Action when wood is required** – What happens when the fire+ asks for wood. These actions are also used when urgent, until own urgent actions are switched on.</small><br>
-        <small>**Action quand il faut recharger du bois** – Ce qui se passe quand le fire+ demande du bois. Ces actions servent aussi en cas d'urgence, tant qu'aucune action propre à l'urgence n'est activée.</small>
+        Wann und wie "Holz nachlegen" meldet. Diese Aktionen gelten auch für "Dringend", solange dort keine eigenen eingeschaltet sind.
+        <details><summary>English · Français</summary>
+
+        **Wood required** – When and how "wood required" notifies. These actions are also used when urgent, until own urgent actions are switched on.
+
+        **Recharger du bois** – Quand et comment « Recharger du bois » notifie. Ces actions servent aussi en cas d'urgence, tant qu'aucune action propre n'est activée.
+        </details>
       collapsed: true
       input:
         required_enabled:
           name: 'Bei "Holz nachlegen" melden'
           description: |-
             Aus = nur "Dringend Holz nachlegen" meldet sich.
-            <small>**Notify when wood is required** – Off = only "wood urgently required" notifies.</small>
-            <small>**Notifier pour « Recharger du bois »** – Désactivé = seul « Recharger du bois d'urgence » notifie.</small>
+            <details><summary>English · Français</summary>
+
+            Notify when wood is required. Off = only "wood urgently required" notifies.
+
+            Notifier pour « Recharger du bois ». Désactivé = seul l'urgence notifie.
+            </details>
           default: false
           selector:
             boolean:
+        required_for:
+          name: Melden, wenn "Holz nachlegen" seit
+          description: |-
+            Die Aktionen laufen erst, wenn der fire+ so lange ununterbrochen "Holz nachlegen" anzeigt. Wird vorher nachgelegt, kommt nichts. 0 = sofort.
+            <details><summary>English · Français</summary>
+
+            Notify when "wood required" has been shown for. The actions only run once the fire+ has shown it this long without a break. Adding wood before sends nothing. 0 = right away.
+
+            Notifier quand « Recharger du bois » est affiché depuis. Les actions ne partent que si le fire+ l'affiche sans interruption aussi longtemps. Recharger avant n'envoie rien. 0 = immédiatement.
+            </details>
+          default:
+            hours: 0
+            minutes: 0
+            seconds: 0
+          selector:
+            duration:
         title:
           name: Titel
           description: |-
             Leer = Standardtext der gewählten Sprache. Nicht für Echo-Ansagen.
-            <small>**Title** – Empty = default text of the selected language. Not used for Echo announcements.</small>
-            <small>**Titre** – Vide = texte par défaut de la langue choisie. Non utilisé pour les annonces Echo.</small>
+            <details><summary>English · Français</summary>
+
+            **Title** – Empty = default text of the selected language. Not used for Echo announcements.
+
+            **Titre** – Vide = texte par défaut de la langue choisie. Non utilisé pour les annonces Echo.
+            </details>
           default: ""
           selector:
             text:
@@ -119,8 +111,12 @@ blueprint:
           name: Nachricht
           description: |-
             Leer = Standardtext der gewählten Sprache.
-            <small>**Message** – Empty = default text of the selected language.</small>
-            <small>**Message** – Vide = texte par défaut de la langue choisie.</small>
+            <details><summary>English · Français</summary>
+
+            **Message** – Empty = default text of the selected language.
+
+            **Message** – Vide = texte par défaut de la langue choisie.
+            </details>
           default: ""
           selector:
             text:
@@ -128,9 +124,13 @@ blueprint:
         notify_actions:
           name: "Nachricht: Aktionen"
           description: |-
-            Vorbelegt sind zwei Aktionen: eine Benachrichtigung in Home Assistant (eingeschaltet) und Pushover (notify.pushover, ausgeschaltet). Pushover einschalten: im Menü der Aktion "Aktivieren" wählen, Priorität und Ton stehen unter data. Ohne Nachricht, z. B. nur mit Echo: beide Aktionen ausschalten oder löschen. Weitere Dienste wie notify.mobile_app_… lassen sich ergänzen, title "{{ title }}" und message "{{ text }}" enthalten Titel und Nachricht.
-            <small>**Message: actions** – Preset are a Home Assistant notification (on) and Pushover (notify.pushover, off). Turn Pushover on with "Enable" in the menu of the action, priority and sound are under data. Without a message, e.g. Echo only: turn off or delete both actions. Other services such as notify.mobile_app_… can be added, title "{{ title }}" and message "{{ text }}" hold title and message.</small>
-            <small>**Message : actions** – Deux actions sont prédéfinies : une notification Home Assistant (activée) et Pushover (notify.pushover, désactivée). Pour activer Pushover, choisir « Activer » dans le menu de l'action, la priorité et le son se trouvent sous data. Sans message, par ex. Echo seul : désactiver ou supprimer les deux actions. D'autres services comme notify.mobile_app_… peuvent être ajoutés, title "{{ title }}" et message "{{ text }}" contiennent le titre et le message.</small>
+            Vorbelegt: eine Benachrichtigung in Home Assistant (an) und Pushover (aus, im Menü der Aktion "Aktivieren"). Weitere Dienste wie notify.mobile_app_… lassen sich ergänzen, "{{ title }}" und "{{ text }}" enthalten Titel und Nachricht.
+            <details><summary>English · Français</summary>
+
+            **Message: actions** – Preset: a Home Assistant notification (on) and Pushover (off, "Enable" in the menu of the action). Other services such as notify.mobile_app_… can be added, "{{ title }}" and "{{ text }}" hold title and message.
+
+            **Message : actions** – Prédéfini : une notification Home Assistant (activée) et Pushover (désactivé, « Activer » dans le menu de l'action). D'autres services comme notify.mobile_app_… peuvent être ajoutés, « {{ title }} » et « {{ text }} » contiennent le titre et le message.
+            </details>
           default:
             - action: notify.persistent_notification
               data:
@@ -147,18 +147,8 @@ blueprint:
                   sound: pushover
           selector:
             action: {}
-        notify_delay:
-          name: "Nachricht: Verzögerung"
-          description: |-
-            <small>Message: delay · Message : délai</small>
-          default:
-            minutes: 0
-          selector:
-            duration:
         alexa_media_players:
           name: "Echo: Geräte (Alexa Media Player)"
-          description: |-
-            <small>Echo: devices · Echo : appareils</small>
           default: []
           selector:
             entity:
@@ -168,10 +158,6 @@ blueprint:
               multiple: true
         alexa_media_type:
           name: "Echo: Art (Alexa Media Player)"
-          description: |-
-            Ansage mit Gong oder nur TTS.
-            <small>**Echo: type** – Announcement with chime or TTS only.</small>
-            <small>**Echo : type** – Annonce avec carillon ou TTS seul.</small>
           default: announce
           selector:
             select:
@@ -183,8 +169,13 @@ blueprint:
         alexa_notify_entities:
           name: "Echo: Notify-Entitäten (Alexa Devices)"
           description: |-
-            z. B. notify.kitchen_announce, notify.kitchen_speak
-            <small>Echo: notify entities · Echo : entités de notification</small>
+            z. B. notify.kueche_announce
+            <details><summary>English · Français</summary>
+
+            **Echo: notify entities** – e.g. notify.kitchen_announce
+
+            **Echo : entités de notification** – p. ex. notify.cuisine_announce
+            </details>
           default: []
           selector:
             entity:
@@ -196,51 +187,67 @@ blueprint:
           name: "Echo: Ansagetext"
           description: |-
             Leer = Nachricht.
-            <small>**Echo: announcement** – Empty = message.</small>
-            <small>**Echo : texte de l'annonce** – Vide = message.</small>
+            <details><summary>English · Français</summary>
+
+            **Echo: announcement** – Empty = message.
+
+            **Echo : texte de l'annonce** – Vide = message.
+            </details>
           default: ""
           selector:
             text:
-        echo_delay:
-          name: "Echo: Verzögerung"
-          description: |-
-            <small>Echo: delay · Echo : délai</small>
-          default:
-            minutes: 0
-          selector:
-            duration:
         custom_actions:
           name: Weitere Aktionen
           description: |-
-            Beliebige Aktionen, die Variablen "title" und "text" enthalten Titel und Nachricht.
-            <small>**Other actions** – Any actions, the variables "title" and "text" hold title and message.</small>
-            <small>**Autres actions** – Actions au choix, les variables « title » et « text » contiennent le titre et le message.</small>
+            Beliebige Aktionen, "{{ title }}" und "{{ text }}" enthalten Titel und Nachricht.
+            <details><summary>English · Français</summary>
+
+            **Other actions** – Any actions, "{{ title }}" and "{{ text }}" hold title and message.
+
+            **Autres actions** – Actions au choix, « {{ title }} » et « {{ text }} » contiennent le titre et le message.
+            </details>
           default: []
           selector:
             action:
-        custom_delay:
-          name: "Weitere Aktionen: Verzögerung"
-          description: |-
-            <small>Other actions: delay · Autres actions : délai</small>
-          default:
-            minutes: 0
-          selector:
-            duration:
     urgent_section:
-      name: Aktion bei Dringend Holz nachlegen
+      name: Dringend Holz nachlegen
       icon: mdi:fire-alert
       description: |-
-        Was passiert bei "Dringend Holz nachlegen".<br>
-        <small>**Action when wood is urgently required** – What happens when the fire+ urgently asks for wood.</small><br>
-        <small>**Action quand il faut recharger du bois d'urgence** – Ce qui se passe quand le fire+ demande du bois d'urgence.</small>
+        Wann und wie "Dringend Holz nachlegen" meldet.
+        <details><summary>English · Français</summary>
+
+        **Wood urgently required** – When and how "wood urgently required" notifies.
+
+        **Recharger du bois d'urgence** – Quand et comment « Recharger du bois d'urgence » notifie.
+        </details>
       collapsed: false
       input:
+        urgent_for:
+          name: Melden, wenn "Dringend" seit
+          description: |-
+            Die Aktionen laufen erst, wenn der fire+ so lange ununterbrochen "Dringend Holz nachlegen" anzeigt. 0 = sofort.
+            <details><summary>English · Français</summary>
+
+            Notify when "urgent" has been shown for. The actions only run once the fire+ has shown it this long without a break. 0 = right away.
+
+            Notifier quand « urgence » est affiché depuis. Les actions ne partent que si le fire+ l'affiche sans interruption aussi longtemps. 0 = immédiatement.
+            </details>
+          default:
+            hours: 0
+            minutes: 0
+            seconds: 0
+          selector:
+            duration:
         urgent_enabled:
           name: 'Eigene Aktionen bei "Dringend" verwenden'
           description: |-
-            Aus = es gelten die Aktionen für "Holz nachlegen".
-            <small>**Use own actions when urgent** – Off = the actions for "wood required" are used.</small>
-            <small>**Actions propres en cas d'urgence** – Désactivé = les actions de « Recharger du bois » s'appliquent.</small>
+            Aus = es gelten die Aktionen von "Holz nachlegen".
+            <details><summary>English · Français</summary>
+
+            Use own actions when urgent. Off = the actions of "wood required" are used.
+
+            Actions propres en cas d'urgence. Désactivé = les actions de « Recharger du bois » s'appliquent.
+            </details>
           default: false
           selector:
             boolean:
@@ -248,8 +255,12 @@ blueprint:
           name: Titel
           description: |-
             Leer = Standardtext der gewählten Sprache. Nicht für Echo-Ansagen.
-            <small>**Title** – Empty = default text of the selected language. Not used for Echo announcements.</small>
-            <small>**Titre** – Vide = texte par défaut de la langue choisie. Non utilisé pour les annonces Echo.</small>
+            <details><summary>English · Français</summary>
+
+            **Title** – Empty = default text of the selected language. Not used for Echo announcements.
+
+            **Titre** – Vide = texte par défaut de la langue choisie. Non utilisé pour les annonces Echo.
+            </details>
           default: ""
           selector:
             text:
@@ -257,8 +268,12 @@ blueprint:
           name: Nachricht
           description: |-
             Leer = Standardtext der gewählten Sprache.
-            <small>**Message** – Empty = default text of the selected language.</small>
-            <small>**Message** – Vide = texte par défaut de la langue choisie.</small>
+            <details><summary>English · Français</summary>
+
+            **Message** – Empty = default text of the selected language.
+
+            **Message** – Vide = texte par défaut de la langue choisie.
+            </details>
           default: ""
           selector:
             text:
@@ -266,9 +281,13 @@ blueprint:
         urgent_notify_actions:
           name: "Nachricht: Aktionen"
           description: |-
-            Vorbelegt sind zwei Aktionen: eine Benachrichtigung in Home Assistant (eingeschaltet) und Pushover (notify.pushover, ausgeschaltet). Pushover einschalten: im Menü der Aktion "Aktivieren" wählen, Priorität und Ton stehen unter data. Ohne Nachricht, z. B. nur mit Echo: beide Aktionen ausschalten oder löschen. Weitere Dienste wie notify.mobile_app_… lassen sich ergänzen, title "{{ title }}" und message "{{ text }}" enthalten Titel und Nachricht.
-            <small>**Message: actions** – Preset are a Home Assistant notification (on) and Pushover (notify.pushover, off). Turn Pushover on with "Enable" in the menu of the action, priority and sound are under data. Without a message, e.g. Echo only: turn off or delete both actions. Other services such as notify.mobile_app_… can be added, title "{{ title }}" and message "{{ text }}" hold title and message.</small>
-            <small>**Message : actions** – Deux actions sont prédéfinies : une notification Home Assistant (activée) et Pushover (notify.pushover, désactivée). Pour activer Pushover, choisir « Activer » dans le menu de l'action, la priorité et le son se trouvent sous data. Sans message, par ex. Echo seul : désactiver ou supprimer les deux actions. D'autres services comme notify.mobile_app_… peuvent être ajoutés, title "{{ title }}" et message "{{ text }}" contiennent le titre et le message.</small>
+            Vorbelegt: eine Benachrichtigung in Home Assistant (an) und Pushover (aus, im Menü der Aktion "Aktivieren"). Weitere Dienste wie notify.mobile_app_… lassen sich ergänzen, "{{ title }}" und "{{ text }}" enthalten Titel und Nachricht.
+            <details><summary>English · Français</summary>
+
+            **Message: actions** – Preset: a Home Assistant notification (on) and Pushover (off, "Enable" in the menu of the action). Other services such as notify.mobile_app_… can be added, "{{ title }}" and "{{ text }}" hold title and message.
+
+            **Message : actions** – Prédéfini : une notification Home Assistant (activée) et Pushover (désactivé, « Activer » dans le menu de l'action). D'autres services comme notify.mobile_app_… peuvent être ajoutés, « {{ title }} » et « {{ text }} » contiennent le titre et le message.
+            </details>
           default:
             - action: notify.persistent_notification
               data:
@@ -285,18 +304,8 @@ blueprint:
                   sound: siren
           selector:
             action: {}
-        urgent_notify_delay:
-          name: "Nachricht: Verzögerung"
-          description: |-
-            <small>Message: delay · Message : délai</small>
-          default:
-            minutes: 0
-          selector:
-            duration:
         urgent_alexa_media_players:
           name: "Echo: Geräte (Alexa Media Player)"
-          description: |-
-            <small>Echo: devices · Echo : appareils</small>
           default: []
           selector:
             entity:
@@ -306,10 +315,6 @@ blueprint:
               multiple: true
         urgent_alexa_media_type:
           name: "Echo: Art (Alexa Media Player)"
-          description: |-
-            Ansage mit Gong oder nur TTS.
-            <small>**Echo: type** – Announcement with chime or TTS only.</small>
-            <small>**Echo : type** – Annonce avec carillon ou TTS seul.</small>
           default: announce
           selector:
             select:
@@ -321,8 +326,13 @@ blueprint:
         urgent_alexa_notify_entities:
           name: "Echo: Notify-Entitäten (Alexa Devices)"
           description: |-
-            z. B. notify.kitchen_announce, notify.kitchen_speak
-            <small>Echo: notify entities · Echo : entités de notification</small>
+            z. B. notify.kueche_announce
+            <details><summary>English · Français</summary>
+
+            **Echo: notify entities** – e.g. notify.kitchen_announce
+
+            **Echo : entités de notification** – p. ex. notify.cuisine_announce
+            </details>
           default: []
           selector:
             entity:
@@ -334,52 +344,166 @@ blueprint:
           name: "Echo: Ansagetext"
           description: |-
             Leer = Nachricht.
-            <small>**Echo: announcement** – Empty = message.</small>
-            <small>**Echo : texte de l'annonce** – Vide = message.</small>
+            <details><summary>English · Français</summary>
+
+            **Echo: announcement** – Empty = message.
+
+            **Echo : texte de l'annonce** – Vide = message.
+            </details>
           default: ""
           selector:
             text:
-        urgent_echo_delay:
-          name: "Echo: Verzögerung"
-          description: |-
-            <small>Echo: delay · Echo : délai</small>
-          default:
-            minutes: 0
-          selector:
-            duration:
         urgent_custom_actions:
           name: Weitere Aktionen
           description: |-
-            Beliebige Aktionen, die Variablen "title" und "text" enthalten Titel und Nachricht.
-            <small>**Other actions** – Any actions, the variables "title" and "text" hold title and message.</small>
-            <small>**Autres actions** – Actions au choix, les variables « title » et « text » contiennent le titre et le message.</small>
+            Beliebige Aktionen, "{{ title }}" und "{{ text }}" enthalten Titel und Nachricht.
+            <details><summary>English · Français</summary>
+
+            **Other actions** – Any actions, "{{ title }}" and "{{ text }}" hold title and message.
+
+            **Autres actions** – Actions au choix, « {{ title }} » et « {{ text }} » contiennent le titre et le message.
+            </details>
           default: []
           selector:
             action:
-        urgent_custom_delay:
-          name: "Weitere Aktionen: Verzögerung"
+    reload_section:
+      name: Nach dem Nachlegen
+      icon: mdi:door-open
+      description: |-
+        Nach dem Nachlegen meldet der fire+ oft noch eine Weile "Holz nachlegen" oder sogar "Dringend", bis das neue Holz brennt. Wurde kurz vorher nachgelegt, bleiben beide Erinnerungen aus.
+        <details><summary>English · Français</summary>
+
+        **After adding wood** – After adding wood the fire+ often still shows "wood required" or even "urgent" for a while, until the new wood burns. If wood was added shortly before, both reminders stay silent.
+
+        **Après avoir rechargé** – Après avoir rechargé, le fire+ affiche souvent encore « Recharger du bois » voire l'urgence, jusqu'à ce que le nouveau bois brûle. Si l'on a rechargé peu avant, les deux rappels restent muets.
+        </details>
+      collapsed: true
+      input:
+        reload_quiet:
+          name: Keine Erinnerung nach dem Nachlegen für
           description: |-
-            <small>Other actions: delay · Autres actions : délai</small>
+            Wurde in dieser Zeit vor der Erinnerung nachgelegt (Sensor "Zuletzt nachgelegt") oder ist die Tür gerade offen, kommt nichts. 0 = aus.
+            <details><summary>English · Français</summary>
+
+            No reminder after adding wood for. If wood was added in this time before the reminder (sensor "Last reload") or the door is open right now, nothing is sent. 0 = off.
+
+            Pas de rappel après avoir rechargé pendant. Si l'on a rechargé dans ce délai avant le rappel (capteur « Dernier rechargement ») ou si la porte est ouverte, rien n'est envoyé. 0 = désactivé.
+            </details>
           default:
-            minutes: 0
+            hours: 0
+            minutes: 30
+            seconds: 0
           selector:
             duration:
+        reload_sensor:
+          name: Zuletzt nachgelegt
+          description: |-
+            Der Sensor "Zuletzt nachgelegt" des fire+. Leer = automatisch.
+            <details><summary>English · Français</summary>
 
+            **Last reload** – The "Last reload" sensor of the fire+. Empty = automatic.
+
+            **Dernier rechargement** – Le capteur « Dernier rechargement » du fire+. Vide = automatique.
+            </details>
+          default: ""
+          selector:
+            entity:
+              filter:
+                - integration: drooff_fireplus_v2
+                  domain: sensor
+                  device_class: timestamp
+    wood_load_section:
+      name: Holzauflage in der Nachricht
+      icon: mdi:scale
+      description: |-
+        Wie viel Holz nachgelegt werden soll, z. B. "Bitte Holz nachlegen. (2 Holzscheite)".
+        <details><summary>English · Français</summary>
+
+        **Wood load in the message** – How much wood to add, e.g. "Please add wood. (2 logs)".
+
+        **Charge de bois dans le message** – Quelle quantité de bois recharger, p. ex. « Veuillez recharger du bois. (2 bûches) ».
+        </details>
+      collapsed: true
+      input:
+        wood_load_sensor:
+          name: Empfohlene Holzauflage
+          description: |-
+            Leer = der Sensor "Empfohlene Holzauflage" des fire+.
+            <details><summary>English · Français</summary>
+
+            **Recommended wood load** – Empty = the "Recommended wood load" sensor of the fire+.
+
+            **Charge de bois recommandée** – Vide = le capteur « Charge de bois recommandée » du fire+.
+            </details>
+          default: ""
+          selector:
+            entity:
+              filter:
+                - integration: drooff_fireplus_v2
+                  domain: sensor
+        wood_load_unit:
+          name: Holzauflage angeben als
+          description: |-
+            Holzscheite = Menge in kg geteilt durch das Gewicht je Holzscheit, mindestens 1.
+            <details><summary>English · Français</summary>
+
+            Show wood load as. Logs = amount in kg divided by the weight per log, at least 1.
+
+            Afficher la charge de bois en. Bûches = quantité en kg divisée par le poids par bûche, au moins 1.
+            </details>
+          default: logs
+          selector:
+            select:
+              options:
+                - label: Holzscheite / Logs / Bûches
+                  value: logs
+                - label: kg
+                  value: kg
+                - label: Holzscheite und kg / Logs and kg / Bûches et kg
+                  value: both
+                - label: Nicht angeben / Do not show / Ne pas afficher
+                  value: none
+        log_weight:
+          name: Gewicht je Holzscheit
+          description: |-
+            Drooff nennt z. B. 1,4 kg in 2 Holzscheiten, also etwa 0,7 kg. Am genauesten ist es, ein paar eigene Scheite zu wiegen.
+            <details><summary>English · Français</summary>
+
+            **Weight per log** – Drooff gives e.g. 1.4 kg in 2 logs, about 0.7 kg each. Weighing a few of your own logs is most accurate.
+
+            **Poids par bûche** – Drooff indique p. ex. 1,4 kg en 2 bûches, soit environ 0,7 kg. Le plus précis est de peser quelques bûches.
+            </details>
+          default: 0.7
+          selector:
+            number:
+              min: 0.2
+              max: 3
+              step: 0.1
+              unit_of_measurement: kg
+              mode: box
     warnings_section:
       name: Weitere Warnungen
       icon: mdi:alert
       description: |-
-        Warnungen bei zu lange offener Tür und zu wenig Kaminzug. Sie verwenden die Aktionen von "Holz nachlegen" oder "Dringend", ohne Verzögerung. Beide sind eingeschaltet, jede lässt sich mit ihrem eigenen Schalter ausschalten.<br>
-        <small>**Other warnings** – Warnings when the door is open too long and when the chimney has too little draught. They use the actions of "wood required" or "urgent", without delay. Both are on, each can be switched off with its own switch.</small><br>
-        <small>**Autres avertissements** – Avertissements lorsque la porte reste ouverte trop longtemps et lorsque la cheminée n'a pas assez de tirage. Ils utilisent les actions de « Recharger du bois » ou de l'urgence, sans délai. Les deux sont activés, chacun peut être désactivé avec son propre interrupteur.</small>
+        Warnungen bei zu lange offener Tür und zu wenig Kaminzug, sofort und ohne Holzauflage. Beide sind eingeschaltet.
+        <details><summary>English · Français</summary>
+
+        Other warnings: the door is open too long, the chimney has too little draught. Sent right away, without wood load. Both are on.
+
+        Autres avertissements : porte ouverte trop longtemps, tirage trop faible. Envoyés immédiatement, sans charge de bois. Les deux sont activés.
+        </details>
       collapsed: true
       input:
         door_enabled:
           name: Bei zu lange offener Tür warnen
           description: |-
             Der fire+ meldet das, wenn die Tür bei über 40 °C länger als 5 Minuten offen ist.
-            <small>**Warn when the door is open too long** – The fire+ reports it when the door is open for more than 5 minutes above 40 °C.</small>
-            <small>**Avertir si la porte reste ouverte trop longtemps** – Le fire+ le signale lorsque la porte est ouverte plus de 5 minutes au-dessus de 40 °C.</small>
+            <details><summary>English · Français</summary>
+
+            Warn when the door is open too long: more than 5 minutes above 40 °C.
+
+            Avertir si la porte reste ouverte trop longtemps : plus de 5 minutes au-dessus de 40 °C.
+            </details>
           default: true
           selector:
             boolean:
@@ -387,8 +511,12 @@ blueprint:
           name: Tür zu lange offen
           description: |-
             Der Sensor "Tür zu lange offen" des fire+. Leer = automatisch.
-            <small>**Door open too long** – The "Door open too long" sensor of the fire+. Empty = automatic.</small>
-            <small>**Porte ouverte trop longtemps** – Le capteur « Porte ouverte trop longtemps » du fire+. Vide = automatique.</small>
+            <details><summary>English · Français</summary>
+
+            **Door open too long** – The "Door open too long" sensor of the fire+. Empty = automatic.
+
+            **Porte ouverte trop longtemps** – Le capteur « Porte ouverte trop longtemps » du fire+. Vide = automatique.
+            </details>
           default: ""
           selector:
             entity:
@@ -400,17 +528,25 @@ blueprint:
           name: "Tür: Nachricht"
           description: |-
             Leer = Standardtext der gewählten Sprache.
-            <small>**Door: message** – Empty = default text of the selected language.</small>
-            <small>**Porte : message** – Vide = texte par défaut de la langue choisie.</small>
+            <details><summary>English · Français</summary>
+
+            **Door: message** – Empty = default text of the selected language.
+
+            **Porte : message** – Vide = texte par défaut de la langue choisie.
+            </details>
           default: ""
           selector:
             text:
         draught_enabled:
           name: Bei zu wenig Kaminzug warnen
           description: |-
-            Gewarnt wird bei den Fehlermeldungen "Kaminzug zu gering" und "Kein Kaminzug".
-            <small>**Warn when the chimney draught is too low** – It warns at the error messages "Chimney draught too low" and "No chimney draught".</small>
-            <small>**Avertir si le tirage est trop faible** – Il avertit en cas des messages d'erreur « Tirage de la cheminée trop faible » et « Pas de tirage de la cheminée ».</small>
+            Bei den Fehlermeldungen "Kaminzug zu gering" und "Kein Kaminzug".
+            <details><summary>English · Français</summary>
+
+            Warn when the chimney draught is too low: at the errors "Chimney draught too low" and "No chimney draught".
+
+            Avertir si le tirage est trop faible : aux erreurs « Tirage trop faible » et « Pas de tirage ».
+            </details>
           default: true
           selector:
             boolean:
@@ -418,8 +554,12 @@ blueprint:
           name: Fehlermeldung
           description: |-
             Der Sensor "Fehlermeldung" des fire+. Leer = automatisch.
-            <small>**Error message** – The "Error message" sensor of the fire+. Empty = automatic.</small>
-            <small>**Message d'erreur** – Le capteur « Message d'erreur » du fire+. Vide = automatique.</small>
+            <details><summary>English · Français</summary>
+
+            **Error message** – The "Error message" sensor of the fire+. Empty = automatic.
+
+            **Message d'erreur** – Le capteur « Message d'erreur » du fire+. Vide = automatique.
+            </details>
           default: ""
           selector:
             entity:
@@ -431,17 +571,25 @@ blueprint:
           name: "Kaminzug: Nachricht"
           description: |-
             Leer = Standardtext der gewählten Sprache.
-            <small>**Draught: message** – Empty = default text of the selected language.</small>
-            <small>**Tirage : message** – Vide = texte par défaut de la langue choisie.</small>
+            <details><summary>English · Français</summary>
+
+            **Draught: message** – Empty = default text of the selected language.
+
+            **Tirage : message** – Vide = texte par défaut de la langue choisie.
+            </details>
           default: ""
           selector:
             text:
         warning_channels:
           name: Aktionen der Warnungen
           description: |-
-            Welche Aktionen die Warnungen auslösen. "Dringend" gilt nur, wenn dort eigene Aktionen eingeschaltet sind, sonst die von "Holz nachlegen".
-            <small>**Actions of the warnings** – Which actions the warnings run. "Urgent" only applies when own urgent actions are switched on, otherwise those of "wood required".</small>
-            <small>**Actions des avertissements** – Les actions déclenchées par les avertissements. « Urgence » ne s'applique que si des actions propres à l'urgence sont activées, sinon celles de « Recharger du bois ».</small>
+            "Dringend" gilt nur, wenn dort eigene Aktionen eingeschaltet sind, sonst die von "Holz nachlegen".
+            <details><summary>English · Français</summary>
+
+            Actions of the warnings. "Urgent" only applies when own urgent actions are switched on, otherwise those of "wood required".
+
+            Actions des avertissements. « Urgence » ne s'applique que si des actions propres sont activées, sinon celles de « Recharger du bois ».
+            </details>
           default: urgent
           selector:
             select:
@@ -451,7 +599,8 @@ blueprint:
                 - label: Dringend / Urgent / Urgence
                   value: urgent
 
-mode: restart
+mode: queued
+max: 10
 
 # Empty sensor inputs are found automatically. Trigger variables can not read
 # states, so each template trigger finds the operation status sensor itself:
@@ -465,6 +614,7 @@ trigger_variables:
   draught_sensor: !input draught_sensor
 
 triggers:
+  # "for" waits until the status has held this long; a change in between starts it again
   - trigger: template
     value_template: >-
       {%- set found = namespace(entities=[]) -%}
@@ -473,6 +623,7 @@ triggers:
       {%- endfor -%}
       {%- set s = status_sensor if status_sensor else (found.entities | first if found.entities | length == 1 else '') -%}
       {{ is_state(s, 'wood_required') }}
+    for: !input required_for
     id: required
   - trigger: template
     value_template: >-
@@ -482,17 +633,8 @@ triggers:
       {%- endfor -%}
       {%- set s = status_sensor if status_sensor else (found.entities | first if found.entities | length == 1 else '') -%}
       {{ is_state(s, 'wood_urgently_required') }}
+    for: !input urgent_for
     id: urgent
-  # A new run cancels the pending reminders, so nothing is sent once wood was added
-  - trigger: template
-    value_template: >-
-      {%- set found = namespace(entities=[]) -%}
-      {%- for e in integration_entities('drooff_fireplus_v2') if e.startswith('sensor.') and 'wood_urgently_required' in (state_attr(e, 'options') or []) -%}
-      {%- set found.entities = found.entities + [e] -%}
-      {%- endfor -%}
-      {%- set s = status_sensor if status_sensor else (found.entities | first if found.entities | length == 1 else '') -%}
-      {{ s != '' and states(s) not in ['wood_required', 'wood_urgently_required'] }}
-    id: done
   - trigger: template
     value_template: >-
       {%- set found = namespace(entities=[], door='') -%}
@@ -527,6 +669,8 @@ variables:
   log_weight: !input log_weight
   required_enabled: !input required_enabled
   urgent_enabled: !input urgent_enabled
+  reload_quiet: !input reload_quiet
+  reload_sensor: !input reload_sensor
   door_message: !input door_message
   draught_message: !input draught_message
   warning_channels: !input warning_channels
@@ -549,6 +693,19 @@ variables:
     {%- set found.entity = e -%}
     {%- endfor -%}
     {{ draught_sensor if draught_sensor else found.entity }}
+  # "Last reload" is the only timestamp sensor of the fire+, it comes from its event log
+  reload_entity: >-
+    {%- set found = namespace(entity='') -%}
+    {%- for e in fire_entities if e.startswith('sensor.') and state_attr(e, 'device_class') == 'timestamp' -%}
+    {%- set found.entity = e -%}
+    {%- endfor -%}
+    {{ reload_sensor if reload_sensor else found.entity }}
+  door_open_entity: >-
+    {%- set found = namespace(entity='') -%}
+    {%- for e in fire_entities if e.startswith('binary_sensor.') and state_attr(e, 'device_class') == 'door' -%}
+    {%- set found.entity = e -%}
+    {%- endfor -%}
+    {{ found.entity }}
   defaults:
     de:
       title: Kaminofen
@@ -580,23 +737,17 @@ variables:
   normal:
     title: !input title
     message: !input message
-    notify_delay: !input notify_delay
     alexa_media_players: !input alexa_media_players
     alexa_media_type: !input alexa_media_type
     alexa_notify_entities: !input alexa_notify_entities
     echo_message: !input echo_message
-    echo_delay: !input echo_delay
-    custom_delay: !input custom_delay
   urgent:
     title: !input urgent_title
     message: !input urgent_message
-    notify_delay: !input urgent_notify_delay
     alexa_media_players: !input urgent_alexa_media_players
     alexa_media_type: !input urgent_alexa_media_type
     alexa_notify_entities: !input urgent_alexa_notify_entities
     echo_message: !input urgent_echo_message
-    echo_delay: !input urgent_echo_delay
-    custom_delay: !input urgent_custom_delay
 
 actions:
   # The status triggers also fire when another entity changed the result, e.g.
@@ -614,14 +765,28 @@ actions:
       {%- else -%}
       {{ trigger.id in ['door', 'draught'] }}
       {%- endif -%}
+  # Wood was added shortly before (or the door is open): the fire+ needs a while
+  # until the new wood burns, so it may still ask for wood
+  - condition: template
+    value_template: >-
+      {%- if trigger.id in ['required', 'urgent'] -%}
+      {%- set q = reload_quiet if reload_quiet is mapping else {} -%}
+      {%- set quiet = (q.days | default(0) | float(0)) * 86400 + (q.hours | default(0) | float(0)) * 3600
+                     + (q.minutes | default(0) | float(0)) * 60 + (q.seconds | default(0) | float(0)) -%}
+      {%- set start = as_timestamp(trigger.to_state.last_changed) -%}
+      {%- set last = as_timestamp(states(reload_entity), 0) if reload_entity else 0 -%}
+      {%- set door_open = door_open_entity != '' and is_state(door_open_entity, 'on') -%}
+      {{ not (quiet > 0 and (door_open or (last > 0 and last >= start - quiet))) }}
+      {%- else -%}
+      true
+      {%- endif -%}
   - variables:
-      # door open too long and too little draught: no delay, no wood load
+      # door open too long and too little draught: no wood load
       is_warning: "{{ trigger.id in ['door', 'draught'] }}"
       use_urgent: >-
         {{ urgent_enabled and (trigger.id == 'urgent' or (is_warning and warning_channels == 'urgent')) }}
       c: "{{ urgent if use_urgent else normal }}"
       texts: "{{ defaults[language] if language in defaults else defaults.en }}"
-      status: "{{ trigger.to_state.state if not is_warning else '' }}"
       title: "{{ c.title if c.title else texts.title }}"
       message: >-
         {%- if trigger.id == 'door' -%}
@@ -656,55 +821,37 @@ actions:
         {{ message }}
         {%- endif -%}
       echo_text: "{{ c.echo_message if c.echo_message and not is_warning else text }}"
-      # Empty inputs may arrive as null, so lists and delays get a fallback
+      # Empty inputs may arrive as null, so lists get a fallback
       media_players: "{{ c.alexa_media_players or [] }}"
       notify_entities: "{{ c.alexa_notify_entities or [] }}"
-      no_delay:
-        minutes: 0
   - parallel:
       # actions can not be stored in variables, so both lists are used directly
-      - sequence:
-          - delay: "{{ no_delay if is_warning else (c.notify_delay or no_delay) }}"
+      - if:
           - condition: template
-            value_template: "{{ is_warning or states(sensor) == status }}"
-          - if:
-              - condition: template
-                value_template: "{{ use_urgent }}"
-            then: !input urgent_notify_actions
-            else: !input notify_actions
+            value_template: "{{ use_urgent }}"
+        then: !input urgent_notify_actions
+        else: !input notify_actions
       - sequence:
           - condition: template
-            value_template: "{{ (media_players + notify_entities) | length > 0 }}"
-          - delay: "{{ no_delay if is_warning else (c.echo_delay or no_delay) }}"
-          - condition: template
-            value_template: "{{ is_warning or states(sensor) == status }}"
-          - if:
-              - condition: template
-                value_template: "{{ media_players | length > 0 }}"
-            then:
-              - action: notify.alexa_media
-                continue_on_error: true
-                data:
-                  target: "{{ media_players }}"
-                  message: "{{ echo_text }}"
-                  data:
-                    type: "{{ c.alexa_media_type or 'announce' }}"
-          - if:
-              - condition: template
-                value_template: "{{ notify_entities | length > 0 }}"
-            then:
-              - action: notify.send_message
-                continue_on_error: true
-                target:
-                  entity_id: "{{ notify_entities }}"
-                data:
-                  message: "{{ echo_text }}"
+            value_template: "{{ media_players | length > 0 }}"
+          - action: notify.alexa_media
+            continue_on_error: true
+            data:
+              target: "{{ media_players }}"
+              message: "{{ echo_text }}"
+              data:
+                type: "{{ c.alexa_media_type or 'announce' }}"
       - sequence:
-          - delay: "{{ no_delay if is_warning else (c.custom_delay or no_delay) }}"
           - condition: template
-            value_template: "{{ is_warning or states(sensor) == status }}"
-          - if:
-              - condition: template
-                value_template: "{{ use_urgent }}"
-            then: !input urgent_custom_actions
-            else: !input custom_actions
+            value_template: "{{ notify_entities | length > 0 }}"
+          - action: notify.send_message
+            continue_on_error: true
+            target:
+              entity_id: "{{ notify_entities }}"
+            data:
+              message: "{{ echo_text }}"
+      - if:
+          - condition: template
+            value_template: "{{ use_urgent }}"
+        then: !input urgent_custom_actions
+        else: !input custom_actions

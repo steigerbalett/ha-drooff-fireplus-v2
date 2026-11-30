@@ -13,7 +13,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import FireplusApiClientError, FireplusUpdateResult
-from .const import DOMAIN, LOGGER, UPDATE_FAILED_MSG
+from .const import BUG_REPORT_URL, DOMAIN, LOGGER, UPDATE_FAILED_MSG
 from .statistics import FireplusStatistics, parse_events
 
 if TYPE_CHECKING:
@@ -78,6 +78,7 @@ class FireplusDataUpdateCoordinator(DataUpdateCoordinator):
     ) -> None:
         """Initialize the FireplusDataUpdateCoordinator."""
         self.host = host
+        self.web_host = host
         self.statistics = FireplusStatistics()
         # None until the event log was read once, False if the fire+ has none
         self.events_supported: bool | None = None
@@ -273,6 +274,7 @@ class FireplusDataUpdateCoordinator(DataUpdateCoordinator):
                     severity=ir.IssueSeverity.WARNING,
                     translation_key=key,
                     translation_placeholders={"name": self.config_entry.title, "message": status.message or "-"},
+                    learn_more_url=BUG_REPORT_URL if key == "update_failed" else None,
                 )
             else:
                 ir.async_delete_issue(self.hass, DOMAIN, issue_id(key, self.config_entry.entry_id))

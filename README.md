@@ -23,7 +23,7 @@ A big thank you to **DROOFF Kaminöfen GmbH & Co. KG** for kindly allowing this 
 ## What is new in version 2
 
 - **Dashboard card** with an animated fire, controls, picture of your stove (83 product pictures of Drooff to choose from), draught gauge, history graphics and an alarm area that only appears when something is wrong
-- **Blueprint "Add wood"** with messages (Pushover, Telegram, mobile app, …), Echo announcements and any other actions, each with its own delay
+- **Blueprint "Add wood"** with messages (Pushover, Telegram, mobile app, …), Echo announcements and any other actions, after the status has held for a set time, silent right after adding wood
 - **Statistics** from the event log of the fire+: fires, reloads, estimated wood consumption, last reload
 - **Control locks** like the web app (remote control, room controller, panel), Blue Angel stoves with Eco and Power only
 - New sensors: door open too long, particle filter (Blue Angel), control, update status, web app settings
@@ -61,6 +61,8 @@ The button opens the integration in the Marketplace or in HACS:
 
 If the fire+ keeps its default hostname "fire", Home Assistant usually discovers it automatically (DHCP) and offers to set it up under *Devices & services*. Upper and lower case do not matter, a fire+ that reports itself as "FIRE" is found as well. A fire+ that is already set up is not offered again. When the fire+ was set up with its IP address, a changed IP address is picked up automatically.
 
+The host name of the fire+ often resolves to IPv6 addresses too. Over IPv6 the fire+ answers with its Wi-Fi setup portal instead of the web app, and browsers prefer IPv6, so `http://fire` or `http://fire.local` in a browser may show that portal. The integration therefore uses IPv4 by default (*Force IPv4*), and *Visit* on the device page links to the IPv4 address of the fire+. In the browser, open the web app with this IPv4 address.
+
 Diagnostics (parsed values and the raw responses of the fire+, host and serial number removed) can be downloaded on the device page for bug reports.
 
 ## Entities
@@ -83,7 +85,7 @@ Like the fire+ web application, the integration refuses changes while the fire+ 
 | `Draught`                 | Sensor | Chimney draught in Pa                                         |
 | `Heating progress`        | Sensor | Heating progress in percent (only available while `HEATING`)  |
 | `Operation status`        | Sensor | Operation status of the fireplace, shown in the language of Home Assistant. The states (for automations) are:<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Up to version 1.5 the states were upper-case (`REGULAR`, …). Automations and scripts that compare them have to be changed to the lower-case states. |
-| `Temperature`             | Sensor | Temperature inside the combustion chamber in °C               |
+| `Temperature`             | Sensor | Temperature inside the combustion chamber in °C, or in °F with the US customary unit system or when °F is chosen in the settings of the entity (also the attribute `max_temperature`) |
 | `Target temperature`      | Sensor | Target Temperature inside the combustion chamber in °C        |
 | `Recommended wood load`   | Sensor | Recommended amount of wood to add in kg (only recent devices) |
 | `Door`                    | Sensor | Door contact switch indicator                                 |
@@ -156,9 +158,9 @@ The card editor detects the fire+ device and its entities automatically. Every v
 
 The integration installs the automation blueprint **Drooff fire+: Holz nachlegen / Add wood** to `blueprints/automation/drooff_fireplus_v2/` once Home Assistant has started, and updates it with new versions of the integration as long as you have not changed the file. Go to *Settings*, *Automations & scenes*, *Blueprints* and create an automation from it.
 
-It reminds you when the fire+ asks for wood. *Wood required* and *wood urgently required* get separate actions, the urgent ones are optional and have their own section. By default only *wood urgently required* notifies, *wood required* can be switched on. Each kind of reminder can be sent as a message (Pushover, Telegram, mobile app or any other notify action or entity), as an announcement on Amazon Echo devices (Alexa Media Player or Alexa Devices) and as any other actions. Every channel is optional and has its own delay, and nothing is sent once the wood has been added. It also warns when the door is open too long or the chimney has too little draught. With one fire+ the sensors can stay empty, the blueprint finds them itself. Details are in the [blueprint documentation](docs/blueprint.md) ([Deutsch](docs/blueprint.de.md)).
+It reminds you when the fire+ asks for wood. *Wood required* and *wood urgently required* get separate actions, the urgent ones are optional and have their own section. By default only *wood urgently required* notifies, *wood required* can be switched on. Each kind of reminder can be sent as a message (Pushover, Telegram, mobile app or any other notify action or entity), as an announcement on Amazon Echo devices (Alexa Media Player or Alexa Devices) and as any other actions. Every channel is optional. A reminder can wait until the status has held for a set time, and nothing is sent once the wood has been added or shortly after adding it. It also warns when the door is open too long or the chimney has too little draught. With one fire+ the sensors can stay empty, the blueprint finds them itself. Details are in the [blueprint documentation](docs/blueprint.md) ([Deutsch](docs/blueprint.de.md)).
 
-The blueprint is labelled in German, with English and French in smaller print below. Its default texts follow the selected language (German, English or French). If you change the installed file, your changes are kept and the integration no longer updates it. Delete the file to get the current version again at the next start.
+The blueprint is labelled in German, English and French fold out under each description. Its default texts follow the selected language (German, English or French). If you change the installed file, your changes are kept and the integration no longer updates it. Delete the file to get the current version again at the next start.
 
 ## Origin and thanks
 

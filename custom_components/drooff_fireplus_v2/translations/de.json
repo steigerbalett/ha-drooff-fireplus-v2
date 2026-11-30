@@ -10,7 +10,7 @@
                 },
                 "data_description": {
                     "host": "Der Hostname oder die IP-Adresse der Drooff fire+ Webanwendung. In manchen Fällen muss eine Domain wie '.local' an den Hostnamen angehängt werden.",
-                    "force_ipv4": "In Dual-Stack-Netzwerken kann es erforderlich sein, die Kommunikation auf IPv4 zu beschränken."
+                    "force_ipv4": "Eingeschaltet lassen: Über IPv6 zeigt der fire+ sein WLAN-Einrichtungsportal statt der Webapp."
                 }
             },
             "discovery_confirm": {
@@ -227,7 +227,7 @@
         },
         "update_failed": {
             "title": "{name}: Software-Update fehlgeschlagen",
-            "description": "Das letzte Software-Update der fire+ ist fehlgeschlagen. Versuche es auf der Serviceseite der fire+ Webapp erneut. Klappt es weiterhin nicht, trenne die fire+ kurz von der Stromversorgung oder wende dich an den Drooff-Service. Meldung der fire+: {message}"
+            "description": "Das letzte Software-Update der fire+ ist fehlgeschlagen. Versuche es auf der Serviceseite der fire+ Webapp erneut. Klappt es weiterhin nicht, trenne die fire+ kurz von der Stromversorgung oder wende dich an den Drooff-Service. Meldung der fire+: {message} Vermutest du die Ursache in der Integration, melde es dem Projekt über „Mehr erfahren“."
         },
         "shut_down": {
             "title": "{name} wurde heruntergefahren",

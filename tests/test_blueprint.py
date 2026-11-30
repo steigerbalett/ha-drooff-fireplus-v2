@@ -266,35 +266,54 @@ async def test_notification_only(hass: HomeAssistant, caplog: pytest.LogCaptureF
     assert "Error" not in caplog.text
 
 
-async def test_each_channel_after_its_delay(hass: HomeAssistant) -> None:
-    """Every channel waits for its own delay."""
+async def test_all_channels_once_the_status_held(hass: HomeAssistant) -> None:
+    """With "notify when wood required has been shown for", every channel waits until the status held that long."""
     pushover = async_mock_service(hass, "notify", "pushover")
     alexa = async_mock_service(hass, "notify", "alexa_media")
     lights = async_mock_service(hass, "light", "turn_on")
     await setup_automation(
         hass,
         {
+            "required_for": {"minutes": 10},
             "notify_actions": notify("notify.pushover", data={"priority": 1}),
             "alexa_media_players": ["media_player.kitchen"],
             "echo_message": "Holz bitte",
-            "echo_delay": {"minutes": 5},
             "custom_actions": [{"action": "light.turn_on", "data": {"entity_id": "light.hall", "flash": "short"}}],
-            "custom_delay": {"minutes": 10},
         },
     )
     await set_status(hass, "wood_required")
-    assert len(pushover) == 1
-    assert pushover[0].data == {"title": "Kaminofen", "message": "Bitte Holz nachlegen.", "data": {"priority": 1}}
-    assert alexa == []
-
     await wait(hass, 5)
-    assert len(alexa) == 1
-    assert alexa[0].data == {"target": ["media_player.kitchen"], "message": "Holz bitte", "data": {"type": "announce"}}
+    assert pushover == []
+    assert alexa == []
     assert lights == []
 
     await wait(hass, 10)
+    assert pushover[0].data == {"title": "Kaminofen", "message": "Bitte Holz nachlegen.", "data": {"priority": 1}}
+    assert alexa[0].data == {"target": ["media_player.kitchen"], "message": "Holz bitte", "data": {"type": "announce"}}
     assert len(lights) == 1
-    assert len(pushover) == 1
+
+
+async def test_held_time_starts_again(hass: HomeAssistant) -> None:
+    """A short change of the status starts the time again."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    await setup_automation(hass, {"required_for": {"minutes": 10}})
+    await set_status(hass, "wood_required")
+    await wait(hass, 6)
+    await set_status(hass, "regular")
+    await set_status(hass, "wood_required")
+    await wait(hass, 6)
+    assert persistent == []
+    await wait(hass, 11)
+    assert len(persistent) == 1
+
+
+@pytest.mark.parametrize("old", ["notify_delay", "echo_delay", "custom_delay", "urgent_notify_delay"])
+async def test_delays_of_older_versions_are_ignored(hass: HomeAssistant, old: str) -> None:
+    """Automations from 2.0.8 and earlier still have the delays of each channel, they are ignored."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    await setup_automation(hass, {old: {"minutes": 10}})
+    await set_status(hass, "wood_urgently_required")
+    assert len(persistent) == 1
 
 
 async def test_urgent_uses_normal_actions_until_enabled(hass: HomeAssistant) -> None:
@@ -358,7 +377,7 @@ async def test_no_new_notification_after_wood_was_added(
 async def test_no_reminder_once_wood_was_added(hass: HomeAssistant, new_status: str) -> None:
     """A pending reminder is dropped when wood is no longer required."""
     phone = async_mock_service(hass, "notify", "mobile_app_phone")
-    await setup_automation(hass, {"notify_actions": notify("notify.mobile_app_phone"), "notify_delay": {"minutes": 10}})
+    await setup_automation(hass, {"notify_actions": notify("notify.mobile_app_phone"), "required_for": {"minutes": 10}})
     await set_status(hass, "wood_required")
     await set_status(hass, new_status)
     await wait(hass, 10)
@@ -380,7 +399,7 @@ async def test_no_reminder_on_the_way_back_from_urgent(hass: HomeAssistant) -> N
 async def test_urgent_reminder_dropped_on_the_way_back(hass: HomeAssistant) -> None:
     """A pending urgent reminder is dropped once the status goes back to wood required."""
     phone = async_mock_service(hass, "notify", "mobile_app_phone")
-    await setup_automation(hass, {"notify_actions": notify("notify.mobile_app_phone"), "notify_delay": {"minutes": 10}})
+    await setup_automation(hass, {"notify_actions": notify("notify.mobile_app_phone"), "urgent_for": {"minutes": 10}})
     await set_status(hass, "wood_urgently_required")
     await set_status(hass, "wood_required")
     await wait(hass, 10)
@@ -501,9 +520,9 @@ async def setup_warnings(hass: HomeAssistant, inputs: dict[str, Any]) -> None:
 
 
 async def test_door_open_too_long(hass: HomeAssistant) -> None:
-    """A door open too long is reported once, without the delay of the wood reminders."""
+    """A door open too long is reported once, without waiting like the wood reminders."""
     persistent = async_mock_service(hass, "notify", "persistent_notification")
-    await setup_warnings(hass, {"notify_delay": {"minutes": 10}})
+    await setup_warnings(hass, {"required_for": {"minutes": 10}, "urgent_for": {"minutes": 10}})
     hass.states.async_set(DOOR, "on")
     await settle()
     assert [call.data for call in persistent] == [{"title": "Kaminofen", "message": "Die Ofentür ist zu lange offen!"}]
@@ -710,3 +729,74 @@ async def test_two_fire_plus(
         change(hass, entity_id(hass, entry, "binary_sensor.door_open_too_long"), "on")
         await settle()
     assert [call.data["message"] for call in persistent] == ["chosen (2 Holzscheite)", "chosen"]
+
+
+RELOAD = "sensor.drooff_fire_last_reload"
+
+
+@pytest.mark.parametrize(
+    ("minutes_ago", "inputs", "sent"),
+    [
+        # wood added 10 minutes before: the fire+ may still ask for wood, nothing is sent
+        (10, {}, 0),
+        (40, {}, 1),
+        (10, {"reload_quiet": {"minutes": 5}}, 1),
+        (10, {"reload_quiet": {"minutes": 0}}, 1),
+        # never added wood
+        (None, {}, 1),
+    ],
+)
+async def test_no_reminder_right_after_adding_wood(
+    hass: HomeAssistant, minutes_ago: int | None, inputs: dict[str, Any], sent: int
+) -> None:
+    """Wood added shortly before keeps "wood required" and "urgent" silent (default 30 minutes)."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    last = (dt_util.utcnow() - timedelta(minutes=minutes_ago)).isoformat() if minutes_ago else "unknown"
+    hass.states.async_set(RELOAD, last, {"device_class": "timestamp"})
+    await setup_automation(hass, {"reload_sensor": RELOAD, **inputs})
+    await set_status(hass, "wood_required")
+    await set_status(hass, "wood_urgently_required")
+    assert len(persistent) == 2 * sent
+
+
+async def test_wood_added_while_waiting(hass: HomeAssistant) -> None:
+    """Wood added while "urgent" waits for its time: nothing is sent, even if the fire+ still shows it."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    hass.states.async_set(RELOAD, "unknown", {"device_class": "timestamp"})
+    await setup_automation(hass, {"reload_sensor": RELOAD, "urgent_for": {"minutes": 10}})
+    await set_status(hass, "wood_urgently_required")
+    await wait(hass, 3)
+    hass.states.async_set(RELOAD, dt_util.utcnow().isoformat(), {"device_class": "timestamp"})
+    await wait(hass, 11)
+    assert persistent == []
+
+
+async def test_reload_found_automatically(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    """With one fire+ the sensor "Last reload" and the door are found, an open door also keeps it silent."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    mock_fireplus(aioclient_mock)
+    await setup_integration(hass, config_entry)
+    await setup_found_automatically(hass, {"required_enabled": True, "door_enabled": False})
+    status = entity_id(hass, config_entry, "sensor.operation_status")
+    reload = entity_id(hass, config_entry, "sensor.last_reload")
+    door = entity_id(hass, config_entry, "binary_sensor.door_open")
+
+    change(hass, reload, (dt_util.utcnow() - timedelta(minutes=5)).isoformat())
+    change(hass, status, "wood_urgently_required")
+    await settle()
+    assert persistent == []
+
+    change(hass, reload, (dt_util.utcnow() - timedelta(hours=2)).isoformat())
+    change(hass, status, "regular")
+    change(hass, door, "on")
+    change(hass, status, "wood_required")
+    await settle()
+    assert persistent == []
+
+    change(hass, door, "off")
+    change(hass, status, "regular")
+    change(hass, status, "wood_urgently_required")
+    await settle()
+    assert [call.data["message"] for call in persistent] == ["Dringend Holz nachlegen! (2 Holzscheite)"]

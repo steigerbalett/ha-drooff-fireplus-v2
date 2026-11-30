@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.0.9
+
+- Dashboard card 1.0.14: the chimney draught gauge is switched on like the temperature ring, as **Chimney draught as gauge** (`draught_gauge`) in the list of additional graphics (#15). The separate setting *Draught display* (`draught_display`) is gone. Cards with `draught_display: gauge` keep their gauge, the editor stores it as `draught_gauge` at the next change.
+- Dashboard card: the additional graphic *Air slider as flap* (`air_flap`) is removed (#15). The air slider is shown as a bar with its value, as without the graphic. Cards that had it switched on simply no longer show the flap.
+- Temperatures in °F (#13): the sensors *Temperature* and *Target temperature* already follow the unit system of Home Assistant or the unit chosen in the settings of the entity. The attribute `max_temperature` of *Temperature* now follows that unit too, instead of always being °C.
+- Dashboard card: new setting **Temperature unit** (`temperature_unit`): *As in Home Assistant* (default, the unit of the temperature sensor), °C or °F. Temperature, target and maximum, the temperature ring and the temperature history use it. The flame thresholds stay in °C.
+- Feedback (#6): the card editor has the links **Report a problem** and **Suggest an idea** next to its version. They open the forms on GitHub, a problem report already lists the versions of the integration, the card, the fire+ software and Home Assistant (no serial number, no address). Nothing is sent automatically. The bug form has a new field *Versions* for this.
+- Dashboard card: with a stove model chosen, the burn rate also shows an **estimated output in kW** (for example *3 / 6 ≈ 4.2 kW* on a 3–6 kW stove). The fire+ reports no kW, so the card spreads the output range of the model evenly over the stages, the value is only a guide. Hide it with `burn_rate_kw` (*Estimated output (kW)* under *Show*).
+- The notice about a failed software update links to a new bug report with *Learn more*.
+- Blueprint: **wait until the status has held** instead of a delay per channel. *Notify when "wood required" has been shown for* and *Notify when "urgent" has been shown for* (one time per section, default 0 = right away) run all channels of the section once the fire+ has shown the status that long without a break.
+- **Changed behaviour:** the delays of each channel (*Message: delay*, *Echo: delay*, *Other actions: delay*) are gone. Existing automations keep working but send right away until the time of the section is set.
+- Blueprint: **no reminder right after adding wood**. After adding wood the fire+ may still show *wood required* or even change to *urgently required* until the new wood burns. New collapsed section *After adding wood*: if the sensor *Last reload* (from the event log of the fire+) shows wood added within 30 minutes (adjustable, 0 = off) before the status began, or the door is open, neither reminder is sent. The sensor is found automatically.
+- Blueprint tidied up: English and French texts fold out under each German description (*English · Français*), the wood load settings moved into their own collapsed section *Wood load in the message*, shorter descriptions. The automation now runs in queued mode.
+- Dashboard card: a click on a value opens the dialog of its entity (history, settings), a click on the fire the operation status. On LED and ember burndown only the label opens it, the tile itself still switches. `more_info: false` (*Clicking a value opens its entity* in the editor) turns it off.
+- The link *Visit* on the device page uses the IPv4 address the integration reaches the fire+ at, instead of its host name. Over IPv6, which browsers prefer for `fire` or `fire.local`, the fire+ shows its Wi-Fi setup portal instead of the web app.
+
 ## 2.0.8
 
 - Notices under *Settings*, *Repairs* about the software of the fire+ (#7): new software installed (old and new version, also when it was installed while Home Assistant was not running), update waiting until the stove is in standby, update failed. The fire+ can not be asked whether an update is available without installing it; a waiting update is the only hint before an update. For these notices the update result is read every 10 minutes, also when its sensor is disabled.

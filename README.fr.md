@@ -23,7 +23,7 @@ Un grand merci à **DROOFF Kaminöfen GmbH & Co. KG**, qui autorise aimablement 
 ## Nouveautés de la version 2
 
 - **Carte de tableau de bord** avec un feu animé, des commandes, l'image de votre poêle (83 photos de produits Drooff au choix), une jauge de tirage, des graphiques d'historique et une zone d'alerte qui n'apparaît qu'en cas de problème
-- **Blueprint « Ajouter du bois »** avec des messages (Pushover, Telegram, application mobile, …), des annonces sur Echo et toute autre action, chacune avec son propre délai
+- **Blueprint « Ajouter du bois »** avec des messages (Pushover, Telegram, application mobile, …), des annonces sur Echo et toute autre action, une fois que l'état dure depuis un temps réglable, muet juste après avoir rechargé
 - **Statistiques** issues du journal d'événements du fire+ : feux, rechargements, consommation de bois estimée, dernier rechargement
 - **Verrouillages de commande** comme dans l'application web (télécommande, thermostat d'ambiance, panneau), poêles Ange bleu avec Eco et Power uniquement
 - Nouveaux capteurs : porte ouverte trop longtemps, filtre à particules (Ange bleu), commande, état des mises à jour, réglages de l'application web
@@ -61,6 +61,8 @@ Le bouton ouvre l'intégration dans le Marketplace ou dans HACS :
 
 Si le fire+ garde son nom d'hôte par défaut « fire », Home Assistant le découvre généralement automatiquement (DHCP) et propose de le configurer sous *Appareils et services*. Les majuscules et minuscules n'ont pas d'importance, un fire+ qui s'annonce comme « FIRE » est également trouvé. Un fire+ déjà configuré n'est pas proposé à nouveau. Si le fire+ a été configuré avec son adresse IP, un changement d'adresse IP est pris en compte automatiquement.
 
+Le nom d'hôte du fire+ se résout souvent aussi en adresses IPv6. En IPv6, le fire+ répond avec son portail de configuration Wi-Fi au lieu de l'application web, et les navigateurs préfèrent IPv6 : `http://fire` ou `http://fire.local` dans un navigateur peut donc afficher ce portail. L'intégration utilise donc IPv4 par défaut (*Forcer IPv4*), et *Visiter* sur la page de l'appareil renvoie vers l'adresse IPv4 du fire+. Dans le navigateur, ouvrez l'application web avec cette adresse IPv4.
+
 Les diagnostics (valeurs analysées et réponses brutes du fire+, sans l'hôte ni le numéro de série) peuvent être téléchargés sur la page de l'appareil pour les rapports de bogue.
 
 ## Entités
@@ -85,7 +87,7 @@ Comme l'application web du fire+, l'intégration refuse les modifications tant q
 | `Tirage`                       | Sensor | Tirage de la cheminée en Pa                                   |
 | `Progression de l'allumage`    | Sensor | Progression de l'allumage en pour cent (uniquement pendant `heating`) |
 | `État de fonctionnement`       | Sensor | État de fonctionnement du poêle, affiché dans la langue de Home Assistant. Les états (pour les automatisations) sont :<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Jusqu'à la version 1.5, les états étaient en majuscules (`REGULAR`, …). Les automatisations et scripts qui les comparent doivent être adaptés aux états en minuscules. |
-| `Température`                  | Sensor | Température dans la chambre de combustion en °C               |
+| `Température`                  | Sensor | Température dans la chambre de combustion en °C, ou en °F avec le système d'unités américain ou si °F est choisi dans les paramètres de l'entité (aussi l'attribut `max_temperature`) |
 | `Température cible`            | Sensor | Température cible dans la chambre de combustion en °C         |
 | `Charge de bois recommandée`   | Sensor | Quantité de bois recommandée à ajouter en kg (uniquement les appareils récents) |
 | `Porte`                        | Sensor | Indicateur du contact de porte                                |
@@ -158,9 +160,9 @@ L'éditeur de la carte détecte automatiquement l'appareil fire+ et ses entités
 
 L'intégration installe le blueprint d'automatisation **Drooff fire+: Holz nachlegen / Add wood** dans `blueprints/automation/drooff_fireplus_v2/` dès que Home Assistant a démarré, et le met à jour avec les nouvelles versions de l'intégration tant que vous n'avez pas modifié le fichier. Allez dans *Paramètres*, *Automatisations et scènes*, *Blueprints* et créez une automatisation à partir de celui-ci.
 
-Il vous rappelle quand le fire+ demande du bois. *Recharger du bois* et *Recharger du bois d'urgence* ont des actions séparées ; les actions urgentes sont optionnelles et ont leur propre section. Par défaut, seul *Recharger du bois d'urgence* envoie une notification, *Recharger du bois* peut être activé. Chaque type de rappel peut être envoyé sous forme de message (Pushover, Telegram, application mobile ou toute autre action ou entité de notification), sous forme d'annonce sur les appareils Amazon Echo (Alexa Media Player ou Alexa Devices) et sous forme de toute autre action. Chaque canal est optionnel et a son propre délai, et rien n'est envoyé une fois le bois ajouté. Il avertit aussi lorsque la porte reste ouverte trop longtemps ou que la cheminée n'a pas assez de tirage. Avec un seul fire+, les champs de capteur peuvent rester vides, le blueprint trouve les capteurs lui-même. Les détails se trouvent dans la [documentation du blueprint](docs/blueprint.md) (en anglais, [Deutsch](docs/blueprint.de.md)).
+Il vous rappelle quand le fire+ demande du bois. *Recharger du bois* et *Recharger du bois d'urgence* ont des actions séparées ; les actions urgentes sont optionnelles et ont leur propre section. Par défaut, seul *Recharger du bois d'urgence* envoie une notification, *Recharger du bois* peut être activé. Chaque type de rappel peut être envoyé sous forme de message (Pushover, Telegram, application mobile ou toute autre action ou entité de notification), sous forme d'annonce sur les appareils Amazon Echo (Alexa Media Player ou Alexa Devices) et sous forme de toute autre action. Chaque canal est optionnel. Un rappel peut attendre que l'état dure depuis un temps réglable, et rien n'est envoyé une fois le bois ajouté ou peu après. Il avertit aussi lorsque la porte reste ouverte trop longtemps ou que la cheminée n'a pas assez de tirage. Avec un seul fire+, les champs de capteur peuvent rester vides, le blueprint trouve les capteurs lui-même. Les détails se trouvent dans la [documentation du blueprint](docs/blueprint.md) (en anglais, [Deutsch](docs/blueprint.de.md)).
 
-Home Assistant ne sait pas traduire les blueprints : chaque libellé est en allemand, avec l'anglais et le français en plus petit en dessous. Choisissez *Français* sous **Sprache** (*Langue*) : les textes par défaut sont alors en français, par ex. « Veuillez recharger du bois. (2 bûches) ». Si vous modifiez le fichier installé, vos modifications sont conservées et l'intégration ne le met plus à jour. Supprimez le fichier pour obtenir à nouveau la version actuelle au prochain démarrage.
+Home Assistant ne sait pas traduire les blueprints : chaque libellé est en allemand, l'anglais et le français se déplient sous chaque description (« English · Français »). Choisissez *Français* sous **Sprache** (*Langue*) : les textes par défaut sont alors en français, par ex. « Veuillez recharger du bois. (2 bûches) ». Si vous modifiez le fichier installé, vos modifications sont conservées et l'intégration ne le met plus à jour. Supprimez le fichier pour obtenir à nouveau la version actuelle au prochain démarrage.
 
 ## Origine et remerciements
 

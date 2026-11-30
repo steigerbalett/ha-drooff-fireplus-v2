@@ -10,7 +10,7 @@
                 },
                 "data_description": {
                     "host": "The hostname or IP address of the Drooff fire+ web application. In some cases a domain like '.local' has to be added to the hostname.",
-                    "force_ipv4": "In dual-stack networks, it may be necessary to restrict communication to IPv4."
+                    "force_ipv4": "Keep it on: over IPv6 the fire+ shows its Wi-Fi setup portal instead of the web app."
                 }
             },
             "discovery_confirm": {
@@ -227,7 +227,7 @@
         },
         "update_failed": {
             "title": "{name}: software update failed",
-            "description": "The last software update of the fire+ failed. Try again on the service page of the fire+ web app. If it keeps failing, disconnect the fire+ from the power supply for a moment or contact the Drooff service. Message of the fire+: {message}"
+            "description": "The last software update of the fire+ failed. Try again on the service page of the fire+ web app. If it keeps failing, disconnect the fire+ from the power supply for a moment or contact the Drooff service. Message of the fire+: {message} If you think the integration is involved, report it to the project with *Learn more*."
         },
         "shut_down": {
             "title": "{name} was shut down",

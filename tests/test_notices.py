@@ -13,7 +13,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.drooff_fireplus_v2.const import DOMAIN
+from custom_components.drooff_fireplus_v2.const import BUG_REPORT_URL, DOMAIN
 from custom_components.drooff_fireplus_v2.repairs import async_create_fix_flow
 
 from .conftest import CONFIGURATION_V2_4, mock_fireplus, setup_integration
@@ -255,7 +255,8 @@ async def test_remove_entry_deletes_notices(
     aioclient_mock.get("http://fire/php/UpdateErgebniss.php", text='﻿"5, Update fehlgeschlagen\\n"')
     mock_fireplus(aioclient_mock)
     await setup_integration(hass, config_entry)
-    assert issue(hass, config_entry, "update_failed") is not None
+    # a failed update links to a new bug report
+    assert issue(hass, config_entry, "update_failed").learn_more_url == BUG_REPORT_URL
     await hass.config_entries.async_remove(config_entry.entry_id)
     await hass.async_block_till_done()
     assert issue(hass, config_entry, "update_failed") is None

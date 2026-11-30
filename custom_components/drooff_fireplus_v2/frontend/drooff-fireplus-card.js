@@ -6,8 +6,9 @@
  * next to the values of the fire+ combustion control. Every value can be hidden.
  */
 
-const CARD_VERSION = "1.0.13";
+const CARD_VERSION = "1.0.14";
 const DOMAIN = "drooff_fireplus_v2";
+const REPOSITORY = "https://github.com/steigerbalett/ha-drooff-fireplus-v2";
 /* share of the window on each side that fades into the picture (stove_window_soft) */
 const SOFT_EDGE = 0.15;
 
@@ -58,6 +59,7 @@ const HIDEABLE = [
   "max_temperature",
   "heating_progress",
   "burn_rate",
+  "burn_rate_kw",
   "air_slider",
   "draught",
   "wood_load",
@@ -81,6 +83,7 @@ const NEEDS = {
   max_temperature: "temperature",
   heating_progress: "heating_progress",
   burn_rate: "burn_rate",
+  burn_rate_kw: "burn_rate",
   air_slider: "air_slider_position",
   draught: "draught",
   wood_load: "weight",
@@ -100,20 +103,30 @@ const NEEDS = {
 const DEFAULT_HIDE = ["brightness", "volume", "wifi", "ethernet"];
 const hideList = (cfg) => (Array.isArray(cfg.hide) ? cfg.hide : DEFAULT_HIDE);
 
-const GRAPHICS = ["temp_history", "timeline", "wood_usage", "heating_ring", "air_flap", "temp_ring"];
+const GRAPHICS = ["temp_history", "timeline", "wood_usage", "heating_ring", "temp_ring", "draught_gauge"];
+
+/* until card 1.0.13 the gauge was set with draught_display and the air slider could be a flap */
+const migrate = (config) => {
+  const cfg = { ...config };
+  let gfx = Array.isArray(cfg.graphics) ? cfg.graphics.filter((k) => GRAPHICS.includes(k)) : [];
+  if (cfg.draught_display === "gauge" && !gfx.includes("draught_gauge")) gfx = [...gfx, "draught_gauge"];
+  delete cfg.draught_display;
+  if (gfx.length) cfg.graphics = gfx;
+  else delete cfg.graphics;
+  return cfg;
+};
 
 const DEFAULTS = {
   history_hours: 6,
   wood_days: 7,
   wood_per_load: 2,
-  draught_display: "tile",
   draught_min: -30,
   draught_max: 10,
   draught_optimal_from: -12,
   draught_optimal_to: -20,
   draught_partial_load: false,
   draught_show_optimal: false,
-  language: "auto", min_temperature: 80, max_temperature: 600, log_weight: 0.9, controls: true, layout: "auto", wall: "chamotte" };
+  language: "auto", temperature_unit: "auto", min_temperature: 80, max_temperature: 600, log_weight: 0.9, controls: true, more_info: true, layout: "auto", wall: "chamotte" };
 
 /* find the entities of the integration */
 const resolveFireplus = (hass, cfg = {}) => {
@@ -171,6 +184,7 @@ const I18N = {
     max: "Max",
     heating_progress: "Anheizen",
     burn_rate: "Brennleistung",
+    kw_estimate: "Geschätzt aus dem Leistungsbereich des Ofenmodells, die fire+ meldet keine kW",
     eco: "Eco",
     power: "Power",
     air_slider: "Luftschieber",
@@ -221,10 +235,14 @@ const I18N = {
       min_temperature: "Temperatur ohne Flamme (°C)",
       max_temperature: "Temperatur für volle Flamme (°C)",
       controls: "Bedienung erlauben (Brennleistung, Glutabbrand)",
+      more_info: "Klick auf einen Wert öffnet die Entität",
       log_weight: "Gewicht eines Holzscheits (kg)",
       layout: "Layout",
+      temperature_unit: "Temperatureinheit",
+      unit_auto: "Wie in Home Assistant",
+      report_bug: "Problem melden",
+      suggest_idea: "Idee vorschlagen",
       language: "Sprache",
-      draught_display: "Kaminzug-Anzeige",
       advanced: "Erweitert: Kaminzug",
       draught_min: "Skala von (Pa)",
       draught_max: "Skala bis (Pa)",
@@ -234,8 +252,6 @@ const I18N = {
       draught_partial_load: "Teillast berücksichtigen (experimentell)",
       draught_optimal_from_partial: "Optimal ab bei Teillast (Pa)",
       lang_auto: "Automatisch (Benutzersprache)",
-      draught_tile: "Kachel",
-      draught_gauge: "Zeigerinstrument (Gauge)",
       layout_horizontal: "Nebeneinander",
       layout_vertical: "Untereinander",
       advanced_language: "Erweitert: Sprache / eigene Übersetzung",
@@ -291,6 +307,7 @@ const I18N = {
       max_temperature: "Maximaltemperatur",
       heating_progress: "Anheizfortschritt",
       burn_rate: "Brennleistung",
+      burn_rate_kw: "Geschätzte Leistung (kW)",
       air_slider: "Luftschieber",
       draught: "Kaminzug",
       wood_load: "Empfohlene Holzauflage",
@@ -305,7 +322,7 @@ const I18N = {
       wifi: "WLAN-Signal",
       ethernet: "LAN-Verbindung",
     },
-    graphics_labels: {temp_history: "Temperaturverlauf", timeline: "Abbrand-Zeitleiste", wood_usage: "Holzverbrauch pro Tag", heating_ring: "Anheizfortschritt als Ring", air_flap: "Luftschieber als Klappe", temp_ring: "Temperatur als Ring" },
+    graphics_labels: {temp_history: "Temperaturverlauf", timeline: "Abbrand-Zeitleiste", wood_usage: "Holzverbrauch pro Tag", heating_ring: "Anheizfortschritt als Ring", temp_ring: "Temperatur als Ring", draught_gauge: "Kaminzug als Zeigerinstrument" },
     walls: { chamotte: "Schamotteplatten (hochkant)", bricks_light: "Mauer hell", bricks_dark: "Mauer dunkel" },
   },
   en: {
@@ -326,6 +343,7 @@ const I18N = {
     max: "Max",
     heating_progress: "Heating up",
     burn_rate: "Burn rate",
+    kw_estimate: "Estimated from the output range of the stove model, the fire+ reports no kW",
     eco: "Eco",
     power: "Power",
     air_slider: "Air slider",
@@ -376,10 +394,14 @@ const I18N = {
       min_temperature: "Temperature without flame (°C)",
       max_temperature: "Temperature for full flame (°C)",
       controls: "Allow controls (burn rate, ember burndown)",
+      more_info: "Clicking a value opens its entity",
       log_weight: "Weight of one log (kg)",
       layout: "Layout",
+      temperature_unit: "Temperature unit",
+      unit_auto: "As in Home Assistant",
+      report_bug: "Report a problem",
+      suggest_idea: "Suggest an idea",
       language: "Language",
-      draught_display: "Draught display",
       advanced: "Advanced: draught",
       draught_min: "Scale from (Pa)",
       draught_max: "Scale to (Pa)",
@@ -389,8 +411,6 @@ const I18N = {
       draught_partial_load: "Consider partial load (experimental)",
       draught_optimal_from_partial: "Optimal from at partial load (Pa)",
       lang_auto: "Automatic (user language)",
-      draught_tile: "Tile",
-      draught_gauge: "Gauge",
       layout_horizontal: "Side by side",
       layout_vertical: "Stacked",
       advanced_language: "Advanced: language / custom translation",
@@ -446,6 +466,7 @@ const I18N = {
       max_temperature: "Max temperature",
       heating_progress: "Heating progress",
       burn_rate: "Burn rate",
+      burn_rate_kw: "Estimated output (kW)",
       air_slider: "Air slider",
       draught: "Draught",
       wood_load: "Recommended wood load",
@@ -460,7 +481,7 @@ const I18N = {
       wifi: "Wi-Fi signal",
       ethernet: "Ethernet link",
     },
-    graphics_labels: {temp_history: "Temperature history", timeline: "Burn timeline", wood_usage: "Wood usage per day", heating_ring: "Heating progress as ring", air_flap: "Air slider as flap", temp_ring: "Temperature as ring" },
+    graphics_labels: {temp_history: "Temperature history", timeline: "Burn timeline", wood_usage: "Wood usage per day", heating_ring: "Heating progress as ring", temp_ring: "Temperature as ring", draught_gauge: "Chimney draught as gauge" },
     walls: { chamotte: "Fire-clay plates (upright)", bricks_light: "Light brick wall", bricks_dark: "Dark brick wall" },
   },
   nl: {
@@ -481,6 +502,7 @@ const I18N = {
     max: "Max",
     heating_progress: "Opstoken",
     burn_rate: "Brandvermogen",
+    kw_estimate: "Geschat uit het vermogensbereik van het kachelmodel, de fire+ meldt geen kW",
     air_slider: "Luchtschuif",
     draught: "Schoorsteentrek",
     wood_load: "Aanbevolen houtlading",
@@ -527,13 +549,15 @@ const I18N = {
       wall: "Achtergrond verbrandingskamer",
       show: "Tonen (gevonden fire+ waarden)",
       controls: "Bediening toestaan",
+      more_info: "Klik op een waarde opent de entiteit",
       layout: "Indeling",
+      temperature_unit: "Temperatuureenheid",
+      unit_auto: "Zoals in Home Assistant",
+      report_bug: "Probleem melden",
+      suggest_idea: "Idee voorstellen",
       log_weight: "Gewicht van één blok (kg)",
       min_temperature: "Temperatuur zonder vlam (°C)",
       max_temperature: "Temperatuur voor volle vlam (°C)",
-      draught_display: "Weergave schoorsteentrek",
-      draught_tile: "Tegel",
-      draught_gauge: "Meter (gauge)",
       layout_horizontal: "Naast elkaar",
       layout_vertical: "Onder elkaar",
       advanced: "Geavanceerd: schoorsteentrek",
@@ -553,6 +577,7 @@ const I18N = {
       max_temperature: "Maximumtemperatuur",
       heating_progress: "Voortgang opstoken",
       burn_rate: "Brandvermogen",
+      burn_rate_kw: "Geschat vermogen (kW)",
       air_slider: "Luchtschuif",
       draught: "Schoorsteentrek",
       wood_load: "Aanbevolen houtlading",
@@ -567,7 +592,7 @@ const I18N = {
       wifi: "Wifi-signaal",
       ethernet: "Netwerkkabel",
     },
-    graphics_labels: {temp_history: "Temperatuurverloop", timeline: "Tijdlijn verbranding", wood_usage: "Houtverbruik per dag", heating_ring: "Opstookvoortgang als ring", air_flap: "Luchtschuif als klep", temp_ring: "Temperatuur als ring" },
+    graphics_labels: {temp_history: "Temperatuurverloop", timeline: "Tijdlijn verbranding", wood_usage: "Houtverbruik per dag", heating_ring: "Opstookvoortgang als ring", temp_ring: "Temperatuur als ring", draught_gauge: "Schoorsteentrek als meter" },
     walls: { chamotte: "Chamotteplaten (staand)", bricks_light: "Lichte bakstenen", bricks_dark: "Donkere bakstenen" },
   },
   fr: {
@@ -590,6 +615,7 @@ const I18N = {
     max: "Max",
     heating_progress: "Allumage",
     burn_rate: "Puissance",
+    kw_estimate: "Estimée d'après la plage de puissance du modèle de poêle, le fire+ n'indique pas de kW",
     air_slider: "Registre d'air",
     draught: "Tirage",
     wood_load: "Charge de bois conseillée",
@@ -636,13 +662,15 @@ const I18N = {
       wall: "Fond du foyer",
       show: "Afficher (valeurs fire+ détectées)",
       controls: "Autoriser les commandes",
+      more_info: "Un clic sur une valeur ouvre l'entité",
       layout: "Disposition",
+      temperature_unit: "Unité de température",
+      unit_auto: "Comme dans Home Assistant",
+      report_bug: "Signaler un problème",
+      suggest_idea: "Proposer une idée",
       log_weight: "Poids d'une bûche (kg)",
       min_temperature: "Température sans flamme (°C)",
       max_temperature: "Température pour pleine flamme (°C)",
-      draught_display: "Affichage du tirage",
-      draught_tile: "Tuile",
-      draught_gauge: "Cadran (gauge)",
       layout_horizontal: "Côte à côte",
       layout_vertical: "Superposé",
       advanced: "Avancé : tirage",
@@ -708,6 +736,7 @@ const I18N = {
       max_temperature: "Température maximale",
       heating_progress: "Progression de l'allumage",
       burn_rate: "Puissance",
+      burn_rate_kw: "Puissance estimée (kW)",
       air_slider: "Registre d'air",
       draught: "Tirage",
       wood_load: "Charge de bois conseillée",
@@ -722,7 +751,7 @@ const I18N = {
       wifi: "Signal Wi-Fi",
       ethernet: "Connexion Ethernet",
     },
-    graphics_labels: {temp_history: "Historique de température", timeline: "Chronologie de combustion", wood_usage: "Bois consommé par jour", heating_ring: "Progression de l'allumage en anneau", air_flap: "Registre d'air en clapet", temp_ring: "Température en anneau" },
+    graphics_labels: {temp_history: "Historique de température", timeline: "Chronologie de combustion", wood_usage: "Bois consommé par jour", heating_ring: "Progression de l'allumage en anneau", temp_ring: "Température en anneau", draught_gauge: "Tirage en cadran" },
     walls: { chamotte: "Plaques de chamotte (verticales)", bricks_light: "Briques claires", bricks_dark: "Briques foncées" },
   },
   it: {
@@ -743,6 +772,7 @@ const I18N = {
     max: "Max",
     heating_progress: "Accensione",
     burn_rate: "Potenza",
+    kw_estimate: "Stimata dall'intervallo di potenza del modello di stufa, il fire+ non indica i kW",
     air_slider: "Serranda aria",
     draught: "Tiraggio",
     wood_load: "Carica di legna consigliata",
@@ -789,13 +819,15 @@ const I18N = {
       wall: "Sfondo della camera di combustione",
       show: "Mostra (valori fire+ rilevati)",
       controls: "Consenti comandi",
+      more_info: "Un clic su un valore apre l'entità",
       layout: "Disposizione",
+      temperature_unit: "Unità di temperatura",
+      unit_auto: "Come in Home Assistant",
+      report_bug: "Segnala un problema",
+      suggest_idea: "Suggerisci un'idea",
       log_weight: "Peso di un ciocco (kg)",
       min_temperature: "Temperatura senza fiamma (°C)",
       max_temperature: "Temperatura per fiamma piena (°C)",
-      draught_display: "Visualizzazione tiraggio",
-      draught_tile: "Riquadro",
-      draught_gauge: "Indicatore (gauge)",
       layout_horizontal: "Affiancati",
       layout_vertical: "Sovrapposti",
       advanced: "Avanzate: tiraggio",
@@ -815,6 +847,7 @@ const I18N = {
       max_temperature: "Temperatura massima",
       heating_progress: "Avanzamento accensione",
       burn_rate: "Potenza",
+      burn_rate_kw: "Potenza stimata (kW)",
       air_slider: "Serranda aria",
       draught: "Tiraggio",
       wood_load: "Carica di legna consigliata",
@@ -829,7 +862,7 @@ const I18N = {
       wifi: "Segnale Wi-Fi",
       ethernet: "Connessione Ethernet",
     },
-    graphics_labels: {temp_history: "Andamento temperatura", timeline: "Cronologia combustione", wood_usage: "Legna consumata al giorno", heating_ring: "Accensione come anello", air_flap: "Serranda come valvola", temp_ring: "Temperatura come anello" },
+    graphics_labels: {temp_history: "Andamento temperatura", timeline: "Cronologia combustione", wood_usage: "Legna consumata al giorno", heating_ring: "Accensione come anello", temp_ring: "Temperatura come anello", draught_gauge: "Tiraggio come indicatore" },
     walls: { chamotte: "Lastre di chamotte (verticali)", bricks_light: "Mattoni chiari", bricks_dark: "Mattoni scuri" },
   },
   pl: {
@@ -850,6 +883,7 @@ const I18N = {
     max: "Maks.",
     heating_progress: "Rozpalanie",
     burn_rate: "Moc spalania",
+    kw_estimate: "Oszacowana z zakresu mocy modelu pieca, fire+ nie podaje kW",
     air_slider: "Przepustnica powietrza",
     draught: "Ciąg kominowy",
     wood_load: "Zalecany załadunek drewna",
@@ -896,13 +930,15 @@ const I18N = {
       wall: "Tło komory spalania",
       show: "Pokaż (wykryte wartości fire+)",
       controls: "Zezwól na sterowanie",
+      more_info: "Kliknięcie wartości otwiera encję",
       layout: "Układ",
+      temperature_unit: "Jednostka temperatury",
+      unit_auto: "Jak w Home Assistant",
+      report_bug: "Zgłoś problem",
+      suggest_idea: "Zaproponuj pomysł",
       log_weight: "Waga jednego polana (kg)",
       min_temperature: "Temperatura bez płomienia (°C)",
       max_temperature: "Temperatura pełnego płomienia (°C)",
-      draught_display: "Wyświetlanie ciągu",
-      draught_tile: "Kafelek",
-      draught_gauge: "Wskaźnik (gauge)",
       layout_horizontal: "Obok siebie",
       layout_vertical: "Jeden pod drugim",
       advanced: "Zaawansowane: ciąg kominowy",
@@ -922,6 +958,7 @@ const I18N = {
       max_temperature: "Temperatura maksymalna",
       heating_progress: "Postęp rozpalania",
       burn_rate: "Moc spalania",
+      burn_rate_kw: "Szacowana moc (kW)",
       air_slider: "Przepustnica powietrza",
       draught: "Ciąg kominowy",
       wood_load: "Zalecany załadunek drewna",
@@ -936,7 +973,7 @@ const I18N = {
       wifi: "Sygnał Wi-Fi",
       ethernet: "Połączenie Ethernet",
     },
-    graphics_labels: {temp_history: "Przebieg temperatury", timeline: "Oś czasu spalania", wood_usage: "Zużycie drewna dziennie", heating_ring: "Postęp rozpalania jako pierścień", air_flap: "Przepustnica jako klapa", temp_ring: "Temperatura jako pierścień" },
+    graphics_labels: {temp_history: "Przebieg temperatury", timeline: "Oś czasu spalania", wood_usage: "Zużycie drewna dziennie", heating_ring: "Postęp rozpalania jako pierścień", temp_ring: "Temperatura jako pierścień", draught_gauge: "Ciąg jako wskaźnik" },
     walls: { chamotte: "Płyty szamotowe (pionowe)", bricks_light: "Jasna cegła", bricks_dark: "Ciemna cegła" },
   },
   cs: {
@@ -957,6 +994,7 @@ const I18N = {
     max: "Max",
     heating_progress: "Zatápění",
     burn_rate: "Výkon",
+    kw_estimate: "Odhad z rozsahu výkonu modelu kamen, fire+ kW nehlásí",
     air_slider: "Šoupátko vzduchu",
     draught: "Komínový tah",
     wood_load: "Doporučená dávka dřeva",
@@ -1003,13 +1041,15 @@ const I18N = {
       wall: "Pozadí spalovací komory",
       show: "Zobrazit (nalezené hodnoty fire+)",
       controls: "Povolit ovládání",
+      more_info: "Kliknutí na hodnotu otevře entitu",
       layout: "Rozvržení",
+      temperature_unit: "Jednotka teploty",
+      unit_auto: "Jako v Home Assistant",
+      report_bug: "Nahlásit problém",
+      suggest_idea: "Navrhnout nápad",
       log_weight: "Hmotnost jednoho polena (kg)",
       min_temperature: "Teplota bez plamene (°C)",
       max_temperature: "Teplota pro plný plamen (°C)",
-      draught_display: "Zobrazení tahu",
-      draught_tile: "Dlaždice",
-      draught_gauge: "Ručičkový ukazatel (gauge)",
       layout_horizontal: "Vedle sebe",
       layout_vertical: "Pod sebou",
       advanced: "Pokročilé: komínový tah",
@@ -1029,6 +1069,7 @@ const I18N = {
       max_temperature: "Maximální teplota",
       heating_progress: "Průběh zatápění",
       burn_rate: "Výkon",
+      burn_rate_kw: "Odhadovaný výkon (kW)",
       air_slider: "Šoupátko vzduchu",
       draught: "Komínový tah",
       wood_load: "Doporučená dávka dřeva",
@@ -1043,7 +1084,7 @@ const I18N = {
       wifi: "Signál Wi-Fi",
       ethernet: "Připojení Ethernet",
     },
-    graphics_labels: {temp_history: "Průběh teploty", timeline: "Časová osa hoření", wood_usage: "Spotřeba dřeva za den", heating_ring: "Zatápění jako kruh", air_flap: "Šoupátko jako klapka", temp_ring: "Teplota jako kruh" },
+    graphics_labels: {temp_history: "Průběh teploty", timeline: "Časová osa hoření", wood_usage: "Spotřeba dřeva za den", heating_ring: "Zatápění jako kruh", temp_ring: "Teplota jako kruh", draught_gauge: "Tah jako ručičkový ukazatel" },
     walls: { chamotte: "Šamotové desky (svislé)", bricks_light: "Světlé cihly", bricks_dark: "Tmavé cihly" },
   },
   da: {
@@ -1064,6 +1105,7 @@ const I18N = {
     max: "Maks.",
     heating_progress: "Optænding",
     burn_rate: "Effekt",
+    kw_estimate: "Anslået ud fra ovnmodellens effektområde, fire+ melder ikke kW",
     air_slider: "Luftspjæld",
     draught: "Skorstenstræk",
     wood_load: "Anbefalet brændemængde",
@@ -1110,13 +1152,15 @@ const I18N = {
       wall: "Baggrund i brændkammeret",
       show: "Vis (fundne fire+ værdier)",
       controls: "Tillad betjening",
+      more_info: "Klik på en værdi åbner entiteten",
       layout: "Layout",
+      temperature_unit: "Temperaturenhed",
+      unit_auto: "Som i Home Assistant",
+      report_bug: "Rapportér et problem",
+      suggest_idea: "Foreslå en idé",
       log_weight: "Vægt af ét brændestykke (kg)",
       min_temperature: "Temperatur uden flamme (°C)",
       max_temperature: "Temperatur for fuld flamme (°C)",
-      draught_display: "Visning af træk",
-      draught_tile: "Felt",
-      draught_gauge: "Viserinstrument (gauge)",
       layout_horizontal: "Side om side",
       layout_vertical: "Under hinanden",
       advanced: "Avanceret: skorstenstræk",
@@ -1136,6 +1180,7 @@ const I18N = {
       max_temperature: "Maksimal temperatur",
       heating_progress: "Optændingsforløb",
       burn_rate: "Effekt",
+      burn_rate_kw: "Anslået effekt (kW)",
       air_slider: "Luftspjæld",
       draught: "Skorstenstræk",
       wood_load: "Anbefalet brændemængde",
@@ -1150,7 +1195,7 @@ const I18N = {
       wifi: "Wi-Fi-signal",
       ethernet: "Ethernet-forbindelse",
     },
-    graphics_labels: {temp_history: "Temperaturforløb", timeline: "Tidslinje for forbrænding", wood_usage: "Brændeforbrug pr. dag", heating_ring: "Optænding som ring", air_flap: "Luftspjæld som klap", temp_ring: "Temperatur som ring" },
+    graphics_labels: {temp_history: "Temperaturforløb", timeline: "Tidslinje for forbrænding", wood_usage: "Brændeforbrug pr. dag", heating_ring: "Optænding som ring", temp_ring: "Temperatur som ring", draught_gauge: "Træk som viserinstrument" },
     walls: { chamotte: "Chamotteplader (stående)", bricks_light: "Lyse mursten", bricks_dark: "Mørke mursten" },
   },
 };
@@ -1220,6 +1265,10 @@ const SIM_PHASES = [
 ];
 const SIM_CYCLE = SIM_PHASES.reduce((a, ph) => a + ph.dur, 0);
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+/* the card works in °C, temperature entities may be in °F (unit system or setting of the entity) */
+const toC = (v, unit) => (unit === "°F" ? ((v - 32) * 5) / 9 : v);
+const fromC = (c, unit) => (unit === "°F" ? (c * 9) / 5 + 32 : c);
+
 const num = (s) => {
   if (!s) return NaN;
   const v = parseFloat(s.state);
@@ -2237,9 +2286,6 @@ ha-card { overflow: hidden; container-type: inline-size; height: 100%; box-sizin
 .tring { display: flex; align-items: center; gap: 10px; }
 .tring svg { width: 110px; flex: 0 0 auto; }
 .tring .sub { color: var(--secondary-text-color); font-size: 0.9em; display: flex; flex-direction: column; gap: 2px; }
-.flap { width: 30px; height: 21px; vertical-align: -5px; margin-right: 6px; }
-.af { fill: #64b5f6; animation: af 1.5s linear infinite; }
-@keyframes af { from { transform: translateX(0); } to { transform: translateX(36px); } }
 .hring { position: absolute; inset: 0; pointer-events: none; }
 .hring .glow { position: absolute; inset: 0; filter: drop-shadow(0 0 4px #ff6d00); }
 .hring .bg, .hring .p { position: absolute; inset: 0; padding: 4px; border-radius: var(--hr, 16px); box-sizing: border-box;
@@ -2281,6 +2327,9 @@ ha-card { overflow: hidden; container-type: inline-size; height: 100%; box-sizin
 .tile .val { font-size: 1.05em; font-weight: 500; color: var(--primary-text-color); overflow-wrap: anywhere; }
 .tile.warn { background: rgba(255, 202, 40, 0.18); }
 .tile.click { cursor: pointer; }
+[data-more] { cursor: pointer; }
+.has-more .flame-box { cursor: pointer; }
+.val .kw { color: var(--secondary-text-color); font-weight: 400; margin-left: 6px; }
 .tile.click:hover { filter: brightness(1.08); }
 .tile .val ha-icon { --mdc-icon-size: 18px; vertical-align: -3px; margin-right: 2px; }
 .switch { display: inline-block; width: 30px; height: 16px; border-radius: 8px; background: var(--divider-color, #999);
@@ -2313,7 +2362,7 @@ class DrooffFireplusCard extends HTMLElement {
     if (!config) throw new Error("Invalid configuration");
     const hide = hideList(config);
     const show = config.show && typeof config.show === "object" ? config.show : {};
-    this._config = { ...DEFAULTS, ...config };
+    this._config = { ...DEFAULTS, ...migrate(config) };
     this._histAt = 0;
     this._hidden = new Set(hide);
     for (const [k, v] of Object.entries(show)) if (v === false) this._hidden.add(k);
@@ -2564,6 +2613,10 @@ class DrooffFireplusCard extends HTMLElement {
     this._values = this.shadowRoot.querySelector(".values");
     this._values.addEventListener("click", (ev) => this._onClick(ev));
     this._values.addEventListener("change", (ev) => this._onChange(ev));
+    this._flameBox.addEventListener("click", () => {
+      const id = this._mi("operation_status") && this._entities.operation_status;
+      if (id) this._moreInfo(id);
+    });
     this._fire = new FireRenderer(this.shadowRoot.querySelector("canvas"));
     this._fire.setWall(this._config.wall || "chamotte");
     if ("IntersectionObserver" in window) {
@@ -2591,12 +2644,13 @@ class DrooffFireplusCard extends HTMLElement {
     const statusObj = this._st("operation_status");
     const status = usable(statusObj) ? normStatus(statusObj.state) : "UNKNOWN";
     const tempObj = this._st("temperature");
-    const temp = num(tempObj);
+    const temp = this._tempC("temperature");
     const fx = this._intensity(status, temp);
 
     /* flame */
     this._wrap.classList.toggle("vertical", cfg.layout === "vertical");
     this._wrap.classList.toggle("horizontal", cfg.layout === "horizontal");
+    this._wrap.classList.toggle("has-more", !!this._mi("operation_status"));
     this._flameBox.style.display = this._show("flame") ? "" : "none";
     if (this._show("flame")) this._fire.set(fx.i, fx.e, fx.mode, fx.fuel);
     else this._fire.set(0, 0, "off");
@@ -2620,7 +2674,7 @@ class DrooffFireplusCard extends HTMLElement {
     if (this._show("status") && statusObj) {
       const blink = ["HEATING", "WOOD_URGENTLY_REQUIRED", "ERROR"].includes(status);
       headBits.push(
-        `<div class="badge ${blink ? "blink" : ""}" style="--sc:${STATUS_COLOR[status] || STATUS_COLOR.UNKNOWN}">
+        `<div class="badge ${blink ? "blink" : ""}"${this._mi("operation_status")} style="--sc:${STATUS_COLOR[status] || STATUS_COLOR.UNKNOWN}">
            <span class="dot"></span>${esc(t.status[status] || status)}</div>`
       );
     }
@@ -2637,16 +2691,16 @@ class DrooffFireplusCard extends HTMLElement {
         const em = this._st("error_message");
         const msg = this._fmt(em) || t.error;
         const draught = !!(em && DRAUGHT_ERRORS.includes(em.state));
-        alarms.push([draught ? "mdi:weather-windy" : "mdi:alert", draught ? t.draught_alarm : "", msg]);
+        alarms.push([draught ? "mdi:weather-windy" : "mdi:alert", draught ? t.draught_alarm : "", msg, em ? "error_message" : "error"]);
       }
-      if (on("door_open_too_long")) alarms.push(["mdi:door-open", "", t.door_too_long]);
-      if (on("filter_problem")) alarms.push(["mdi:air-filter", t.filter, this._fmt(this._st("filter_status")) || t.error]);
+      if (on("door_open_too_long")) alarms.push(["mdi:door-open", "", t.door_too_long, "door_open_too_long"]);
+      if (on("filter_problem")) alarms.push(["mdi:air-filter", t.filter, this._fmt(this._st("filter_status")) || t.error, "filter_status"]);
       if (alarms.length) {
         parts.push(
           `<div class="alarms">${alarms
             .map(
-              ([icon, what, msg]) =>
-                `<div class="error blink"><ha-icon icon="${icon}"></ha-icon><span>${what ? `<span class="what">${esc(what)}:</span>` : ""}${esc(msg)}</span></div>`
+              ([icon, what, msg, key]) =>
+                `<div class="error blink"${this._mi(key)}><ha-icon icon="${icon}"></ha-icon><span>${what ? `<span class="what">${esc(what)}:</span>` : ""}${esc(msg)}</span></div>`
             )
             .join("")}</div>`
         );
@@ -2656,17 +2710,19 @@ class DrooffFireplusCard extends HTMLElement {
     /* temperature */
     if (this._show("temperature") && usable(tempObj)) {
       const sub = [];
-      const tgt = num(this._st("target_temperature"));
-      if (this._show("target_temperature") && Number.isFinite(tgt)) sub.push(`${esc(t.target)} ${Math.round(tgt)} °C`);
-      const mx = parseFloat(tempObj.attributes.max_temperature);
-      if (this._show("max_temperature") && Number.isFinite(mx)) sub.push(`${esc(t.max)} ${Math.round(mx)} °C`);
+      const unit = this._dispUnit();
+      const tgt = this._tempC("target_temperature");
+      if (this._show("target_temperature") && Number.isFinite(tgt)) sub.push([`${esc(t.target)} ${this._tDisp(tgt)} ${unit}`, "target_temperature"]);
+      /* the maximum temperature is in the unit of the temperature sensor */
+      const mx = toC(parseFloat(tempObj.attributes.max_temperature), this._tUnit("temperature"));
+      if (this._show("max_temperature") && Number.isFinite(mx)) sub.push([`${esc(t.max)} ${this._tDisp(mx)} ${unit}`, "temperature"]);
       if (this._gfx("temp_ring")) parts.push(this._tempRing(temp, tgt, mx, t, sub));
       else parts.push(`
-        <div class="row">
+        <div class="row"${this._mi("temperature")}>
           <span class="label">${esc(t.temperature)}</span>
           <div class="temp">
-            <div class="big">${Math.round(temp)}<small>°C</small></div>
-            ${sub.length ? `<div class="sub">${sub.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
+            <div class="big">${this._tDisp(temp)}<small>${unit}</small></div>
+            ${sub.length ? `<div class="sub">${sub.map(([s, k]) => `<span${this._mi(k)}>${esc(s)}</span>`).join("")}</div>` : ""}
           </div>
         </div>`);
     }
@@ -2676,7 +2732,7 @@ class DrooffFireplusCard extends HTMLElement {
     if (this._show("heating_progress") && usable(hp) && status === "HEATING") {
       const p = clamp(num(hp) / 100);
       parts.push(`
-        <div class="row">
+        <div class="row"${this._mi("heating_progress")}>
           <div class="top"><span class="label">${esc(t.heating_progress)}</span><span class="val">${Math.round(p * 100)} %</span></div>
           <div class="bar" style="--bc: linear-gradient(90deg,#ffb300,#f4511e)"><div style="width:${p * 100}%"></div></div>
         </div>`);
@@ -2691,14 +2747,25 @@ class DrooffFireplusCard extends HTMLElement {
       // stoves with the Blue Angel label only offer Eco and Power (step 5)
       const step = Math.max(1, Math.round(parseFloat(br.attributes.step) || 1));
       const ctl = cfg.controls !== false && !this._locked("burn_rate");
+      /* estimated output, only with a stove model chosen in the editor */
+      const model = this._show("burn_rate_kw") && STOVE_MODELS.find((m) => m.id === cfg.stove_model);
+      const kw = (s) => {
+        const v = model ? stageKw(model.kw, s, min, max) : NaN;
+        return Number.isFinite(v)
+          ? `≈ ${v.toLocaleString(lang(this._hass, this._config), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kW`
+          : "";
+      };
       let btns = "";
       for (let s = min; s <= max; s += step) {
         btns += `<button data-act="burn" data-v="${s}" class="${s <= cur ? "on" : ""} ${s === cur ? "cur" : ""}"
-          ${ctl ? "" : "disabled"} title="${s}">${s}</button>`;
+          ${ctl ? "" : "disabled"} title="${kw(s) ? `${s} · ${kw(s)}` : s}">${s}</button>`;
       }
+      const curKw = kw(cur);
       parts.push(`
         <div class="row">
-          <div class="top"><span class="label">${esc(t.burn_rate)}</span><span class="val">${cur} / ${max}</span></div>
+          <div class="top"${this._mi("burn_rate")}><span class="label">${esc(t.burn_rate)}</span><span class="val">${cur} / ${max}${
+            curKw ? ` <small class="kw" title="${esc(t.kw_estimate)}">${curKw}</small>` : ""
+          }</span></div>
           <div class="steps ${ctl ? "ctl" : ""}">${btns}</div>
           <div class="steps"><div class="ends" style="flex:1"><span>${esc(t.eco)}</span><span>${esc(t.power)}</span></div></div>
         </div>`);
@@ -2709,8 +2776,8 @@ class DrooffFireplusCard extends HTMLElement {
     if (this._show("air_slider") && usable(air)) {
       const a = clamp(num(air) / 100);
       parts.push(`
-        <div class="row">
-          <div class="top"><span class="label">${esc(t.air_slider)}</span><span class="val">${this._gfx("air_flap") ? this._airFlap(a) : ""}${Math.round(a * 100)} %</span></div>
+        <div class="row"${this._mi("air_slider_position")}>
+          <div class="top"><span class="label">${esc(t.air_slider)}</span><span class="val">${Math.round(a * 100)} %</span></div>
           <div class="bar" style="--bc: linear-gradient(90deg,#64b5f6,#1e88e5)"><div style="width:${a * 100}%"></div></div>
         </div>`);
     }
@@ -2721,8 +2788,8 @@ class DrooffFireplusCard extends HTMLElement {
     let gauge = "";
     if (this._show("draught") && usable(dr)) {
       const v = num(dr);
-      if (cfg.draught_display === "gauge" && Number.isFinite(v)) gauge = this._draughtGauge(v, t);
-      else tiles.push(this._tile(t.draught, "mdi:weather-windy", `${Number.isFinite(v) ? v.toFixed(1) : dr.state} Pa`));
+      if (this._gfx("draught_gauge") && Number.isFinite(v)) gauge = this._draughtGauge(v, t);
+      else tiles.push(this._tile(t.draught, "mdi:weather-windy", `${Number.isFinite(v) ? v.toFixed(1) : dr.state} Pa`, "", "draught"));
     }
     const wl = this._st("weight");
     const wood = [];
@@ -2733,7 +2800,7 @@ class DrooffFireplusCard extends HTMLElement {
       const warn = ["WOOD_REQUIRED", "WOOD_URGENTLY_REQUIRED"].includes(status);
       const n = logs.toLocaleString(lang(this._hass, this._config));
       wood.push(`
-        <div class="row">
+        <div class="row"${this._mi("weight")}>
           <div class="top"><span class="label">${esc(t.wood_load)}</span></div>
           <div class="wood ${warn ? "warn" : ""}" title="${esc(`${n} × ${per} kg`)}">
             ${this._show("wood_logs") ? woodPile(logs) : ""}
@@ -2745,30 +2812,30 @@ class DrooffFireplusCard extends HTMLElement {
     }
     if (this._show("door") && usable(door)) {
       const open = door.state === "on";
-      tiles.push(this._tile(t.door, open ? "mdi:door-open" : "mdi:door-closed", open ? t.open : t.closed, open ? "warn" : ""));
+      tiles.push(this._tile(t.door, open ? "mdi:door-open" : "mdi:door-closed", open ? t.open : t.closed, open ? "warn" : "", "door_open"));
     }
     const eb = this._st("ember_burndown");
     if (this._show("ember_burndown") && usable(eb)) {
       const on = eb.state === "on";
       const ctl = cfg.controls !== false && !this._locked("ember_burndown");
       tiles.push(`
-        <div class="tile ${ctl ? "click" : ""}" ${ctl ? 'data-act="ember"' : ""}>
-          <span class="label">${esc(t.ember)}</span>
+        <div class="tile ${ctl ? "click" : ""}" ${ctl ? 'data-act="ember"' : this._mi("ember_burndown")}>
+          <span class="label"${ctl ? this._mi("ember_burndown") : ""}>${esc(t.ember)}</span>
           <span class="val"><span class="switch ${on ? "on" : ""}"></span>${esc(on ? t.ember_on : t.ember_off)}</span>
         </div>`);
     }
     const ot = this._st("operating_time");
     if (this._show("operating_time") && usable(ot) && cfg.show_operating_time !== false) {
       const h = num(ot) / 3600;
-      tiles.push(this._tile(t.operating_time, "mdi:history", `${Math.round(h).toLocaleString(lang(this._hass, this._config))} ${esc(t.hours)}`));
+      tiles.push(this._tile(t.operating_time, "mdi:history", `${Math.round(h).toLocaleString(lang(this._hass, this._config))} ${esc(t.hours)}`, "", "operating_time"));
     }
     const ctl = cfg.controls !== false;
     const led = this._st("led");
     if (this._show("led") && usable(led)) {
       const on = led.state === "on";
       tiles.push(`
-        <div class="tile ${ctl ? "click" : ""}" ${ctl ? 'data-act="led"' : ""}>
-          <span class="label">LED</span>
+        <div class="tile ${ctl ? "click" : ""}" ${ctl ? 'data-act="led"' : this._mi("led")}>
+          <span class="label"${ctl ? this._mi("led") : ""}>LED</span>
           <span class="val"><span class="switch led ${on ? "on" : ""}"></span>${esc(on ? t.on : t.off)}</span>
         </div>`);
     }
@@ -2779,7 +2846,7 @@ class DrooffFireplusCard extends HTMLElement {
       const step = parseFloat(st.attributes.step) || 10;
       const icn = key === "volume" ? (v === 0 ? "mdi:volume-off" : v <= 30 ? "mdi:volume-low" : v <= 70 ? "mdi:volume-medium" : "mdi:volume-high") : icon;
       tiles.push(`
-        <div class="tile">
+        <div class="tile"${this._mi(key)}>
           <span class="label">${esc(t[key])}</span>
           <span class="val"><ha-icon icon="${icn}"></ha-icon>${v} %</span>
           ${ctl && !this._locked(key) ? `<input type="range" min="${parseFloat(st.attributes.min) || 0}" max="${parseFloat(st.attributes.max) || 100}" step="${step}" value="${v}" data-range="${key}">` : ""}
@@ -2791,10 +2858,10 @@ class DrooffFireplusCard extends HTMLElement {
     if (this._show("wifi") && usable(wifi) && !ethOn) {
       const v = Math.round(num(wifi));
       const icn = v > 0 && v < 5 ? `mdi:wifi-strength-${v}` : "mdi:wifi-off";
-      tiles.push(this._tile(t.wifi, icn, v > 0 && v < 5 ? `${v} / 4` : t.off));
+      tiles.push(this._tile(t.wifi, icn, v > 0 && v < 5 ? `${v} / 4` : t.off, "", "wifi_signal_strength"));
     }
     if (this._show("ethernet") && usable(eth)) {
-      tiles.push(this._tile("LAN", ethOn ? "mdi:ethernet" : "mdi:ethernet-off", ethOn ? t.connected : t.disconnected));
+      tiles.push(this._tile("LAN", ethOn ? "mdi:ethernet" : "mdi:ethernet-off", ethOn ? t.connected : t.disconnected, "", "ethernet_link"));
     }
     if (gauge) parts.push(gauge);
     parts.push(...wood);
@@ -2869,7 +2936,7 @@ class DrooffFireplusCard extends HTMLElement {
       })
       .join("");
     return `
-      <div class="row gauge-row">
+      <div class="row gauge-row"${this._mi("draught")}>
         <div class="top"><span class="label">${esc(t.draught)}</span></div>
         <div class="gauge-wrap">
           <svg class="gauge" viewBox="0 -8 120 78">
@@ -2901,6 +2968,30 @@ class DrooffFireplusCard extends HTMLElement {
 
   _gfx(key) {
     return Array.isArray(this._config.graphics) && this._config.graphics.includes(key);
+  }
+
+  /* unit of a temperature entity */
+  _tUnit(key) {
+    const s = this._st(key);
+    return (s && s.attributes && s.attributes.unit_of_measurement) || "°C";
+  }
+
+  /* temperature of an entity in °C */
+  _tempC(key) {
+    return toC(num(this._st(key)), this._tUnit(key));
+  }
+
+  /* unit shown in the card: automatic = that of the temperature sensor */
+  _dispUnit() {
+    const u = this._config.temperature_unit;
+    if (u === "fahrenheit") return "°F";
+    if (u === "celsius") return "°C";
+    return this._tUnit("temperature") === "°F" ? "°F" : "°C";
+  }
+
+  /* rounded temperature in the unit shown */
+  _tDisp(c) {
+    return Math.round(fromC(c, this._dispUnit()));
   }
 
   /* history of temperature, target and status (and wood load) from the recorder */
@@ -2969,15 +3060,17 @@ class DrooffFireplusCard extends HTMLElement {
     const t0 = now - hours * 3600 * 1000;
     const W = 300;
     const H = 70;
-    const pts = (h ? h.temp : []).map(([x, v]) => [x, parseFloat(v)]).filter(([, v]) => Number.isFinite(v));
-    const cur = num(this._st("temperature"));
+    const unit = this._tUnit("temperature");
+    const pts = (h ? h.temp : []).map(([x, v]) => [x, toC(parseFloat(v), unit)]).filter(([, v]) => Number.isFinite(v));
+    const cur = this._tempC("temperature");
     if (Number.isFinite(cur)) pts.push([now, cur]);
     /* value at the start of the window */
     const inWin = pts.filter(([x]) => x >= t0);
     const before = pts.filter(([x]) => x < t0).pop();
     if (before) inWin.unshift([t0, before[1]]);
     if (inWin.length < 2) return `<div class="row"><span class="label">${esc(t.temp_history)}</span><div class="sub" style="color:var(--secondary-text-color);font-size:0.85em">${esc(t.no_history)}</div></div>`;
-    const tg = (h ? h.target : []).map(([x, v]) => [x, parseFloat(v)]).filter(([, v]) => Number.isFinite(v));
+    const tUnit = this._tUnit("target_temperature");
+    const tg = (h ? h.target : []).map(([x, v]) => [x, toC(parseFloat(v), tUnit)]).filter(([, v]) => Number.isFinite(v));
     const vmax = Math.max(100, ...inWin.map(([, v]) => v), ...tg.map(([, v]) => v)) * 1.08;
     const X = (x) => ((x - t0) / (now - t0)) * W;
     const Y = (v) => H - 4 - (v / vmax) * (H - 10);
@@ -2987,12 +3080,12 @@ class DrooffFireplusCard extends HTMLElement {
     });
     const area = `${d} V${H} H0 Z`;
     let target = "";
-    const tgt = num(this._st("target_temperature"));
+    const tgt = this._tempC("target_temperature");
     if (Number.isFinite(tgt)) target = `<line x1="0" x2="${W}" y1="${Y(tgt).toFixed(1)}" y2="${Y(tgt).toFixed(1)}" stroke="#43a047" stroke-width="1" stroke-dasharray="4 3"/>`;
     const peak = Math.max(...inWin.map(([, v]) => v));
     return `
-      <div class="row">
-        <div class="top"><span class="label">${esc(t.temp_history)}</span><span class="sub2">${esc(t.max)} ${Math.round(peak)} °C</span></div>
+      <div class="row"${this._mi("temperature")}>
+        <div class="top"><span class="label">${esc(t.temp_history)}</span><span class="sub2">${esc(t.max)} ${this._tDisp(peak)} ${this._dispUnit()}</span></div>
         <svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
           <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#ff7043" stop-opacity="0.55"/><stop offset="1" stop-color="#ff7043" stop-opacity="0"/>
@@ -3034,7 +3127,7 @@ class DrooffFireplusCard extends HTMLElement {
       .map((s) => `<span><i style="background:${STATUS_COLOR[s] || STATUS_COLOR.UNKNOWN}"></i>${esc(t.status[s] || s)}</span>`)
       .join("");
     return `
-      <div class="row">
+      <div class="row"${this._mi("operation_status")}>
         <span class="label">${esc(t.timeline)}</span>
         <div class="tl">${segs.join("")}</div>
         <div class="axis"><span>${this._timeLabel(hours)}</span><span>${esc(t.now)}</span></div>
@@ -3087,7 +3180,7 @@ class DrooffFireplusCard extends HTMLElement {
       })
       .join("");
     return `
-      <div class="row">
+      <div class="row"${this._mi("weight")}>
         <div class="top"><span class="label">${esc(t.wood_usage)}</span><span class="sub2">Σ ${fmt(total)} kg</span></div>
         <div class="wchart">${bars}</div>
       </div>`;
@@ -3118,7 +3211,7 @@ class DrooffFireplusCard extends HTMLElement {
     };
     const v = Number.isFinite(temp) ? temp : 0;
     return `
-      <div class="row">
+      <div class="row"${this._mi("temperature")}>
         <span class="label">${esc(t.temperature)}</span>
         <div class="tring">
           <svg viewBox="0 0 100 92">
@@ -3129,35 +3222,12 @@ class DrooffFireplusCard extends HTMLElement {
             ${v > 0 ? arc(0, Math.max(v, scaleMax * 0.01), "url(#trg)", 8) : ""}
             ${this._show("target_temperature") ? mark(tgt, "#43a047") : ""}
             ${this._show("max_temperature") ? mark(mx, "var(--secondary-text-color)") : ""}
-            <text x="50" y="54" text-anchor="middle" font-size="20" fill="var(--primary-text-color)">${Math.round(v)}</text>
-            <text x="50" y="68" text-anchor="middle" font-size="8" fill="var(--secondary-text-color)">°C</text>
+            <text x="50" y="54" text-anchor="middle" font-size="20" fill="var(--primary-text-color)">${this._tDisp(v)}</text>
+            <text x="50" y="68" text-anchor="middle" font-size="8" fill="var(--secondary-text-color)">${this._dispUnit()}</text>
           </svg>
-          ${sub.length ? `<div class="sub">${sub.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
+          ${sub.length ? `<div class="sub">${sub.map(([s, k]) => `<span${this._mi(k)}>${esc(s)}</span>`).join("")}</div>` : ""}
         </div>
       </div>`;
-  }
-
-  /* air slider as a damper flap; the air flows faster the wider it is open */
-  _airFlap(a) {
-    const ang = -90 + 90 * a;
-    const dur = a > 0.02 ? (2.2 - 1.6 * a).toFixed(2) : 0;
-    const flow =
-      a > 0.02
-        ? [8, 14, 20]
-            .map(
-              (y, k) =>
-                `<circle class="af" cx="2" cy="${y}" r="1.4" style="animation-duration:${dur}s;animation-delay:-${(k * dur) / 3}s;opacity:${(0.4 + 0.6 * a).toFixed(2)}"/>`
-            )
-            .join("")
-        : "";
-    return `<svg class="flap" viewBox="0 0 40 28">
-      <rect x="1" y="3" width="38" height="22" rx="4" fill="none" stroke="var(--secondary-text-color)" stroke-width="1.4"/>
-      ${flow}
-      <g transform="translate(20 14) rotate(${ang.toFixed(1)})">
-        <rect x="-1.6" y="-10" width="3.2" height="20" rx="1.4" fill="#1e88e5"/>
-      </g>
-      <circle cx="20" cy="14" r="1.8" fill="var(--primary-text-color)"/>
-    </svg>`;
   }
 
   /* progress ring around the window while heating up */
@@ -3170,13 +3240,29 @@ class DrooffFireplusCard extends HTMLElement {
     if (on) ring.style.setProperty("--hp", clamp(num(hp) / 100).toFixed(3));
   }
 
-  _tile(label, icon, value, cls = "") {
-    return `<div class="tile ${cls}"><span class="label">${esc(label)}</span>
+  _tile(label, icon, value, cls = "", key = "") {
+    return `<div class="tile ${cls}"${this._mi(key)}><span class="label">${esc(label)}</span>
       <span class="val"><ha-icon icon="${icon}"></ha-icon>${esc(value)}</span></div>`;
+  }
+
+  /* a click opens the more-info dialog of this entity (more_info: false turns it off) */
+  _mi(key) {
+    const id = key && this._config.more_info !== false && !this._sim && this._entities && this._entities[key];
+    return id ? ` data-more="${esc(id)}"` : "";
+  }
+
+  _moreInfo(entityId) {
+    this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId } }));
   }
 
   _onClick(ev) {
     const el = ev.target.closest("[data-act]");
+    /* the label of a switch tile opens its dialog, the rest of the tile switches */
+    const more = !ev.target.closest("input") && ev.target.closest("[data-more]");
+    if (more && (!el || el.contains(more))) {
+      this._moreInfo(more.dataset.more);
+      return;
+    }
     if (!el || this._config.controls === false) return;
     if (el.dataset.act === "burn") {
       this._hass.callService("number", "set_value", {
@@ -3232,6 +3318,16 @@ const STOVE_MODELS = [
   ["varese3", "VARESE 3", "3–6", 12, null],
   ["varese3w", "VARESE 3 W", "7.9 / 10.5", 12, null],
 ].map(([id, name, kw, pa, partial, slug]) => ({ id, name, kw, pa, partial, url: DROOFF_BASE + (slug || "kaminofen") }));
+
+/* Estimated heat output of a burn rate stage. Drooff only names the range ("3–6", spread evenly over
+   the stages) or two outputs ("4 / 8": the stages of fire+ "Leistung" 4 and 8, from stage 4 on,
+   or 5 on with the 7 stages of firmware 1.x). The fire+ itself reports no kW. */
+const stageKw = (kw, stage, min, max) => {
+  const [a, b] = String(kw).split(/[–/]/).map((x) => parseFloat(x));
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return NaN;
+  if (String(kw).includes("/")) return stage >= (max >= 7 ? 5 : 4) ? b : a;
+  return max > min ? a + ((b - a) * (stage - min)) / (max - min) : a;
+};
 
 /* Product pictures of DROOFF Kaminöfen GmbH & Co. KG, used with permission, see pictures/stoves/LICENSE.md.
    The integration serves small previews from frontend/stoves/<file>.webp, the picture itself is loaded
@@ -3610,7 +3706,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
   }
 
   setConfig(config) {
-    this._config = { ...config };
+    this._config = migrate(config);
     this._render();
   }
 
@@ -3622,6 +3718,35 @@ class DrooffFireplusCardEditor extends HTMLElement {
   }
 
   /* elements this fire+ actually provides */
+  /* link to a new bug report with the versions filled in; nothing is sent, the user sees everything on GitHub.
+     No serial number, host or other data of the fire+ */
+  async _feedback(link) {
+    const versions = () => {
+      const dev = this._det && this._det.device && this._hass.devices && this._hass.devices[this._det.device];
+      return [
+        `Drooff fire+ V2: ${this._integrationVersion || "?"}`,
+        `Drooff fire+ Card: ${CARD_VERSION}`,
+        `fire+ software: ${(dev && dev.sw_version) || "?"}`,
+        `Home Assistant: ${(this._hass.config && this._hass.config.version) || "?"}`,
+      ].join("\n");
+    };
+    const update = () => {
+      link.href = `${REPOSITORY}/issues/new?template=bug.yml&versions=${encodeURIComponent(versions())}`;
+    };
+    update();
+    link.addEventListener("click", update);
+    if (this._integrationVersion === undefined) {
+      this._integrationVersion = null;
+      try {
+        const manifest = await this._hass.callWS({ type: "manifest/get", integration: DOMAIN });
+        this._integrationVersion = manifest && manifest.version;
+      } catch (e) {
+        /* only administrators may read manifests, the version stays open */
+      }
+      update();
+    }
+  }
+
   _detect() {
     const r = resolveFireplus(this._hass, this._config);
     const available = HIDEABLE.filter((k) => !NEEDS[k] || r.entities[NEEDS[k]]);
@@ -3678,6 +3803,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
       },
       { name: "log_weight", selector: { number: { min: 0.1, max: 5, step: 0.05, mode: "box", unit_of_measurement: "kg" } } },
       { name: "controls", selector: { boolean: {} } },
+      { name: "more_info", selector: { boolean: {} } },
       {
         name: "graphics",
         selector: {
@@ -3692,18 +3818,6 @@ class DrooffFireplusCardEditor extends HTMLElement {
           { name: "wood_days", selector: { number: { min: 1, max: 31, step: 1, mode: "box" } } },
           { name: "wood_per_load", selector: { number: { min: 0.5, max: 10, step: 0.1, mode: "box", unit_of_measurement: "kg" } } },
         ],
-      },
-      {
-        name: "draught_display",
-        selector: {
-          select: {
-            mode: "dropdown",
-            options: [
-              { value: "tile", label: t.editor.draught_tile },
-              { value: "gauge", label: t.editor.draught_gauge },
-            ],
-          },
-        },
       },
       {
         type: "expandable",
@@ -3727,6 +3841,19 @@ class DrooffFireplusCardEditor extends HTMLElement {
             ? [{ name: "draught_optimal_from_partial", selector: { number: { min: -100, max: 0, step: 0.5, mode: "box" } } }]
             : []),
         ],
+      },
+      {
+        name: "temperature_unit",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: [
+              { value: "auto", label: t.editor.unit_auto },
+              { value: "celsius", label: "°C" },
+              { value: "fahrenheit", label: "°F" },
+            ],
+          },
+        },
       },
       {
         name: "layout",
@@ -3792,9 +3919,15 @@ class DrooffFireplusCardEditor extends HTMLElement {
       this.appendChild(this._form);
       const ver = document.createElement("div");
       ver.className = "dfp-version";
-      ver.style.cssText = "margin-top:16px;font-size:0.85em;color:var(--secondary-text-color);text-align:right";
-      ver.textContent = `Drooff fire+ Card v${CARD_VERSION}`;
+      ver.style.cssText =
+        "margin-top:16px;font-size:0.85em;color:var(--secondary-text-color);display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:flex-end";
+      const t = tr(this._hass, this._config).editor;
+      ver.innerHTML = `<a class="dfp-bug" target="_blank" rel="noopener noreferrer" style="color:var(--primary-color)">${esc(t.report_bug)}</a>
+        <a class="dfp-idea" target="_blank" rel="noopener noreferrer" style="color:var(--primary-color)">${esc(t.suggest_idea)}</a>
+        <span>Drooff fire+ Card v${CARD_VERSION}</span>`;
+      ver.querySelector(".dfp-idea").href = `${REPOSITORY}/issues/new?template=feature_request.yml`;
       this.appendChild(ver);
+      this._feedback(ver.querySelector(".dfp-bug"));
     }
     const hide = hideList(this._config);
     this._form.hass = this._hass;
