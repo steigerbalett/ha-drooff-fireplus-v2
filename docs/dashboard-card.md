@@ -65,8 +65,8 @@ Everything else is detected automatically.
 | `translations` | – | Own texts that override the built-in ones; missing texts fall back to English (see [template](examples/translations-template.yaml)) |
 | `device` | first fire+ device | Device id, only needed with several stoves |
 | `temperature_unit` | `auto` | Unit of the temperatures in the card: `auto` (like the temperature sensor), `celsius` or `fahrenheit` |
-| `min_temperature` | `80` | Chamber temperature below which no flame is shown (always °C, also when the card shows °F) |
-| `max_temperature` | `600` | Temperature for the full flame (always °C) |
+| `min_temperature` | `80` | Chamber temperature below which no flame is shown. In YAML always °C; the editor shows and takes it in the unit of the card (°C or °F) |
+| `max_temperature` | `600` | Temperature for the full flame, in YAML always °C like `min_temperature` |
 | `log_weight` | `0.9` | Weight of one log in kg (converts the wood load into logs) |
 | `wall` | `chamotte` | Chamber background: `chamotte` (three fire-clay plates like in Drooff stoves), `bricks_light`, `bricks_dark` |
 | `stove_image` | – | Picture of the stove (file picker in the editor, or a URL like `/local/stove.png`). Without it the open fireplace is shown |

@@ -6,7 +6,7 @@
  * next to the values of the fire+ combustion control. Every value can be hidden.
  */
 
-const CARD_VERSION = "1.0.14";
+const CARD_VERSION = "1.0.15";
 const DOMAIN = "drooff_fireplus_v2";
 const REPOSITORY = "https://github.com/steigerbalett/ha-drooff-fireplus-v2";
 /* share of the window on each side that fades into the picture (stove_window_soft) */
@@ -232,8 +232,8 @@ const I18N = {
       wood_per_load: "Holz pro Ladung ohne Sensor (kg)",
       title: "Titel (leer = Gerätename)",
       device: "Gerät",
-      min_temperature: "Temperatur ohne Flamme (°C)",
-      max_temperature: "Temperatur für volle Flamme (°C)",
+      min_temperature: "Temperatur ohne Flamme",
+      max_temperature: "Temperatur für volle Flamme",
       controls: "Bedienung erlauben (Brennleistung, Glutabbrand)",
       more_info: "Klick auf einen Wert öffnet die Entität",
       log_weight: "Gewicht eines Holzscheits (kg)",
@@ -391,8 +391,8 @@ const I18N = {
       wood_per_load: "Wood per load without sensor (kg)",
       title: "Title (empty = device name)",
       device: "Device",
-      min_temperature: "Temperature without flame (°C)",
-      max_temperature: "Temperature for full flame (°C)",
+      min_temperature: "Temperature without flame",
+      max_temperature: "Temperature for full flame",
       controls: "Allow controls (burn rate, ember burndown)",
       more_info: "Clicking a value opens its entity",
       log_weight: "Weight of one log (kg)",
@@ -556,8 +556,8 @@ const I18N = {
       report_bug: "Probleem melden",
       suggest_idea: "Idee voorstellen",
       log_weight: "Gewicht van één blok (kg)",
-      min_temperature: "Temperatuur zonder vlam (°C)",
-      max_temperature: "Temperatuur voor volle vlam (°C)",
+      min_temperature: "Temperatuur zonder vlam",
+      max_temperature: "Temperatuur voor volle vlam",
       layout_horizontal: "Naast elkaar",
       layout_vertical: "Onder elkaar",
       advanced: "Geavanceerd: schoorsteentrek",
@@ -669,8 +669,8 @@ const I18N = {
       report_bug: "Signaler un problème",
       suggest_idea: "Proposer une idée",
       log_weight: "Poids d'une bûche (kg)",
-      min_temperature: "Température sans flamme (°C)",
-      max_temperature: "Température pour pleine flamme (°C)",
+      min_temperature: "Température sans flamme",
+      max_temperature: "Température pour pleine flamme",
       layout_horizontal: "Côte à côte",
       layout_vertical: "Superposé",
       advanced: "Avancé : tirage",
@@ -826,8 +826,8 @@ const I18N = {
       report_bug: "Segnala un problema",
       suggest_idea: "Suggerisci un'idea",
       log_weight: "Peso di un ciocco (kg)",
-      min_temperature: "Temperatura senza fiamma (°C)",
-      max_temperature: "Temperatura per fiamma piena (°C)",
+      min_temperature: "Temperatura senza fiamma",
+      max_temperature: "Temperatura per fiamma piena",
       layout_horizontal: "Affiancati",
       layout_vertical: "Sovrapposti",
       advanced: "Avanzate: tiraggio",
@@ -937,8 +937,8 @@ const I18N = {
       report_bug: "Zgłoś problem",
       suggest_idea: "Zaproponuj pomysł",
       log_weight: "Waga jednego polana (kg)",
-      min_temperature: "Temperatura bez płomienia (°C)",
-      max_temperature: "Temperatura pełnego płomienia (°C)",
+      min_temperature: "Temperatura bez płomienia",
+      max_temperature: "Temperatura pełnego płomienia",
       layout_horizontal: "Obok siebie",
       layout_vertical: "Jeden pod drugim",
       advanced: "Zaawansowane: ciąg kominowy",
@@ -1048,8 +1048,8 @@ const I18N = {
       report_bug: "Nahlásit problém",
       suggest_idea: "Navrhnout nápad",
       log_weight: "Hmotnost jednoho polena (kg)",
-      min_temperature: "Teplota bez plamene (°C)",
-      max_temperature: "Teplota pro plný plamen (°C)",
+      min_temperature: "Teplota bez plamene",
+      max_temperature: "Teplota pro plný plamen",
       layout_horizontal: "Vedle sebe",
       layout_vertical: "Pod sebou",
       advanced: "Pokročilé: komínový tah",
@@ -1159,8 +1159,8 @@ const I18N = {
       report_bug: "Rapportér et problem",
       suggest_idea: "Foreslå en idé",
       log_weight: "Vægt af ét brændestykke (kg)",
-      min_temperature: "Temperatur uden flamme (°C)",
-      max_temperature: "Temperatur for fuld flamme (°C)",
+      min_temperature: "Temperatur uden flamme",
+      max_temperature: "Temperatur for fuld flamme",
       layout_horizontal: "Side om side",
       layout_vertical: "Under hinanden",
       advanced: "Avanceret: skorstenstræk",
@@ -3753,6 +3753,21 @@ class DrooffFireplusCardEditor extends HTMLElement {
     return { ...r, available };
   }
 
+  /* unit of the card: setting, otherwise that of the temperature sensor */
+  _editorUnit(det) {
+    const u = this._config.temperature_unit;
+    if (u === "fahrenheit") return "°F";
+    if (u === "celsius") return "°C";
+    const id = (this._config.entities && this._config.entities.temperature) || det.entities.temperature;
+    const st = id && this._hass.states[id];
+    return st && st.attributes.unit_of_measurement === "°F" ? "°F" : "°C";
+  }
+
+  /* a temperature in °C in the unit of the editor, rounded */
+  _eRound(c) {
+    return Math.round(fromC(c, this._eu));
+  }
+
   _schema(det) {
     const L = lang(this._hass, this._config);
     const t = tr(this._hass, this._config);
@@ -3797,8 +3812,9 @@ class DrooffFireplusCardEditor extends HTMLElement {
         type: "grid",
         name: "",
         schema: [
-          { name: "min_temperature", selector: { number: { min: 0, max: 500, step: 10, mode: "box", unit_of_measurement: "°C" } } },
-          { name: "max_temperature", selector: { number: { min: 100, max: 1000, step: 10, mode: "box", unit_of_measurement: "°C" } } },
+          /* stored in °C, shown in the unit of the card */
+          { name: "min_temperature", selector: { number: { min: this._eRound(0), max: this._eRound(500), step: 10, mode: "box", unit_of_measurement: this._eu } } },
+          { name: "max_temperature", selector: { number: { min: this._eRound(100), max: this._eRound(1000), step: 10, mode: "box", unit_of_measurement: this._eu } } },
         ],
       },
       { name: "log_weight", selector: { number: { min: 0.1, max: 5, step: 0.05, mode: "box", unit_of_measurement: "kg" } } },
@@ -3910,6 +3926,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     const det = this._detect();
     this._det = det;
+    this._eu = this._editorUnit(det);
     this._renderPicker();
     if (!this._form) {
       this._form = document.createElement("ha-form");
@@ -3935,6 +3952,8 @@ class DrooffFireplusCardEditor extends HTMLElement {
     this._form.data = {
       ...DEFAULTS,
       ...this._config,
+      min_temperature: this._eRound(Number(this._config.min_temperature ?? DEFAULTS.min_temperature)),
+      max_temperature: this._eRound(Number(this._config.max_temperature ?? DEFAULTS.max_temperature)),
       device: this._config.device || det.device,
       stove_window: {
         ...DEFAULT_WINDOW,
@@ -4182,6 +4201,13 @@ class DrooffFireplusCardEditor extends HTMLElement {
   _changed(value) {
     const det = this._det || this._detect();
     const cfg = { ...value };
+    /* flame thresholds back to °C, unchanged values keep their exact value */
+    for (const k of ["min_temperature", "max_temperature"]) {
+      const old = Number(this._config[k] ?? DEFAULTS[k]);
+      const v = Number(cfg[k]);
+      if (!Number.isFinite(v) || v === this._eRound(old)) cfg[k] = this._config[k] ?? DEFAULTS[k];
+      else cfg[k] = Math.round(toC(v, this._eu) * 10) / 10;
+    }
     /* show list -> hide list (only elements this device provides) */
     const show = Array.isArray(cfg.show) ? cfg.show : det.available;
     const oldHide = hideList(this._config);
