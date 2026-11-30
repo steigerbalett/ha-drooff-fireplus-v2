@@ -16,6 +16,7 @@ Beta: HACS offers it once *Show beta versions* is switched on for the repository
 - Blueprint: **no reminder right after adding wood**. After adding wood the fire+ may still show *wood required* or even change to *urgently required* until the new wood burns. New collapsed section *After adding wood*: if the sensor *Last reload* (from the event log of the fire+) shows wood added within 30 minutes (adjustable, 0 = off) before the status began, or the door is open, neither reminder is sent. The sensor is found automatically.
 - Blueprint tidied up: English and French texts fold out under each German description (*English · Français*), the wood load settings moved into their own collapsed section *Wood load in the message*, shorter descriptions. The automation now runs in queued mode.
 - Dashboard card: a click on a value opens the dialog of its entity (history, settings), a click on the fire the operation status. On LED and ember burndown only the label opens it, the tile itself still switches. `more_info: false` (*Clicking a value opens its entity* in the editor) turns it off.
+- The link *Visit* on the device page uses the IPv4 address the integration reaches the fire+ at, instead of its host name. Over IPv6, which browsers prefer for `fire` or `fire.local`, the fire+ shows its Wi-Fi setup portal instead of the web app.
 
 ## 2.0.8
 

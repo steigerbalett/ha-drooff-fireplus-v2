@@ -10,6 +10,7 @@ https://github.com/steigerbalett/ha-drooff-fireplus-v2
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import logging
 import socket
 from datetime import timedelta
@@ -174,6 +175,27 @@ def blueprint_store(hass: HomeAssistant) -> Store[dict[str, str]]:
 
 
 # https://developers.home-assistant.io/docs/config_entries_index/#setting-up-an-entry
+def web_host(host: str, address: str | None) -> str:
+    """
+    Return the host for the link to the web app of the fire+.
+
+    A host name may also resolve to IPv6 addresses. Over IPv6 the fire+ shows its Wi-Fi
+    setup portal instead of the web app, and browsers prefer IPv6. So the link uses the
+    IPv4 address the integration reached the fire+ at.
+    """
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    else:
+        return host
+    try:
+        ip = ipaddress.ip_address(address or "")
+    except ValueError:
+        return host
+    return str(ip) if ip.version == 4 else host  # noqa: PLR2004
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: FireplusConfigEntry,
@@ -199,6 +221,7 @@ async def async_setup_entry(
 
     # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
     await coordinator.async_config_entry_first_refresh()
+    coordinator.web_host = web_host(entry.data[CONF_HOST], entry.runtime_data.client.address)
     # notice when the software of the fire+ changed since it was last seen
     await coordinator.async_load_versions()
 

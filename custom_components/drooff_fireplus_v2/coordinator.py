@@ -78,6 +78,7 @@ class FireplusDataUpdateCoordinator(DataUpdateCoordinator):
     ) -> None:
         """Initialize the FireplusDataUpdateCoordinator."""
         self.host = host
+        self.web_host = host
         self.statistics = FireplusStatistics()
         # None until the event log was read once, False if the fire+ has none
         self.events_supported: bool | None = None

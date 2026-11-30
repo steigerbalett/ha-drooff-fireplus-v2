@@ -10,7 +10,7 @@
                 },
                 "data_description": {
                     "host": "Le nom d'hôte ou l'adresse IP de l'application web du Drooff fire+. Dans certains cas, il faut ajouter un domaine comme « .local » au nom d'hôte.",
-                    "force_ipv4": "Dans les réseaux double pile, il peut être nécessaire de limiter la communication à IPv4."
+                    "force_ipv4": "À laisser activé : en IPv6, le fire+ affiche son portail de configuration Wi-Fi au lieu de l'application web."
                 }
             },
             "discovery_confirm": {

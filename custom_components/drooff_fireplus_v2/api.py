@@ -79,6 +79,8 @@ class FireplusApiClient:
         self._filter_time = 0.0
         # Every write sends all settings, so writes must not overlap (see async_update_settings)
         self._write_lock = asyncio.Lock()
+        # IP address the fire+ answered from, for the link to its web app
+        self.address: str | None = None
 
     async def async_get_data(self, *, fresh: bool = False) -> Any:
         """Get data from the API."""
@@ -225,6 +227,7 @@ class FireplusApiClient:
                     data=data,
                 )
                 response.raise_for_status()
+                self.address = _peer_address(response) or self.address
                 return await response.text()
 
         except TimeoutError as exception:
@@ -242,6 +245,14 @@ class FireplusApiClient:
             raise FireplusApiClientError(
                 msg,
             ) from exception
+
+
+def _peer_address(response: aiohttp.ClientResponse) -> str | None:
+    """Return the IP address of the other side of the connection, if known."""
+    connection = getattr(response, "connection", None)
+    transport = getattr(connection, "transport", None)
+    peer = transport.get_extra_info("peername") if transport is not None else None
+    return peer[0] if isinstance(peer, tuple) and peer else None
 
 
 class FireplusResponse:

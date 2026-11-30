@@ -10,7 +10,7 @@
                 },
                 "data_description": {
                     "host": "The hostname or IP address of the Drooff fire+ web application. In some cases a domain like '.local' has to be added to the hostname.",
-                    "force_ipv4": "In dual-stack networks, it may be necessary to restrict communication to IPv4."
+                    "force_ipv4": "Keep it on: over IPv6 the fire+ shows its Wi-Fi setup portal instead of the web app."
                 }
             },
             "discovery_confirm": {

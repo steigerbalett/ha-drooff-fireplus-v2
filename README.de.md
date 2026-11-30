@@ -61,6 +61,8 @@ Der Button öffnet die Integration im Marketplace bzw. in HACS:
 
 Behält der fire+ seinen Standard-Hostnamen „fire“, findet Home Assistant ihn meist automatisch (DHCP) und bietet unter *Geräte & Dienste* die Einrichtung an. Groß- und Kleinschreibung spielen keine Rolle, ein fire+, der sich als „FIRE“ meldet, wird ebenso gefunden. Ist der fire+ schon eingerichtet, erscheint kein neuer Fund. Wurde der fire+ mit seiner IP-Adresse eingerichtet, wird eine geänderte IP-Adresse automatisch übernommen.
 
+Der Hostname des fire+ löst oft auch auf IPv6-Adressen auf. Über IPv6 antwortet der fire+ mit seinem WLAN-Einrichtungsportal statt mit der Webapp, und Browser bevorzugen IPv6. `http://fire` oder `http://fire.local` im Browser zeigt deshalb unter Umständen dieses Portal. Die Integration nutzt daher standardmäßig IPv4 (*IPv4 erzwingen*), und *Besuchen* auf der Geräteseite verlinkt auf die IPv4-Adresse des fire+. Im Browser die Webapp mit dieser IPv4-Adresse öffnen.
+
 Die Diagnose (ausgewertete Werte und die Rohantworten des fire+, ohne Host und Seriennummer) lässt sich für Fehlerberichte auf der Geräteseite herunterladen.
 
 ## Entitäten
