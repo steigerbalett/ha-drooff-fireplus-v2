@@ -77,12 +77,13 @@ async def async_setup(
     """Serve the dashboard card and load it in the frontend."""
     if hass.http is not None:
         card = Path(__file__).parent / "frontend" / CARD_FILENAME
-        # the hash changes with every edit of the card, so browsers never keep an old copy
+        # the address carries the version and a hash of the card: browsers may keep it (cache
+        # headers) and load it again only when it changed, not at every start of the frontend
         digest = await hass.async_add_executor_job(lambda: hashlib.sha256(card.read_bytes()).hexdigest()[:8])
         stoves = Path(__file__).parent / "frontend" / "stoves"
         await hass.http.async_register_static_paths(
             [
-                StaticPathConfig(CARD_URL, str(card), cache_headers=False),
+                StaticPathConfig(CARD_URL, str(card), cache_headers=True),
                 StaticPathConfig(STOVES_URL, str(stoves), cache_headers=True),
             ]
         )

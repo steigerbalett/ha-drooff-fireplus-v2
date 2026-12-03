@@ -28,6 +28,8 @@ async def test_card_is_served(
     response = await client.get("/drooff_fireplus_v2/drooff-fireplus-card.js")
     assert response.status == 200
     assert "customElements.define" in await response.text()
+    # The address carries version and hash, so browsers may keep the card
+    assert "max-age" in response.headers.get("Cache-Control", "")
 
 
 async def test_stove_pictures_are_served(

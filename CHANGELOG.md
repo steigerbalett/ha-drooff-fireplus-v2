@@ -6,6 +6,7 @@ Beta: HACS offers it once *Show beta versions* is switched on for the repository
 
 - Dashboard card 1.0.16: **bigger, coarser flames with more contrast** (#11). The fire is drawn from six broad tongues of fewer but larger particles with a firmer edge, so the flames stand out against each other and the chamber like in a real stove, instead of a fine, bright haze.
 - Dashboard card: the flame animation needs **less computing power**. It is only decoration: it now runs at 20 instead of 30 frames per second, draws about a third of the particles and uses at most 1.5x resolution on HiDPI screens. In a test with three cards the browser needed about 45 % less time for them. It still stops when the card is not visible.
+- Dashboard card: browsers **keep the card file** (about 190 KB) instead of asking for it again at every start of the frontend. Its address carries the version and a hash of the file, so an update is still loaded at once.
 
 ## 2.0.9
 
