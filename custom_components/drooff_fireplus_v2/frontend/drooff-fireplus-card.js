@@ -6,7 +6,7 @@
  * next to the values of the fire+ combustion control. Every value can be hidden.
  */
 
-const CARD_VERSION = "1.0.16";
+const CARD_VERSION = "1.0.17";
 const DOMAIN = "drooff_fireplus_v2";
 const REPOSITORY = "https://github.com/steigerbalett/ha-drooff-fireplus-v2";
 /* share of the window on each side that fades into the picture (stove_window_soft) */
@@ -1282,12 +1282,12 @@ const esc = (t) =>
 
 /* colour of a flame particle over its life (0 = born, 1 = dead) */
 const FLAME_STOPS = [
-  [0.0, [255, 244, 205]],
-  [0.12, [255, 210, 105]],
-  [0.3, [255, 150, 35]],
-  [0.55, [230, 80, 10]],
-  [0.8, [140, 28, 4]],
-  [1.0, [50, 8, 0]],
+  [0.0, [255, 250, 232]],
+  [0.1, [255, 228, 150]],
+  [0.28, [255, 170, 55]],
+  [0.52, [238, 92, 18]],
+  [0.78, [150, 32, 6]],
+  [1.0, [55, 10, 0]],
 ];
 /* colour of a coal by heat (0 = dark, 1 = white hot) */
 const EMBER_STOPS = [
@@ -1311,16 +1311,17 @@ const lerpStops = (stops, t) => {
   return stops[stops.length - 1][1];
 };
 
-/* soft: round glow (embers, sparks); hard: flame blob with a defined edge */
-const makeSprite = (rgb, size = 64, hard = false) => {
+const makeSprite = (rgb, size = 64) => {
   const c = document.createElement("canvas");
   c.width = c.height = size;
   const g = c.getContext("2d");
   const r = size / 2;
   const grd = g.createRadialGradient(r, r, 0, r, r, r);
   const [R, G, B] = rgb;
-  const stops = hard ? [[0, 1], [0.45, 0.9], [0.72, 0.35], [1, 0]] : [[0, 1], [0.35, 0.55], [0.7, 0.12], [1, 0]];
-  for (const [o, a] of stops) grd.addColorStop(o, `rgba(${R},${G},${B},${a})`);
+  grd.addColorStop(0, `rgba(${R},${G},${B},1)`);
+  grd.addColorStop(0.35, `rgba(${R},${G},${B},0.55)`);
+  grd.addColorStop(0.7, `rgba(${R},${G},${B},0.12)`);
+  grd.addColorStop(1, `rgba(${R},${G},${B},0)`);
   g.fillStyle = grd;
   g.fillRect(0, 0, size, size);
   return c;
@@ -1356,15 +1357,15 @@ class FireRenderer {
     this.t = 0;
     this.target = { i: 0, e: 0, mode: "off", fuel: 1 };
     this.cur = { i: 0, e: 0, fuel: 1 };
-    this.flameSprites = Array.from({ length: 48 }, (_, k) => makeSprite(lerpStops(FLAME_STOPS, k / 47), 64, true));
+    this.flameSprites = Array.from({ length: 48 }, (_, k) => makeSprite(lerpStops(FLAME_STOPS, k / 47)));
     this.emberSprites = Array.from({ length: 32 }, (_, k) => makeSprite(lerpStops(EMBER_STOPS, k / 31), 32));
     this.coals = this._makeCoals();
-    /* flame tongues: a few big ones along the logs, each with its own rhythm */
-    this.sources = [-0.85, -0.5, -0.16, 0.17, 0.5, 0.84].map((o) => ({
+    /* flame tongues: fixed sources along the logs, each with its own rhythm */
+    this.sources = [-0.95, -0.7, -0.45, -0.2, 0, 0.22, 0.48, 0.72, 0.96].map((o) => ({
       o,
       ph: Math.random() * 100,
       sp: 0.6 + Math.random() * 0.8,
-      w: 1 - Math.abs(o) * 0.4,
+      w: 1 - Math.abs(o) * 0.55,
     }));
     this.scale = 1;
     this.visible = true;
@@ -1627,17 +1628,16 @@ class FireRenderer {
     const i = cur.i;
 
     /* emit flame particles */
-    /* few big particles: coarse tongues with dark gaps in between, and little work per frame */
-    this.acc += (i > 0.01 ? 0.8 + i * 2.5 : 0) * dt;
-    const half = 18 + 56 * i;
-    while (this.acc >= 1 && this.flames.length < 260) {
+    this.acc += (i > 0.01 ? 1.5 + i * 11 : 0) * dt;
+    const half = 16 + 60 * i;
+    while (this.acc >= 1 && this.flames.length < 700) {
       this.acc -= 1;
       /* pick a tongue, weighted towards the middle */
       let src;
       do src = this.sources[Math.floor(Math.random() * this.sources.length)];
       while (Math.random() > src.w);
       const str = 0.55 + 0.45 * noise1(this.t * 0.012 * src.sp + src.ph);
-      const x = 100 + src.o * half + gauss() * (1.5 + 1 * i);
+      const x = 100 + src.o * half + gauss() * (2.5 + 3 * i);
       this.flames.push({
         x,
         y: BED_Y - 3 + Math.random() * 5 - 8 * Math.exp(-(((x - 100) / 30) ** 2)) * cur.fuel,
@@ -1645,7 +1645,7 @@ class FireRenderer {
         vy: -(0.5 + 1.5 * i) * (0.75 + 0.5 * Math.random()),
         age: 0,
         life: (26 + 112 * i) * (0.6 + 0.5 * Math.random()) * src.w * str,
-        size: (11 + 22 * i) * (0.8 + 0.4 * Math.random()),
+        size: (6 + 13 * i) * (0.7 + 0.6 * Math.random()),
         seed: src.ph,
         sp: src.sp,
       });
@@ -1656,7 +1656,7 @@ class FireRenderer {
     for (const p of this.flames) {
       p.age += dt;
       p.vy -= 0.035 * (0.4 + i) * dt;
-      p.vx += noise1(t * 0.05 * p.sp + p.y * 0.02 + p.seed) * 0.07 * dt;
+      p.vx += noise1(t * 0.05 * p.sp + p.y * 0.035 + p.seed) * 0.06 * dt;
       p.vx += (100 - p.x) * 0.0006 * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
@@ -1750,12 +1750,12 @@ class FireRenderer {
     for (const p of this.flames) {
       const k = p.age / p.life;
       const s = p.size * (1 - k * 0.7);
-      const a = (k < 0.1 ? k / 0.1 : 1) * (1 - k) * (0.33 + 0.07 * i);
+      const a = (k < 0.1 ? k / 0.1 : 1) * (1 - k) * (0.3 + 0.12 * i);
       if (a <= 0.003) continue;
       const spr = this.flameSprites[Math.min(47, Math.floor((0.06 + k * 0.94) * 48))];
       g.globalAlpha = a;
-      const stretch = 1.9 + Math.min(1.4, -p.vy * 0.55);
-      g.drawImage(spr, p.x - s * 0.55, p.y - s * stretch * 0.62, s * 1.1, s * stretch);
+      const stretch = 1.7 + Math.min(1.4, -p.vy * 0.55);
+      g.drawImage(spr, p.x - s * 0.65, p.y - s * stretch * 0.62, s * 1.3, s * stretch);
     }
     /* sparks */
     for (const s of this.sparks) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.10b2
+
+Beta: HACS offers it once *Show beta versions* is switched on for the repository.
+
+- Dashboard card 1.0.17: **the flames look as before 2.0.10b1 again.** The coarser flames of 2.0.10b1 are taken back. The animation stays lighter: 20 instead of 30 frames per second and at most 1.5x resolution on HiDPI screens.
+
 ## 2.0.10b1
 
 Beta: HACS offers it once *Show beta versions* is switched on for the repository.

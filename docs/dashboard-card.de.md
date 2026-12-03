@@ -10,7 +10,7 @@ Eine Dashboard-Card für die Home-Assistant-Integration [Drooff fire+ V2](https:
 
 ## Funktionen
 
-- **Realistische Flammenanimation** (Partikelsystem auf Canvas mit sechs breiten Flammenzungen und Funkenflug, sparsam: 20 Bilder pro Sekunde, pausiert, solange die Karte nicht sichtbar ist) in einem Brennraum aus **drei weißen Schamotteplatten** wie bei Drooff (Rückwand und zwei Seitenwände), mit Seitenwänden in Perspektive, Rußspuren und flackerndem Feuerschein. Alternativ wählbar: helle oder dunkle Mauer.
+- **Realistische Flammenanimation** (Partikelsystem auf Canvas mit Flammenzungen und Funkenflug, sparsam: 20 Bilder pro Sekunde, pausiert, solange die Karte nicht sichtbar ist) in einem Brennraum aus **drei weißen Schamotteplatten** wie bei Drooff (Rückwand und zwei Seitenwände), mit Seitenwänden in Perspektive, Rußspuren und flackerndem Feuerschein. Alternativ wählbar: helle oder dunkle Mauer.
 - **Spaltholz**: 25 cm lange Buchenscheite mit Rinde, Fasern, Ästen und Jahresringen. Sie verkohlen und glühen beim Abbrand. Das Feuer folgt der Brennraumtemperatur und dem Betriebsstatus:
   - *Aus*: kalte Scheite, bei Restwärme leichte Restglut
   - *Anheizen*: Flamme wächst mit dem Anheizfortschritt
