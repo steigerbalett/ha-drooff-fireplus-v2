@@ -6,7 +6,7 @@
  * next to the values of the fire+ combustion control. Every value can be hidden.
  */
 
-const CARD_VERSION = "1.0.17";
+const CARD_VERSION = "1.0.18";
 const DOMAIN = "drooff_fireplus_v2";
 const REPOSITORY = "https://github.com/steigerbalett/ha-drooff-fireplus-v2";
 /* share of the window on each side that fades into the picture (stove_window_soft) */
@@ -1629,7 +1629,7 @@ class FireRenderer {
 
     /* emit flame particles */
     this.acc += (i > 0.01 ? 1.5 + i * 11 : 0) * dt;
-    const half = 16 + 60 * i;
+    const half = 16 + 48 * i;
     while (this.acc >= 1 && this.flames.length < 700) {
       this.acc -= 1;
       /* pick a tongue, weighted towards the middle */
@@ -1642,10 +1642,10 @@ class FireRenderer {
         x,
         y: BED_Y - 3 + Math.random() * 5 - 8 * Math.exp(-(((x - 100) / 30) ** 2)) * cur.fuel,
         vx: (100 - x) * 0.004 + gauss() * 0.08,
-        vy: -(0.5 + 1.5 * i) * (0.75 + 0.5 * Math.random()),
+        vy: -(0.5 + 1.8 * i) * (0.75 + 0.5 * Math.random()),
         age: 0,
-        life: (26 + 112 * i) * (0.6 + 0.5 * Math.random()) * src.w * str,
-        size: (6 + 13 * i) * (0.7 + 0.6 * Math.random()),
+        life: (26 + 150 * i) * (0.6 + 0.5 * Math.random()) * src.w * str,
+        size: (6 + 12 * i) * (0.7 + 0.6 * Math.random()),
         seed: src.ph,
         sp: src.sp,
       });

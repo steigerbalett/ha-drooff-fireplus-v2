@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.10b3
+
+Beta: HACS offers it once *Show beta versions* is switched on for the repository.
+
+- Dashboard card 1.0.18: **taller, slimmer flames** (#11). The flames rise faster and higher and stay a bit closer to the middle of the logs; colours and the lighter frame rate stay as in 2.0.10b2.
+
 ## 2.0.10b2
 
 Beta: HACS offers it once *Show beta versions* is switched on for the repository.
