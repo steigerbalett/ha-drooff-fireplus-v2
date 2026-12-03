@@ -4,6 +4,9 @@
 
 Beta: HACS offers it once *Show beta versions* is switched on for the repository.
 
+- Blueprint: **the door holds the reminder back.** If the door of the fire+ is open or was opened shortly before, *wood required* and *urgent* wait until the door has been closed for 10 minutes (new setting *Nach dem Öffnen der Tür zurückhalten für* / *Hold back after the door was opened for* in *After adding wood*, 0 = off). If the fire+ shows another status by then, because the new wood burns, nothing is sent. Before, an open door dropped the reminder, a door closed shortly before did not count.
+- Blueprint: *No reminder after adding wood for* (sensor *Last reload*) is 15 instead of 30 minutes by default. Automations that set their own time keep it.
+- Blueprint: the automation runs in parallel mode, so a reminder that waits for the door does not delay the warnings.
 - Dashboard card 1.0.17: **the flames look as before 2.0.10b1 again.** The coarser flames of 2.0.10b1 are taken back. The animation stays lighter: 20 instead of 30 frames per second and at most 1.5x resolution on HiDPI screens.
 
 ## 2.0.10b1

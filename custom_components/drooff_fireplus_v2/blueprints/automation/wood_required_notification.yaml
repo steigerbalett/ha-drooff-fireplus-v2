@@ -370,28 +370,44 @@ blueprint:
       name: Nach dem Nachlegen
       icon: mdi:door-open
       description: |-
-        Nach dem Nachlegen meldet der fire+ oft noch eine Weile "Holz nachlegen" oder sogar "Dringend", bis das neue Holz brennt. Wurde kurz vorher nachgelegt, bleiben beide Erinnerungen aus.
+        Nach dem Nachlegen meldet der fire+ oft noch eine Weile "Holz nachlegen" oder sogar "Dringend", bis das neue Holz brennt. Wurde kurz vorher nachgelegt, bleiben beide Erinnerungen aus. Nach dem Öffnen der Tür wird die Erinnerung zurückgehalten.
         <details><summary>English · Français</summary>
 
-        **After adding wood** – After adding wood the fire+ often still shows "wood required" or even "urgent" for a while, until the new wood burns. If wood was added shortly before, both reminders stay silent.
+        **After adding wood** – After adding wood the fire+ often still shows "wood required" or even "urgent" for a while, until the new wood burns. If wood was added shortly before, both reminders stay silent. After the door was opened, the reminder is held back.
 
-        **Après avoir rechargé** – Après avoir rechargé, le fire+ affiche souvent encore « Recharger du bois » voire l'urgence, jusqu'à ce que le nouveau bois brûle. Si l'on a rechargé peu avant, les deux rappels restent muets.
+        **Après avoir rechargé** – Après avoir rechargé, le fire+ affiche souvent encore « Recharger du bois » voire l'urgence, jusqu'à ce que le nouveau bois brûle. Si l'on a rechargé peu avant, les deux rappels restent muets. Après l'ouverture de la porte, le rappel est retenu.
         </details>
       collapsed: true
       input:
         reload_quiet:
           name: Keine Erinnerung nach dem Nachlegen für
           description: |-
-            Wurde in dieser Zeit vor der Erinnerung nachgelegt (Sensor "Zuletzt nachgelegt") oder ist die Tür gerade offen, kommt nichts. 0 = aus.
+            Wurde in dieser Zeit vor der Erinnerung nachgelegt (Sensor "Zuletzt nachgelegt"), kommt nichts. 0 = aus.
             <details><summary>English · Français</summary>
 
-            No reminder after adding wood for. If wood was added in this time before the reminder (sensor "Last reload") or the door is open right now, nothing is sent. 0 = off.
+            No reminder after adding wood for. If wood was added in this time before the reminder (sensor "Last reload"), nothing is sent. 0 = off.
 
-            Pas de rappel après avoir rechargé pendant. Si l'on a rechargé dans ce délai avant le rappel (capteur « Dernier rechargement ») ou si la porte est ouverte, rien n'est envoyé. 0 = désactivé.
+            Pas de rappel après avoir rechargé pendant. Si l'on a rechargé dans ce délai avant le rappel (capteur « Dernier rechargement »), rien n'est envoyé. 0 = désactivé.
             </details>
           default:
             hours: 0
-            minutes: 30
+            minutes: 15
+            seconds: 0
+          selector:
+            duration:
+        door_hold:
+          name: Nach dem Öffnen der Tür zurückhalten für
+          description: |-
+            Ist die Tür offen oder wurde sie vor Kurzem geöffnet, wartet die Erinnerung, bis die Tür so lange zu ist. Zeigt der fire+ dann nicht mehr denselben Status (das neue Holz brennt), kommt nichts. 0 = aus.
+            <details><summary>English · Français</summary>
+
+            Hold back after the door was opened for. If the door is open or was opened shortly before, the reminder waits until the door has been closed this long. If the fire+ then no longer shows the same status (the new wood burns), nothing is sent. 0 = off.
+
+            Retenir après l'ouverture de la porte pendant. Si la porte est ouverte ou vient d'être ouverte, le rappel attend que la porte soit fermée depuis ce délai. Si le fire+ n'affiche alors plus le même état (le nouveau bois brûle), rien n'est envoyé. 0 = désactivé.
+            </details>
+          default:
+            hours: 0
+            minutes: 10
             seconds: 0
           selector:
             duration:
@@ -599,7 +615,8 @@ blueprint:
                 - label: Dringend / Urgent / Urgence
                   value: urgent
 
-mode: queued
+# parallel: a reminder held back by the door must not delay the warnings
+mode: parallel
 max: 10
 
 # Empty sensor inputs are found automatically. Trigger variables can not read
@@ -671,6 +688,7 @@ variables:
   urgent_enabled: !input urgent_enabled
   reload_quiet: !input reload_quiet
   reload_sensor: !input reload_sensor
+  door_hold: !input door_hold
   door_message: !input door_message
   draught_message: !input draught_message
   warning_channels: !input warning_channels
@@ -765,8 +783,8 @@ actions:
       {%- else -%}
       {{ trigger.id in ['door', 'draught'] }}
       {%- endif -%}
-  # Wood was added shortly before (or the door is open): the fire+ needs a while
-  # until the new wood burns, so it may still ask for wood
+  # Wood was added shortly before: the fire+ needs a while until the new wood
+  # burns, so it may still ask for wood
   - condition: template
     value_template: >-
       {%- if trigger.id in ['required', 'urgent'] -%}
@@ -775,11 +793,41 @@ actions:
                      + (q.minutes | default(0) | float(0)) * 60 + (q.seconds | default(0) | float(0)) -%}
       {%- set start = as_timestamp(trigger.to_state.last_changed) -%}
       {%- set last = as_timestamp(states(reload_entity), 0) if reload_entity else 0 -%}
-      {%- set door_open = door_open_entity != '' and is_state(door_open_entity, 'on') -%}
-      {{ not (quiet > 0 and (door_open or (last > 0 and last >= start - quiet))) }}
+      {{ not (quiet > 0 and last > 0 and last >= start - quiet) }}
       {%- else -%}
       true
       {%- endif -%}
+  # The door is open or was opened shortly before: hold the reminder back until
+  # the door has been closed for door_hold. If the fire+ changes its status in
+  # the meantime (the new wood burns), nothing is sent.
+  - variables:
+      hold: >-
+        {%- set q = door_hold if door_hold is mapping else {} -%}
+        {{ (q.days | default(0) | float(0)) * 86400 + (q.hours | default(0) | float(0)) * 3600
+           + (q.minutes | default(0) | float(0)) * 60 + (q.seconds | default(0) | float(0)) }}
+  - repeat:
+      while:
+        - condition: template
+          value_template: >-
+            {{ trigger.id in ['required', 'urgent'] and hold | float(0) > 0 and door_open_entity != ''
+               and states[door_open_entity] is not none
+               and states(sensor) == trigger.to_state.state and states[sensor].last_changed == trigger.to_state.last_changed
+               and (is_state(door_open_entity, 'on')
+                    or (now() - states[door_open_entity].last_changed).total_seconds() < hold | float(0)) }}
+      sequence:
+        - wait_template: >-
+            {{ not is_state(door_open_entity, 'on') or states(sensor) != trigger.to_state.state
+               or states[sensor].last_changed != trigger.to_state.last_changed }}
+          timeout:
+            hours: 3
+          continue_on_timeout: false
+        - delay:
+            seconds: >-
+              {{ [hold | float(0) - (now() - states[door_open_entity].last_changed).total_seconds(), 0] | max | round(0, 'ceil') }}
+  - condition: template
+    value_template: >-
+      {{ trigger.id not in ['required', 'urgent']
+         or (states(sensor) == trigger.to_state.state and states[sensor].last_changed == trigger.to_state.last_changed) }}
   - variables:
       # door open too long and too little draught: no wood load
       is_warning: "{{ trigger.id in ['door', 'draught'] }}"

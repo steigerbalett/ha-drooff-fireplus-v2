@@ -84,8 +84,9 @@ After wood was added, the fire+ often goes from *urgently required* to *wood req
 
 After adding wood the fire+ often keeps showing *wood required* for a while, or even changes to *urgently required*, until the new wood burns. So the collapsed section **Nach dem Nachlegen** (*After adding wood*) keeps both reminders silent when wood was added shortly before:
 
-- **Keine Erinnerung nach dem Nachlegen für** (*No reminder after adding wood for*), default 30 minutes: if the sensor **Zuletzt nachgelegt** (*Last reload*) shows a time within this span before the status began, or the door of the fire+ is open right now, nothing is sent. 0 = off.
-- **Zuletzt nachgelegt** (*Last reload*): empty = the sensor of the fire+. It comes from the event log of the fire+ (every door opening during regular operation, read every minute), so it is right also after a restart of Home Assistant. Devices without an event log (firmware 1.x) have no value, then only the open door counts.
+- **Keine Erinnerung nach dem Nachlegen für** (*No reminder after adding wood for*), default 15 minutes: if the sensor **Zuletzt nachgelegt** (*Last reload*) shows a time within this span before the status began, nothing is sent. 0 = off.
+- **Nach dem Öffnen der Tür zurückhalten für** (*Hold back after the door was opened for*), default 10 minutes: if the door of the fire+ is open or was opened shortly before, the reminder waits until the door has been closed this long. If the fire+ then no longer shows the same status (the new wood burns, the temperature rises), nothing is sent; otherwise the reminder comes now. 0 = off. The warnings are not held back. After a restart of Home Assistant the door counts as just changed, so a reminder in the first minutes may come up to this time later.
+- **Zuletzt nachgelegt** (*Last reload*): empty = the sensor of the fire+. It comes from the event log of the fire+ (every door opening during regular operation, read every minute), so it is right also after a restart of Home Assistant. Devices without an event log (firmware 1.x) have no value, then only the door counts.
 
 ## Other warnings
 

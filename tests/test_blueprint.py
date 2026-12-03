@@ -29,6 +29,7 @@ from .conftest import mock_fireplus, setup_integration
 from .test_entities import entity_id
 
 if TYPE_CHECKING:
+    from freezegun.api import FrozenDateTimeFactory
     from homeassistant.core import HomeAssistant
     from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
@@ -607,8 +608,18 @@ async def test_french_warning_texts(hass: HomeAssistant) -> None:
     ]
 
 
+def doors_closed_long_ago(hass: HomeAssistant) -> None:
+    """Let the doors of the fire+ be closed for an hour, as if the setup was long ago."""
+    old = (dt_util.utcnow() - timedelta(hours=1)).timestamp()
+    for state in hass.states.async_all("binary_sensor"):
+        if state.attributes.get("device_class") == "door":
+            hass.states.async_set(state.entity_id, "unknown", state.attributes)
+            hass.states.async_set(state.entity_id, state.state, state.attributes, timestamp=old)
+
+
 async def setup_found_automatically(hass: HomeAssistant, inputs: dict[str, Any]) -> None:
     """Create an automation without sensors, it finds them at the fire+."""
+    doors_closed_long_ago(hass)
     await async_install_blueprints(hass)
     assert await async_setup_component(
         hass,
@@ -704,6 +715,7 @@ async def test_two_fire_plus(
     await setup_integration(hass, config_entry)
     second = MockConfigEntry(domain=DOMAIN, title="Drooff fire+ 2", unique_id=f"{DOMAIN}_2", data={CONF_HOST: "fire2"})
     await setup_integration(hass, second)
+    doors_closed_long_ago(hass)
     await async_install_blueprints(hass)
     found = {"message": "found", "door_message": "found"}
     chosen = {
@@ -739,7 +751,7 @@ RELOAD = "sensor.drooff_fire_last_reload"
     [
         # wood added 10 minutes before: the fire+ may still ask for wood, nothing is sent
         (10, {}, 0),
-        (40, {}, 1),
+        (20, {}, 1),
         (10, {"reload_quiet": {"minutes": 5}}, 1),
         (10, {"reload_quiet": {"minutes": 0}}, 1),
         # never added wood
@@ -749,7 +761,7 @@ RELOAD = "sensor.drooff_fire_last_reload"
 async def test_no_reminder_right_after_adding_wood(
     hass: HomeAssistant, minutes_ago: int | None, inputs: dict[str, Any], sent: int
 ) -> None:
-    """Wood added shortly before keeps "wood required" and "urgent" silent (default 30 minutes)."""
+    """Wood added shortly before keeps "wood required" and "urgent" silent (default 15 minutes)."""
     persistent = async_mock_service(hass, "notify", "persistent_notification")
     last = (dt_util.utcnow() - timedelta(minutes=minutes_ago)).isoformat() if minutes_ago else "unknown"
     hass.states.async_set(RELOAD, last, {"device_class": "timestamp"})
@@ -772,9 +784,12 @@ async def test_wood_added_while_waiting(hass: HomeAssistant) -> None:
 
 
 async def test_reload_found_automatically(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
 ) -> None:
-    """With one fire+ the sensor "Last reload" and the door are found, an open door also keeps it silent."""
+    """With one fire+ the sensor "Last reload" and the door are found, an open door holds the reminder back."""
     persistent = async_mock_service(hass, "notify", "persistent_notification")
     mock_fireplus(aioclient_mock)
     await setup_integration(hass, config_entry)
@@ -795,8 +810,103 @@ async def test_reload_found_automatically(
     await settle()
     assert persistent == []
 
+    # the fire+ goes back to regular while the reminder is held back: nothing is sent
     change(hass, door, "off")
     change(hass, status, "regular")
+    await settle()
+    await tick(hass, freezer, 11)
     change(hass, status, "wood_urgently_required")
     await settle()
     assert [call.data["message"] for call in persistent] == ["Dringend Holz nachlegen! (2 Holzscheite)"]
+
+
+async def door_test(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry, inputs: dict[str, Any]
+) -> tuple[str, str]:
+    """Set up one fire+ with an automation found automatically, return its status and door sensors."""
+    mock_fireplus(aioclient_mock)
+    await setup_integration(hass, config_entry)
+    await setup_found_automatically(hass, {"required_enabled": True, **inputs})
+    return entity_id(hass, config_entry, "sensor.operation_status"), entity_id(
+        hass, config_entry, "binary_sensor.door_open"
+    )
+
+
+async def tick(hass: HomeAssistant, freezer: FrozenDateTimeFactory, minutes: int) -> None:
+    """Let some minutes pass, also for now() in templates."""
+    freezer.tick(timedelta(minutes=minutes))
+    async_fire_time_changed(hass)
+    await settle()
+
+
+async def test_door_holds_the_reminder_back(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """After the door was opened the reminder waits until it has been closed for 10 minutes (default)."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    status, door = await door_test(hass, aioclient_mock, config_entry, {"door_enabled": False})
+    change(hass, door, "on")
+    change(hass, status, "wood_required")
+    await settle()
+    await tick(hass, freezer, 10)
+    assert persistent == []
+
+    change(hass, door, "off")
+    await settle()
+    await tick(hass, freezer, 8)
+    assert persistent == []
+    await tick(hass, freezer, 3)
+    assert [call.data["message"] for call in persistent] == ["Bitte Holz nachlegen. (2 Holzscheite)"]
+
+
+async def test_door_opened_shortly_before(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A door closed 2 minutes before the status holds the reminder for the remaining 8 minutes."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    status, door = await door_test(hass, aioclient_mock, config_entry, {"door_enabled": False})
+    change(hass, door, "on")
+    await tick(hass, freezer, 1)
+    change(hass, door, "off")
+    await tick(hass, freezer, 2)
+    change(hass, status, "wood_urgently_required")
+    await settle()
+    assert persistent == []
+    await tick(hass, freezer, 7)
+    assert persistent == []
+    await tick(hass, freezer, 2)
+    assert len(persistent) == 1
+
+
+async def test_door_hold_off(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    """door_hold 0 sends right away, also with the door open."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    status, door = await door_test(
+        hass, aioclient_mock, config_entry, {"door_enabled": False, "door_hold": {"minutes": 0}}
+    )
+    change(hass, door, "on")
+    change(hass, status, "wood_required")
+    await settle()
+    assert len(persistent) == 1
+
+
+async def test_warning_while_the_reminder_is_held_back(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    """The warning "door open too long" is not delayed by a reminder that waits for the door."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    status, door = await door_test(hass, aioclient_mock, config_entry, {})
+    change(hass, door, "on")
+    change(hass, status, "wood_urgently_required")
+    await settle()
+    change(hass, entity_id(hass, config_entry, "binary_sensor.door_open_too_long"), "on")
+    await settle()
+    assert [call.data["message"] for call in persistent] == ["Die Ofentür ist zu lange offen!"]

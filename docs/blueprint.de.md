@@ -90,8 +90,9 @@ Nach dem Nachlegen geht der fire+ von „Dringend“ oft erst kurz auf „Holz n
 
 Nach dem Nachlegen zeigt der fire+ oft noch eine Weile „Holz nachlegen“ oder wechselt sogar auf „Dringend Holz nachlegen“, bis das neue Holz brennt. Der zugeklappte Bereich **Nach dem Nachlegen** hält deshalb beide Erinnerungen zurück, wenn kurz vorher nachgelegt wurde:
 
-- **Keine Erinnerung nach dem Nachlegen für**, Standard 30 Minuten: Zeigt der Sensor **Zuletzt nachgelegt** eine Zeit in dieser Spanne vor Beginn des Status, oder ist die Tür des fire+ gerade offen, kommt nichts. 0 = aus.
-- **Zuletzt nachgelegt**: leer = der Sensor des fire+. Er stammt aus dem Ereignisprotokoll des fire+ (jedes Öffnen der Tür im Regelbetrieb, jede Minute gelesen) und stimmt deshalb auch nach einem Neustart von Home Assistant. Geräte ohne Ereignisprotokoll (Firmware 1.x) haben keinen Wert, dann zählt nur die offene Tür.
+- **Keine Erinnerung nach dem Nachlegen für**, Standard 15 Minuten: Zeigt der Sensor **Zuletzt nachgelegt** eine Zeit in dieser Spanne vor Beginn des Status, kommt nichts. 0 = aus.
+- **Nach dem Öffnen der Tür zurückhalten für**, Standard 10 Minuten: Ist die Tür des fire+ offen oder wurde sie vor Kurzem geöffnet, wartet die Erinnerung, bis die Tür so lange zu ist. Zeigt der fire+ dann nicht mehr denselben Status (das neue Holz brennt, die Temperatur steigt), kommt nichts, sonst kommt die Erinnerung jetzt. 0 = aus. Die Warnungen werden nicht zurückgehalten. Nach einem Neustart von Home Assistant gilt die Tür als gerade geändert, eine Erinnerung in den ersten Minuten kommt dann bis zu dieser Zeit später.
+- **Zuletzt nachgelegt**: leer = der Sensor des fire+. Er stammt aus dem Ereignisprotokoll des fire+ (jedes Öffnen der Tür im Regelbetrieb, jede Minute gelesen) und stimmt deshalb auch nach einem Neustart von Home Assistant. Geräte ohne Ereignisprotokoll (Firmware 1.x) haben keinen Wert, dann zählt nur die Tür.
 
 ## Weitere Warnungen
 
