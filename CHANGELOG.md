@@ -1,27 +1,17 @@
 # Changelog
 
-## 2.0.10b3
+## 2.0.10
 
-Beta: HACS offers it once *Show beta versions* is switched on for the repository.
-
-- Dashboard card 1.0.18: **taller, slimmer flames** (#11). The flames rise faster and higher and stay a bit closer to the middle of the logs; colours and the lighter frame rate stay as in 2.0.10b2.
-
-## 2.0.10b2
-
-Beta: HACS offers it once *Show beta versions* is switched on for the repository.
-
+- Dashboard card 1.0.19: **taller, slimmer flames** (#11). The flames rise faster and higher and stay a bit closer to the middle of the logs.
+- Dashboard card: the flame animation needs **less computing power**. It is only decoration: it runs at 20 instead of 30 frames per second and uses at most 1.5x resolution on HiDPI screens. It still stops when the card is not visible.
+- Dashboard card: browsers **keep the card file** (about 190 KB) instead of asking for it again at every start of the frontend. Its address carries the version and a hash of the file, so an update is still loaded at once.
+- Dashboard card: **phones in landscape** show the whole stove. The stove picture and the fire are never taller than the screen below the header of Home Assistant; before, a tall stove picture could be cut off at the bottom of the screen.
+- Dashboard card: with **Side by side** on a narrow card, the chimney draught gauge no longer cuts off its value on the right. If there is no room next to the gauge, the value is shown below it.
+- Dashboard card: the **burn rate** keeps a number and its unit together (*4 / 6* and *≈ 4.8 kW*). If the line is too narrow, the whole value moves below the label instead of breaking between number and unit.
 - Blueprint: **the door holds the reminder back.** If the door of the fire+ is open or was opened shortly before, *wood required* and *urgent* wait until the door has been closed for 10 minutes (new setting *Nach dem Öffnen der Tür zurückhalten für* / *Hold back after the door was opened for* in *After adding wood*, 0 = off). If the fire+ shows another status by then, because the new wood burns, nothing is sent. Before, an open door dropped the reminder, a door closed shortly before did not count.
 - Blueprint: *No reminder after adding wood for* (sensor *Last reload*) is 15 instead of 30 minutes by default. Automations that set their own time keep it.
 - Blueprint: the automation runs in parallel mode, so a reminder that waits for the door does not delay the warnings.
-- Dashboard card 1.0.17: **the flames look as before 2.0.10b1 again.** The coarser flames of 2.0.10b1 are taken back. The animation stays lighter: 20 instead of 30 frames per second and at most 1.5x resolution on HiDPI screens.
-
-## 2.0.10b1
-
-Beta: HACS offers it once *Show beta versions* is switched on for the repository.
-
-- Dashboard card 1.0.16: **bigger, coarser flames with more contrast** (#11). The fire is drawn from six broad tongues of fewer but larger particles with a firmer edge, so the flames stand out against each other and the chamber like in a real stove, instead of a fine, bright haze.
-- Dashboard card: the flame animation needs **less computing power**. It is only decoration: it now runs at 20 instead of 30 frames per second, draws about a third of the particles and uses at most 1.5x resolution on HiDPI screens. In a test with three cards the browser needed about 45 % less time for them. It still stops when the card is not visible.
-- Dashboard card: browsers **keep the card file** (about 190 KB) instead of asking for it again at every start of the frontend. Its address carries the version and a hash of the file, so an update is still loaded at once.
+- Existing automations keep their settings, an unchanged copy of the blueprint is updated automatically.
 
 ## 2.0.9
 

@@ -6,7 +6,7 @@
  * next to the values of the fire+ combustion control. Every value can be hidden.
  */
 
-const CARD_VERSION = "1.0.18";
+const CARD_VERSION = "1.0.19";
 const DOMAIN = "drooff_fireplus_v2";
 const REPOSITORY = "https://github.com/steigerbalett/ha-drooff-fireplus-v2";
 /* share of the window on each side that fades into the picture (stove_window_soft) */
@@ -2220,13 +2220,13 @@ ha-card { overflow: hidden; container-type: inline-size; height: 100%; box-sizin
 .wrap { display: flex; gap: 16px; padding: 16px; align-items: center; }
 .wrap.vertical { flex-direction: column; align-items: stretch; }
 .flame-box { flex: 0 0 42%; max-width: 300px; min-width: 130px; display: flex; justify-content: center; }
-.wrap.vertical .flame-box { max-width: none; flex-basis: auto; height: 300px; }
+.wrap.vertical .flame-box { max-width: none; flex-basis: auto; height: 300px; height: min(300px, calc(100svh - 120px)); }
 .values { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; align-self: stretch; justify-content: center; }
 @container (max-width: 380px) {
   .wrap:not(.horizontal) { flex-direction: column; align-items: stretch; }
-  .wrap:not(.horizontal) .flame-box { max-width: none; flex-basis: auto; height: 300px; }
+  .wrap:not(.horizontal) .flame-box { max-width: none; flex-basis: auto; height: 300px; height: min(300px, calc(100svh - 120px)); }
   .wrap:not(.horizontal) .stove { width: auto; height: 100%; }
-  .wrap:not(.horizontal) .stove-img { max-width: 320px; margin: 0 auto; }
+  .wrap:not(.horizontal) .stove-img { max-width: min(320px, calc((100svh - 120px) * var(--ar, 10))); margin: 0 auto; }
 }
 
 /* stove */
@@ -2247,9 +2247,11 @@ ha-card { overflow: hidden; container-type: inline-size; height: 100%; box-sizin
 .dooropen .stove .door { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 .stove-img { position: relative; width: 100%; }
+/* never taller than the screen below the header of Home Assistant, so a phone in landscape shows the whole stove */
+.stove-img { max-width: calc((100svh - 120px) * var(--ar, 10)); margin: 0 auto; }
 .stove-img img { display: block; width: 100%; height: auto; }
 .flame-box.has-img { height: auto !important; }
-.wrap.vertical .stove-img { max-width: 260px; margin: 0 auto; }
+.wrap.vertical .stove-img { max-width: min(260px, calc((100svh - 120px) * var(--ar, 10))); margin: 0 auto; }
 .stove-img .win { position: absolute; overflow: hidden; background: #0b0807; }
 /* soft edge: the window fades into the glass of the picture (pictures supplied with the integration) */
 .stove-img .win.soft { --f: 15%;
@@ -2267,9 +2269,11 @@ ha-card { overflow: hidden; container-type: inline-size; height: 100%; box-sizin
 .stove-img .door { position: absolute; border: 3px dashed #ffca28; opacity: 0; pointer-events: none; box-sizing: border-box; }
 .dooropen .stove-img .door { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
 .stove-img.debug .win { outline: 2px solid #ff1744; }
-.gauge-wrap { display: flex; align-items: center; gap: 12px; }
-.gauge { width: 130px; flex: 0 0 auto; }
-.gauge-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+/* a narrow card puts the value below the gauge instead of cutting it off */
+.gauge-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.gauge { width: min(130px, 100%); flex: 0 0 auto; }
+.gauge-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 90px; }
+.gauge-text .val { white-space: nowrap; }
 .gauge-text .sub { color: var(--secondary-text-color); font-size: 0.85em; }
 /* optimal range: a quiet hint, clearly below the current value and its rating */
 .gauge-text .hint { color: var(--secondary-text-color); font-size: 0.68em; opacity: 0.6; margin-top: 6px; font-weight: 300; }
@@ -2311,7 +2315,10 @@ ha-card { overflow: hidden; container-type: inline-size; height: 100%; box-sizin
 .temp .sub { color: var(--secondary-text-color); font-size: 0.9em; display: flex; flex-direction: column; gap: 2px; }
 .label { color: var(--secondary-text-color); font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.04em; }
 .row { display: flex; flex-direction: column; gap: 4px; }
-.row .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.row .top { display: flex; justify-content: space-between; align-items: baseline; gap: 0 8px; flex-wrap: wrap; }
+.row .top .val { margin-left: auto; text-align: right; }
+/* a number and its unit never break apart */
+.nb { white-space: nowrap; }
 .row .val { color: var(--primary-text-color); font-weight: 500; }
 .bar { height: 8px; border-radius: 4px; background: var(--divider-color, rgba(127,127,127,0.25)); overflow: hidden; }
 .bar > div { height: 100%; border-radius: 4px; background: var(--bc, var(--primary-color)); transition: width 1s ease; }
@@ -2611,6 +2618,13 @@ class DrooffFireplusCard extends HTMLElement {
     this._wrap = this.shadowRoot.querySelector(".wrap");
     this._flameBox = this.shadowRoot.querySelector(".flame-box");
     this._flameBox.classList.toggle("has-img", !!this._config.stove_image);
+    /* the picture keeps its proportions; its height is limited to the screen (phones in landscape) */
+    const img = this._flameBox.querySelector(".stove-img img");
+    if (img) {
+      const ratio = () => img.naturalWidth && img.parentElement.style.setProperty("--ar", img.naturalWidth / img.naturalHeight);
+      if (img.complete) ratio();
+      else img.addEventListener("load", ratio, { once: true });
+    }
     this._values = this.shadowRoot.querySelector(".values");
     this._values.addEventListener("click", (ev) => this._onClick(ev));
     this._values.addEventListener("change", (ev) => this._onChange(ev));
@@ -2753,7 +2767,7 @@ class DrooffFireplusCard extends HTMLElement {
       const kw = (s) => {
         const v = model ? stageKw(model.kw, s, min, max) : NaN;
         return Number.isFinite(v)
-          ? `≈ ${v.toLocaleString(lang(this._hass, this._config), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kW`
+          ? `≈\u00a0${v.toLocaleString(lang(this._hass, this._config), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0kW`
           : "";
       };
       let btns = "";
@@ -2764,8 +2778,8 @@ class DrooffFireplusCard extends HTMLElement {
       const curKw = kw(cur);
       parts.push(`
         <div class="row">
-          <div class="top"${this._mi("burn_rate")}><span class="label">${esc(t.burn_rate)}</span><span class="val">${cur} / ${max}${
-            curKw ? ` <small class="kw" title="${esc(t.kw_estimate)}">${curKw}</small>` : ""
+          <div class="top"${this._mi("burn_rate")}><span class="label">${esc(t.burn_rate)}</span><span class="val"><span class="nb">${cur} / ${max}</span>${
+            curKw ? ` <small class="kw nb" title="${esc(t.kw_estimate)}">${curKw}</small>` : ""
           }</span></div>
           <div class="steps ${ctl ? "ctl" : ""}">${btns}</div>
           <div class="steps"><div class="ends" style="flex:1"><span>${esc(t.eco)}</span><span>${esc(t.power)}</span></div></div>
