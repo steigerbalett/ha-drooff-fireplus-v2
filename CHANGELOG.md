@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.11
+
+- Installations with the beta **2.0.10b3** now see the update. Home Assistant cannot compare `2.0.10b3` with `2.0.10` and showed no update; 2.0.11 is recognised as newer. Apart from that, 2.0.11 is the same as 2.0.10; coming from 2.0.9 or older, see the changes of 2.0.10 below (taller flames, door holds the reminder back, landscape phones).
+- Betas are now numbered `2.0.12-beta.1` instead of `2.0.12b1`, so Home Assistant and HACS show the update from a beta to the next beta and to the release.
+
 ## 2.0.10
 
 - Dashboard card 1.0.19: **taller, slimmer flames** (#11). The flames rise faster and higher and stay a bit closer to the middle of the logs.
