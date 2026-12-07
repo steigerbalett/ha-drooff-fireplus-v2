@@ -11,7 +11,7 @@ blueprint:
     Vous rappelle quand le fire+ demande du bois et avertit si la porte reste ouverte trop longtemps ou si le tirage est trop faible. « Recharger du bois » et « Recharger du bois d'urgence » ont leurs propres actions : messages (Home Assistant, Pushover, application mobile, …), annonces Echo et autres actions. Par défaut, seule l'urgence notifie. Juste après avoir rechargé, le rappel reste muet. L'intégration installe et met à jour ce fichier ; s'il est modifié, les modifications sont conservées et il n'est plus mis à jour.
     </details>
   domain: automation
-  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2.1.0/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
+  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2026.12.0/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
   author: Drooff fire+ integration
   homeassistant:
     min_version: "2026.3.0"

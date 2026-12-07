@@ -1,7 +1,8 @@
 # Changelog
 
-## 2.1.0
+## 2026.12.0
 
+- **New version numbers** like Home Assistant: year.month.number (2026.12.0, 2026.12.1, …, 2027.1.0). Home Assistant and HACS see 2026.12.0 as newer than every 2.0.x version, the update is offered as usual. Betas are named like `2026.12.1-beta.1`. The integration stays *Drooff fire+ V2*.
 - Blueprint: the **notification in Home Assistant disappears after one hour** instead of staying until it is dismissed. New setting *Benachrichtigung in Home Assistant entfernen nach* / *Remove the Home Assistant notification after* at the top of the blueprint (default 1 hour, 0 = stays as before). Each notification has its own id and its own hour, a newer one does not remove an older one early.
 - This applies to the preset action *notify.persistent_notification*, which unchanged automations use. If you changed the actions of an automation, add `data: { notification_id: "{{ notification_id }}" }` under `data` of your *notify.persistent_notification* action, otherwise that notification stays as before. Pushover, the mobile app and Echo are not affected.
 - The notification is removed by the running automation. If automations are reloaded (for example after saving one) within that hour, it stays until it is dismissed; a restart of Home Assistant removes notifications anyway.

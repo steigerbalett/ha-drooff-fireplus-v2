@@ -3,8 +3,9 @@ name: Draft release
 # Creates a draft release when the version in manifest.json is raised on main,
 # but only after Lint, Tests and Validate succeeded for that commit.
 # The notes are the matching section of CHANGELOG.md ("## 2.0.1").
-# A beta (2.0.4-beta.1) or release candidate (2.0.4-rc.1) becomes a pre-release, HACS offers it as beta.
-# Betas are named like this (SemVer) and not 2.0.4b1: Home Assistant and HACS compare versions with
+# Versions follow Home Assistant: year.month.number (2026.12.0).
+# A beta (2026.12.1-beta.1) or release candidate (2026.12.1-rc.1) becomes a pre-release, HACS offers it as beta.
+# Betas are named like this (SemVer) and not 2026.12.1b1: Home Assistant and HACS compare versions with
 # AwesomeVersion, which can not tell that 2.0.4 is newer than 2.0.4b1 or 2.0.4b2 newer than 2.0.4b1,
 # so no update would be shown.
 # Publishing the draft creates the tag, and the workflow "Release" then attaches the ZIP.
@@ -103,7 +104,7 @@ jobs:
           fi
 
           # Only an increase over every published release (betas included) creates a draft.
-          # Versions like 2.0.4-beta.1 or 2.0.4-rc.1 come before 2.0.4 and become a pre-release.
+          # Versions like 2026.12.1-beta.1 or 2026.12.1-rc.1 come before 2026.12.1 and become a pre-release.
           # Older tags like 2.0.4b1 are still understood for the comparison.
           gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 200 --json tagName --jq '.[].tagName' > "$RUNNER_TEMP/tags.txt"
           verdict=$(python3 - "$version" "$RUNNER_TEMP/tags.txt" <<'PY'
@@ -134,7 +135,7 @@ jobs:
           echo "Version $version: $verdict"
           case "$verdict" in
             invalid)
-              echo "::error::Version $version is not of the form 2.0.4, 2.0.4-beta.1 or 2.0.4-rc.1 (2.0.4b1 is not shown as update by Home Assistant)."
+              echo "::error::Version $version is not of the form 2026.12.1, 2026.12.1-beta.1 or 2026.12.1-rc.1 (2026.12.1b1 is not shown as update by Home Assistant)."
               exit 1
               ;;
             not-higher)

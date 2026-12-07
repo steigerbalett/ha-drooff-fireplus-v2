@@ -62,7 +62,7 @@ The preset Home Assistant notification removes itself after **Benachrichtigung i
 
 The running automation removes it. If automations are reloaded within that hour (for example by saving an automation), the notification stays until it is dismissed. A restart of Home Assistant removes all notifications anyway.
 
-If you changed the actions of an automation before 2.1.0, your *notify.persistent_notification* action has no id yet and stays. Add it in YAML mode of the action:
+If you changed the actions of an automation before 2026.12.0, your *notify.persistent_notification* action has no id yet and stays. Add it in YAML mode of the action:
 
 ```yaml
 action: notify.persistent_notification

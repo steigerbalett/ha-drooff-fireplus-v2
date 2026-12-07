@@ -62,7 +62,7 @@ Die vorbelegte Benachrichtigung in Home Assistant entfernt sich nach **Benachric
 
 Entfernt wird sie von der laufenden Automation. Werden die Automationen in dieser Stunde neu geladen (zum Beispiel beim Speichern einer Automation), bleibt die Benachrichtigung, bis du sie schließt. Ein Neustart von Home Assistant entfernt ohnehin alle Benachrichtigungen.
 
-Hast du die Aktionen einer Automation vor 2.1.0 geändert, fehlt deiner Aktion *notify.persistent_notification* noch die ID, und die Benachrichtigung bleibt. Im YAML-Modus der Aktion ergänzen:
+Hast du die Aktionen einer Automation vor 2026.12.0 geändert, fehlt deiner Aktion *notify.persistent_notification* noch die ID, und die Benachrichtigung bleibt. Im YAML-Modus der Aktion ergänzen:
 
 ```yaml
 action: notify.persistent_notification
