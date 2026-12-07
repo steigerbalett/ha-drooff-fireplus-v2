@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.12-beta.1
+
+- Setup dialog easier to follow: German texts use *du* throughout, the host field explains that `fire` usually works and where to find the IP address otherwise (the misleading `.local` hint is gone), and the polling interval explains what it does.
+- When the fire+ cannot be reached, the setup dialog shows a short checklist (same network, web app opens with its IP address, IP address instead of the name, keep *Force IPv4* on). French texts use *vous* like Home Assistant.
+
 ## 2.0.11
 
 - Installations with the beta **2.0.10b3** now see the update. Home Assistant cannot compare `2.0.10b3` with `2.0.10` and showed no update; 2.0.11 is recognised as newer. Apart from that, 2.0.11 is the same as 2.0.10; coming from 2.0.9 or older, see the changes of 2.0.10 below (taller flames, door holds the reminder back, landscape phones).

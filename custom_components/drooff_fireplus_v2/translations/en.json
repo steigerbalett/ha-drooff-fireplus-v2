@@ -2,15 +2,16 @@
     "config": {
         "step": {
             "user": {
-                "description": "Please enter the hostname of your Drooff fire+ web application.",
+                "description": "Enter the hostname or IP address of your Drooff fire+.",
                 "data": {
                     "host": "Host",
                     "force_ipv4": "Force IPv4",
                     "polling_interval": "Polling interval"
                 },
                 "data_description": {
-                    "host": "The hostname or IP address of the Drooff fire+ web application. In some cases a domain like '.local' has to be added to the hostname.",
-                    "force_ipv4": "Keep it on: over IPv6 the fire+ shows its Wi-Fi setup portal instead of the web app."
+                    "host": "Usually `fire` is enough. If the fire+ is not found that way, enter its IP address. You find it in your router's device list (often as FIRE), e.g. 192.168.178.50.",
+                    "force_ipv4": "Keep it on: over IPv6 the fire+ shows its Wi-Fi setup portal instead of the web app.",
+                    "polling_interval": "How often Home Assistant fetches new values from the fire+, in seconds. 5 seconds fits most setups. A higher value puts less load on the Wi-Fi and the fire+, changes then show up later."
                 }
             },
             "discovery_confirm": {
@@ -18,7 +19,7 @@
             }
         },
         "error": {
-            "connection": "Unable to connect to the Drooff fire+ web application.",
+            "connection": "The fire+ at {host} does not answer. Please check: 1. Is the fire+ switched on and in the same network as Home Assistant? 2. Does the IP address of the fire+ (http://192.168.…) open its web app in a browser? 3. Enter the IP address from your router instead of the name. 4. Keep \"Force IPv4\" switched on.",
             "unknown": "Unknown error occurred."
         },
         "abort": {

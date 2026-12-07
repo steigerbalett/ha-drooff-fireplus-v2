@@ -40,6 +40,8 @@ async def test_user_flow_connection_error(hass: HomeAssistant, aioclient_mock: A
     result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "connection"}
+    # the checklist in the error names the host that was tried
+    assert result["description_placeholders"] == {"host": HOST}
 
 
 async def test_user_flow_already_configured(

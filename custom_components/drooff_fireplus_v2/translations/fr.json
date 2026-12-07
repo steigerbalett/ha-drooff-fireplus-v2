@@ -2,15 +2,16 @@
     "config": {
         "step": {
             "user": {
-                "description": "Veuillez saisir le nom d'hôte de l'application web de votre Drooff fire+.",
+                "description": "Saisissez le nom d'hôte ou l'adresse IP de votre Drooff fire+.",
                 "data": {
                     "host": "Hôte",
                     "force_ipv4": "Forcer IPv4",
                     "polling_interval": "Intervalle d'interrogation"
                 },
                 "data_description": {
-                    "host": "Le nom d'hôte ou l'adresse IP de l'application web du Drooff fire+. Dans certains cas, il faut ajouter un domaine comme « .local » au nom d'hôte.",
-                    "force_ipv4": "À laisser activé : en IPv6, le fire+ affiche son portail de configuration Wi-Fi au lieu de l'application web."
+                    "host": "En général, `fire` suffit. Si le fire+ n'est pas trouvé ainsi, saisissez son adresse IP. Vous la trouvez dans la liste des appareils de votre routeur (souvent FIRE), p. ex. 192.168.178.50.",
+                    "force_ipv4": "À laisser activé : en IPv6, le fire+ affiche son portail de configuration Wi-Fi au lieu de l'application web.",
+                    "polling_interval": "Fréquence à laquelle Home Assistant récupère de nouvelles valeurs du fire+, en secondes. 5 secondes conviennent le plus souvent. Une valeur plus élevée sollicite moins le Wi-Fi et le fire+, les changements apparaissent alors plus tard."
                 }
             },
             "discovery_confirm": {
@@ -18,7 +19,7 @@
             }
         },
         "error": {
-            "connection": "Impossible de se connecter à l'application web du Drooff fire+.",
+            "connection": "Le fire+ à l'adresse {host} ne répond pas. Vérifiez : 1. Le fire+ est-il allumé et dans le même réseau que Home Assistant ? 2. L'adresse IP du fire+ (http://192.168.…) ouvre-t-elle son application web dans un navigateur ? 3. Saisissez l'adresse IP du routeur au lieu du nom. 4. Laissez « Forcer IPv4 » activé.",
             "unknown": "Une erreur inconnue s'est produite."
         },
         "abort": {

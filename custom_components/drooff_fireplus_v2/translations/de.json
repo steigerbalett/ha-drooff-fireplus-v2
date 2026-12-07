@@ -2,15 +2,16 @@
     "config": {
         "step": {
             "user": {
-                "description": "Bitte geben Sie den Hostnamen Ihrer Drooff fire+ Webanwendung ein.",
+                "description": "Gib den Hostnamen oder die IP-Adresse deiner Drooff fire+ ein.",
                 "data": {
                     "host": "Host",
                     "force_ipv4": "IPv4 erzwingen",
                     "polling_interval": "Abfrageintervall"
                 },
                 "data_description": {
-                    "host": "Der Hostname oder die IP-Adresse der Drooff fire+ Webanwendung. In manchen Fällen muss eine Domain wie '.local' an den Hostnamen angehängt werden.",
-                    "force_ipv4": "Eingeschaltet lassen: Über IPv6 zeigt der fire+ sein WLAN-Einrichtungsportal statt der Webapp."
+                    "host": "Meist reicht `fire`. Wird die fire+ so nicht gefunden, trag ihre IP-Adresse ein. Du findest sie in deinem Router in der Liste der Geräte (oft als FIRE), z. B. 192.168.178.50.",
+                    "force_ipv4": "Eingeschaltet lassen: Über IPv6 zeigt die fire+ ihr WLAN-Einrichtungsportal statt der Webapp.",
+                    "polling_interval": "Wie oft Home Assistant neue Werte von der fire+ holt, in Sekunden. 5 Sekunden passen meistens. Ein größerer Wert belastet WLAN und fire+ weniger, Änderungen erscheinen dann später."
                 }
             },
             "discovery_confirm": {
@@ -18,7 +19,7 @@
             }
         },
         "error": {
-            "connection": "Es kann keine Verbindung zur Drooff fire+ Webanwendung hergestellt werden.",
+            "connection": "Die fire+ unter {host} antwortet nicht. Bitte prüfen: 1. Ist die fire+ eingeschaltet und im selben Netz wie Home Assistant? 2. Öffnet die IP-Adresse der fire+ im Browser (http://192.168.…) ihre Webapp? 3. Statt des Namens die IP-Adresse aus dem Router eintragen. 4. \"IPv4 erzwingen\" eingeschaltet lassen.",
             "unknown": "Es ist ein unbekannter Fehler aufgetreten."
         },
         "abort": {

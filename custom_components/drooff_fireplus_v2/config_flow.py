@@ -67,6 +67,7 @@ class FireplusFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 },
             ),
             errors=errors,
+            description_placeholders={"host": host},
         )
 
     async def _get_serial_number(self, *, host: str, force_ipv4: bool) -> tuple[str | None, dict[str, str]]:
