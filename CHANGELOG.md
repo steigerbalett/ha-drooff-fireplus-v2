@@ -1,7 +1,10 @@
 # Changelog
 
-## 2.0.12-beta.1
+## 2.1.0
 
+- Blueprint: the **notification in Home Assistant disappears after one hour** instead of staying until it is dismissed. New setting *Benachrichtigung in Home Assistant entfernen nach* / *Remove the Home Assistant notification after* at the top of the blueprint (default 1 hour, 0 = stays as before). Each notification has its own id and its own hour, a newer one does not remove an older one early.
+- This applies to the preset action *notify.persistent_notification*, which unchanged automations use. If you changed the actions of an automation, add `data: { notification_id: "{{ notification_id }}" }` under `data` of your *notify.persistent_notification* action, otherwise that notification stays as before. Pushover, the mobile app and Echo are not affected.
+- The notification is removed by the running automation. If automations are reloaded (for example after saving one) within that hour, it stays until it is dismissed; a restart of Home Assistant removes notifications anyway.
 - Setup dialog easier to follow: German texts use *du* throughout, the host field explains that `fire` usually works and where to find the IP address otherwise (the misleading `.local` hint is gone), and the polling interval explains what it does.
 - When the fire+ cannot be reached, the setup dialog shows a short checklist (same network, web app opens with its IP address, IP address instead of the name, keep *Force IPv4* on). French texts use *vous* like Home Assistant.
 

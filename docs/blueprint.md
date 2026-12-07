@@ -56,6 +56,23 @@ Until 2.0.8 each channel had its own delay. Those settings are no longer used: e
 | Echo | devices of *Alexa Media Player* (HACS) with type announce or TTS; notify entities of *Alexa Devices* (e.g. `notify.kitchen_announce`); own announcement text | `notify.alexa_media`; `notify.send_message` |
 | Other actions (*Weitere Aktionen*) | any actions, the variables `title` and `text` hold title and message | as entered |
 
+### Notification in Home Assistant disappears after one hour
+
+The preset Home Assistant notification removes itself after **Benachrichtigung in Home Assistant entfernen nach** (*Remove the Home Assistant notification after*, at the top of the blueprint, default 1 hour). 0 keeps it until you dismiss it. Every notification has its own id and its own hour.
+
+The running automation removes it. If automations are reloaded within that hour (for example by saving an automation), the notification stays until it is dismissed. A restart of Home Assistant removes all notifications anyway.
+
+If you changed the actions of an automation before 2.1.0, your *notify.persistent_notification* action has no id yet and stays. Add it in YAML mode of the action:
+
+```yaml
+action: notify.persistent_notification
+data:
+  title: "{{ title }}"
+  message: "{{ text }}"
+  data:
+    notification_id: "{{ notification_id }}"
+```
+
 ### Message via Pushover (or mobile app, Telegram, …)
 
 Pushover is already prepared in **Nachricht: Aktionen** (*Message: actions*), but switched off. Choose **Enable** in the three-dot menu of the *Pushover* action. Priority and sound are under data, preset with `priority: 0` and `sound: pushover` (urgent: `priority: 1`, `sound: siren`). Switch off or delete the Home Assistant notification if you do not want it. For the mobile app or Telegram add an action such as *notify.mobile_app_…* with message `{{ text }}` and title `{{ title }}`.

@@ -56,6 +56,23 @@ Bis 2.0.8 hatte jeder Kanal eine eigene Verzögerung. Diese Einstellungen werden
 | Echo | Geräte von *Alexa Media Player* (HACS) mit Art „Ansage“ oder „TTS“; Notify-Entitäten von *Alexa Devices* (z. B. `notify.kueche_announce`); eigener Ansagetext | `notify.alexa_media`; `notify.send_message` |
 | Weitere Aktionen | Beliebige Aktionen, die Variablen `title` und `text` enthalten Titel und Nachricht | wie eingetragen |
 
+### Benachrichtigung in Home Assistant verschwindet nach einer Stunde
+
+Die vorbelegte Benachrichtigung in Home Assistant entfernt sich nach **Benachrichtigung in Home Assistant entfernen nach** (oben im Blueprint, Standard 1 Stunde) von selbst. 0 = sie bleibt, bis du sie schließt. Jede Benachrichtigung hat eine eigene ID und ihre eigene Stunde.
+
+Entfernt wird sie von der laufenden Automation. Werden die Automationen in dieser Stunde neu geladen (zum Beispiel beim Speichern einer Automation), bleibt die Benachrichtigung, bis du sie schließt. Ein Neustart von Home Assistant entfernt ohnehin alle Benachrichtigungen.
+
+Hast du die Aktionen einer Automation vor 2.1.0 geändert, fehlt deiner Aktion *notify.persistent_notification* noch die ID, und die Benachrichtigung bleibt. Im YAML-Modus der Aktion ergänzen:
+
+```yaml
+action: notify.persistent_notification
+data:
+  title: "{{ title }}"
+  message: "{{ text }}"
+  data:
+    notification_id: "{{ notification_id }}"
+```
+
 ### Nachricht per Pushover (oder Handy-App, Telegram, …)
 
 Pushover ist unter **Nachricht: Aktionen** schon vorbereitet, aber ausgeschaltet:

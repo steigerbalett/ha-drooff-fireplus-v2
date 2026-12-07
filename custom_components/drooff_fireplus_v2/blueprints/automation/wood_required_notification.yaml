@@ -11,7 +11,7 @@ blueprint:
     Vous rappelle quand le fire+ demande du bois et avertit si la porte reste ouverte trop longtemps ou si le tirage est trop faible. « Recharger du bois » et « Recharger du bois d'urgence » ont leurs propres actions : messages (Home Assistant, Pushover, application mobile, …), annonces Echo et autres actions. Par défaut, seule l'urgence notifie. Juste après avoir rechargé, le rappel reste muet. L'intégration installe et met à jour ce fichier ; s'il est modifié, les modifications sont conservées et il n'est plus mis à jour.
     </details>
   domain: automation
-  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2.0.12-beta.1/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
+  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2.1.0/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
   author: Drooff fire+ integration
   homeassistant:
     min_version: "2026.3.0"
@@ -52,6 +52,22 @@ blueprint:
           filter:
             - integration: drooff_fireplus_v2
               domain: sensor
+    notification_lifetime:
+      name: Benachrichtigung in Home Assistant entfernen nach
+      description: |-
+        Die Benachrichtigung in Home Assistant verschwindet nach dieser Zeit von selbst. 0 = bleibt, bis sie geschlossen wird. Gilt für die vorbelegte Aktion. Eigene Aktionen `notify.persistent_notification` brauchen dafür unter `data` den Eintrag `data: {notification_id: "{{ notification_id }}"}`.
+        <details><summary>English · Français</summary>
+
+        **Remove the Home Assistant notification after** – The notification in Home Assistant disappears by itself after this time. 0 = stays until it is dismissed. Applies to the preset action. Own `notify.persistent_notification` actions need the entry `data: {notification_id: "{{ notification_id }}"}` under `data`.
+
+        **Retirer la notification Home Assistant après** – La notification dans Home Assistant disparaît d'elle-même après ce délai. 0 = reste jusqu'à ce qu'elle soit fermée. S'applique à l'action prédéfinie. Vos propres actions `notify.persistent_notification` ont besoin de l'entrée `data: {notification_id: "{{ notification_id }}"}` sous `data`.
+        </details>
+      default:
+        hours: 1
+        minutes: 0
+        seconds: 0
+      selector:
+        duration:
     section:
       name: Holz nachlegen
       icon: mdi:fireplace
@@ -124,18 +140,20 @@ blueprint:
         notify_actions:
           name: "Nachricht: Aktionen"
           description: |-
-            Vorbelegt: eine Benachrichtigung in Home Assistant (an) und Pushover (aus, im Menü der Aktion "Aktivieren"). Weitere Dienste wie notify.mobile_app_… lassen sich ergänzen, "{{ title }}" und "{{ text }}" enthalten Titel und Nachricht.
+            Vorbelegt: eine Benachrichtigung in Home Assistant (an) und Pushover (aus, im Menü der Aktion "Aktivieren"). Weitere Dienste wie notify.mobile_app_… lassen sich ergänzen, "{{ title }}" und "{{ text }}" enthalten Titel und Nachricht. Die Benachrichtigung in Home Assistant verschwindet nach der oben eingestellten Zeit.
             <details><summary>English · Français</summary>
 
-            **Message: actions** – Preset: a Home Assistant notification (on) and Pushover (off, "Enable" in the menu of the action). Other services such as notify.mobile_app_… can be added, "{{ title }}" and "{{ text }}" hold title and message.
+            **Message: actions** – Preset: a Home Assistant notification (on) and Pushover (off, "Enable" in the menu of the action). Other services such as notify.mobile_app_… can be added, "{{ title }}" and "{{ text }}" hold title and message. The Home Assistant notification disappears after the time set above.
 
-            **Message : actions** – Prédéfini : une notification Home Assistant (activée) et Pushover (désactivé, « Activer » dans le menu de l'action). D'autres services comme notify.mobile_app_… peuvent être ajoutés, « {{ title }} » et « {{ text }} » contiennent le titre et le message.
+            **Message : actions** – Prédéfini : une notification Home Assistant (activée) et Pushover (désactivé, « Activer » dans le menu de l'action). D'autres services comme notify.mobile_app_… peuvent être ajoutés, « {{ title }} » et « {{ text }} » contiennent le titre et le message. La notification Home Assistant disparaît après le délai réglé plus haut.
             </details>
           default:
             - action: notify.persistent_notification
               data:
                 title: "{{ title }}"
                 message: "{{ text }}"
+                data:
+                  notification_id: "{{ notification_id }}"
             - action: notify.pushover
               enabled: false
               continue_on_error: true
@@ -281,18 +299,20 @@ blueprint:
         urgent_notify_actions:
           name: "Nachricht: Aktionen"
           description: |-
-            Vorbelegt: eine Benachrichtigung in Home Assistant (an) und Pushover (aus, im Menü der Aktion "Aktivieren"). Weitere Dienste wie notify.mobile_app_… lassen sich ergänzen, "{{ title }}" und "{{ text }}" enthalten Titel und Nachricht.
+            Vorbelegt: eine Benachrichtigung in Home Assistant (an) und Pushover (aus, im Menü der Aktion "Aktivieren"). Weitere Dienste wie notify.mobile_app_… lassen sich ergänzen, "{{ title }}" und "{{ text }}" enthalten Titel und Nachricht. Die Benachrichtigung in Home Assistant verschwindet nach der oben eingestellten Zeit.
             <details><summary>English · Français</summary>
 
-            **Message: actions** – Preset: a Home Assistant notification (on) and Pushover (off, "Enable" in the menu of the action). Other services such as notify.mobile_app_… can be added, "{{ title }}" and "{{ text }}" hold title and message.
+            **Message: actions** – Preset: a Home Assistant notification (on) and Pushover (off, "Enable" in the menu of the action). Other services such as notify.mobile_app_… can be added, "{{ title }}" and "{{ text }}" hold title and message. The Home Assistant notification disappears after the time set above.
 
-            **Message : actions** – Prédéfini : une notification Home Assistant (activée) et Pushover (désactivé, « Activer » dans le menu de l'action). D'autres services comme notify.mobile_app_… peuvent être ajoutés, « {{ title }} » et « {{ text }} » contiennent le titre et le message.
+            **Message : actions** – Prédéfini : une notification Home Assistant (activée) et Pushover (désactivé, « Activer » dans le menu de l'action). D'autres services comme notify.mobile_app_… peuvent être ajoutés, « {{ title }} » et « {{ text }} » contiennent le titre et le message. La notification Home Assistant disparaît après le délai réglé plus haut.
             </details>
           default:
             - action: notify.persistent_notification
               data:
                 title: "{{ title }}"
                 message: "{{ text }}"
+                data:
+                  notification_id: "{{ notification_id }}"
             - action: notify.pushover
               enabled: false
               continue_on_error: true
@@ -615,9 +635,10 @@ blueprint:
                 - label: Dringend / Urgent / Urgence
                   value: urgent
 
-# parallel: a reminder held back by the door must not delay the warnings
+# parallel: a reminder held back by the door must not delay the warnings, and
+# a run that waits to remove its notification must not hold back the next one
 mode: parallel
-max: 10
+max: 30
 
 # Empty sensor inputs are found automatically. Trigger variables can not read
 # states, so each template trigger finds the operation status sensor itself:
@@ -692,6 +713,7 @@ variables:
   door_message: !input door_message
   draught_message: !input draught_message
   warning_channels: !input warning_channels
+  notification_lifetime: !input notification_lifetime
   sensor: >-
     {%- set found = namespace(entities=[]) -%}
     {%- for e in integration_entities('drooff_fireplus_v2') if e.startswith('sensor.') and 'wood_urgently_required' in (state_attr(e, 'options') or []) -%}
@@ -872,6 +894,12 @@ actions:
       # Empty inputs may arrive as null, so lists get a fallback
       media_players: "{{ c.alexa_media_players or [] }}"
       notify_entities: "{{ c.alexa_notify_entities or [] }}"
+      # each notification has its own id, so it can be removed after notification_lifetime
+      notification_id: "drooff_fireplus_v2_{{ trigger.id }}_{{ (now().timestamp() * 1000) | int }}"
+      lifetime: >-
+        {%- set q = notification_lifetime if notification_lifetime is mapping else {} -%}
+        {{ (q.days | default(0) | float(0)) * 86400 + (q.hours | default(0) | float(0)) * 3600
+           + (q.minutes | default(0) | float(0)) * 60 + (q.seconds | default(0) | float(0)) }}
   - parallel:
       # actions can not be stored in variables, so both lists are used directly
       - if:
@@ -903,3 +931,14 @@ actions:
             value_template: "{{ use_urgent }}"
         then: !input urgent_custom_actions
         else: !input custom_actions
+  # The notification in Home Assistant disappears after notification_lifetime.
+  # A restart of Home Assistant removes it anyway; reloading automations ends the
+  # wait, then the notification stays until it is dismissed.
+  - condition: template
+    value_template: "{{ lifetime | float(0) > 0 }}"
+  - delay:
+      seconds: "{{ lifetime | float(0) | round(0, 'ceil') }}"
+  - action: persistent_notification.dismiss
+    continue_on_error: true
+    data:
+      notification_id: "{{ notification_id }}"

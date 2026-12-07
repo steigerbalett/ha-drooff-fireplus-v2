@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import pytest
 import yaml
+from homeassistant.components import persistent_notification
 from homeassistant.const import CONF_HOST
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -112,6 +113,11 @@ async def test_deleted_blueprint_is_installed_again(hass: HomeAssistant) -> None
     assert installed(hass).is_file()
 
 
+def shown(calls: list[Any]) -> list[dict[str, Any]]:
+    """Return title and message of each Home Assistant notification, without its id."""
+    return [{key: value for key, value in call.data.items() if key != "data"} for call in calls]
+
+
 def notify(action: str, **data: Any) -> list[dict[str, Any]]:
     """Return a notify action as the blueprint editor creates it."""
     return [{"action": action, "data": {"title": "{{ title }}", "message": "{{ text }}", **data}}]
@@ -159,7 +165,7 @@ async def test_default_is_a_home_assistant_notification(hass: HomeAssistant) -> 
     persistent = async_mock_service(hass, "notify", "persistent_notification")
     await setup_automation(hass, {})
     await set_status(hass, "wood_required")
-    assert [call.data for call in persistent] == [{"title": "Kaminofen", "message": "Bitte Holz nachlegen."}]
+    assert shown(persistent) == [{"title": "Kaminofen", "message": "Bitte Holz nachlegen."}]
 
 
 async def test_only_urgent_notifies_by_default(hass: HomeAssistant) -> None:
@@ -170,7 +176,7 @@ async def test_only_urgent_notifies_by_default(hass: HomeAssistant) -> None:
     await wait(hass, 1)
     assert persistent == []
     await set_status(hass, "wood_urgently_required")
-    assert [call.data for call in persistent] == [{"title": "Kaminofen", "message": "Dringend Holz nachlegen!"}]
+    assert shown(persistent) == [{"title": "Kaminofen", "message": "Dringend Holz nachlegen!"}]
 
 
 async def test_all_channels_can_be_empty(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
@@ -526,7 +532,7 @@ async def test_door_open_too_long(hass: HomeAssistant) -> None:
     await setup_warnings(hass, {"required_for": {"minutes": 10}, "urgent_for": {"minutes": 10}})
     hass.states.async_set(DOOR, "on")
     await settle()
-    assert [call.data for call in persistent] == [{"title": "Kaminofen", "message": "Die Ofentür ist zu lange offen!"}]
+    assert shown(persistent) == [{"title": "Kaminofen", "message": "Die Ofentür ist zu lange offen!"}]
     hass.states.async_set(DOOR, "off")
     await settle()
     assert len(persistent) == 1
@@ -549,7 +555,7 @@ async def test_too_little_draught(hass: HomeAssistant, error: str, expected: str
     assert persistent == []
     hass.states.async_set(ERROR, error)
     await settle()
-    assert [call.data for call in persistent] == [{"title": "Fireplace", "message": expected}]
+    assert shown(persistent) == [{"title": "Fireplace", "message": expected}]
 
 
 async def test_warnings_switched_off(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
@@ -910,3 +916,59 @@ async def test_warning_while_the_reminder_is_held_back(
     change(hass, entity_id(hass, config_entry, "binary_sensor.door_open_too_long"), "on")
     await settle()
     assert [call.data["message"] for call in persistent] == ["Die Ofentür ist zu lange offen!"]
+
+
+async def test_notification_has_its_own_id(hass: HomeAssistant) -> None:
+    """The preset notification carries an id of its own, so it can be removed later."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    await setup_automation(hass, {})
+    await set_status(hass, "wood_required")
+    await set_status(hass, "regular")
+    await wait(hass, 1)
+    await set_status(hass, "wood_required")
+    ids = [call.data["data"]["notification_id"] for call in persistent]
+    assert len(ids) == 2
+    assert all(notification_id.startswith("drooff_fireplus_v2_required_") for notification_id in ids)
+    assert ids[0] != ids[1]
+
+
+async def setup_notifications(hass: HomeAssistant) -> dict[str, Any]:
+    """Set up the real Home Assistant notifications and return them."""
+    assert await async_setup_component(hass, "persistent_notification", {})
+    assert await async_setup_component(hass, "notify", {})
+    return persistent_notification._async_get_or_create_notifications(hass)  # noqa: SLF001
+
+
+async def test_notification_disappears_after_one_hour(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """By default the Home Assistant notification is removed after one hour."""
+    notifications = await setup_notifications(hass)
+    await setup_automation(hass, {})
+    await set_status(hass, "wood_required")
+    assert [n["message"] for n in notifications.values()] == ["Bitte Holz nachlegen."]
+    await tick(hass, freezer, 59)
+    assert len(notifications) == 1
+    await tick(hass, freezer, 2)
+    assert notifications == {}
+
+
+async def test_each_notification_disappears_on_its_own(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """A second notification within the hour stays until its own hour is over."""
+    notifications = await setup_notifications(hass)
+    await setup_automation(hass, {"notification_lifetime": {"minutes": 30}})
+    await set_status(hass, "wood_required")
+    await tick(hass, freezer, 20)
+    await set_status(hass, "wood_urgently_required")
+    assert len(notifications) == 2
+    await tick(hass, freezer, 11)
+    assert [n["message"] for n in notifications.values()] == ["Dringend Holz nachlegen!"]
+    await tick(hass, freezer, 20)
+    assert notifications == {}
+
+
+async def test_notification_stays_with_lifetime_zero(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """0 keeps the notification until it is dismissed, as before."""
+    notifications = await setup_notifications(hass)
+    await setup_automation(hass, {"notification_lifetime": {"hours": 0, "minutes": 0, "seconds": 0}})
+    await set_status(hass, "wood_required")
+    await tick(hass, freezer, 600)
+    assert len(notifications) == 1
