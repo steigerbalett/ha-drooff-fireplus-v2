@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.1-beta.2
+
+- To check when the fire+ asks for wood: the operation status has the new attribute **`led_status`**, the LED status exactly as the fire+ reports it (`Gelb` = wood required, `Gelb blinkt` = urgent, …). The history of Home Assistant shows it next to the stove and its web app.
+- The **diagnostics** list the last 100 changes of the LED status with time, temperature, max. and target temperature, air slider, door, wood load and the raw panel values at that moment.
+- An LED status the integration does not know is logged once as a warning, the operation status shows *unknown*. Spaces around the LED status are ignored.
+
 ## 2026.12.1-beta.1
 
 - Blueprint: the notification **"Holz nachlegen" / "Dringend Holz nachlegen" disappears when the door is opened**, not only after the set time. New setting *Benachrichtigung beim Öffnen der Tür entfernen* / *Remove the notification when the door is opened* at the top of the blueprint (on by default). It reacts to the sensor *Door open* (firmware 2.4 or newer) and to a reload in the event log of the fire+ (sensor *Last reload*), so a door opened and closed between two polls counts too. It also works when the time is set to 0. The warnings *door open too long* and *too little draught* still disappear only after the set time.

@@ -63,7 +63,7 @@ If the fire+ keeps its default hostname "fire", Home Assistant usually discovers
 
 The host name of the fire+ often resolves to IPv6 addresses too. Over IPv6 the fire+ answers with its Wi-Fi setup portal instead of the web app, and browsers prefer IPv6, so `http://fire` or `http://fire.local` in a browser may show that portal. The integration therefore uses IPv4 by default (*Force IPv4*), and *Visit* on the device page links to the IPv4 address of the fire+. In the browser, open the web app with this IPv4 address.
 
-Diagnostics (parsed values and the raw responses of the fire+, host and serial number removed) can be downloaded on the device page for bug reports.
+Diagnostics (parsed values and the raw responses of the fire+, host and serial number removed) can be downloaded on the device page for bug reports. They also list the last 100 changes of the LED status with time, temperature, air slider, door and the raw panel values at that moment.
 
 ## Entities
 
@@ -84,7 +84,7 @@ Like the fire+ web application, the integration refuses changes while the fire+ 
 | `Air slider position`     | Sensor | Position of the air slider in percent                         |
 | `Draught`                 | Sensor | Chimney draught in Pa                                         |
 | `Heating progress`        | Sensor | Heating progress in percent (only available while `HEATING`)  |
-| `Operation status`        | Sensor | Operation status of the fireplace, shown in the language of Home Assistant. The states (for automations) are:<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Up to version 1.5 the states were upper-case (`REGULAR`, …). Automations and scripts that compare them have to be changed to the lower-case states. |
+| `Operation status`        | Sensor | Operation status of the fireplace, shown in the language of Home Assistant. The states (for automations) are:<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Attribute `led_status`: the LED status as the fire+ reports it (`Gelb` = wood required, `Gelb blinkt` = urgent, …), to compare with the stove and its web app.<br><br>Up to version 1.5 the states were upper-case (`REGULAR`, …). Automations and scripts that compare them have to be changed to the lower-case states. |
 | `Temperature`             | Sensor | Temperature inside the combustion chamber in °C, or in °F with the US customary unit system or when °F is chosen in the settings of the entity (also the attribute `max_temperature`) |
 | `Target temperature`      | Sensor | Target Temperature inside the combustion chamber in °C        |
 | `Recommended wood load`   | Sensor | Recommended amount of wood to add in kg (only recent devices) |

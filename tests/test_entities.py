@@ -136,6 +136,24 @@ async def test_wood_required(
     await setup_integration(hass, config_entry)
     state = hass.states.get(entity_id(hass, config_entry, "sensor.operation_status"))
     assert state.state == expected
+    assert state.attributes["led_status"] == led
+
+
+async def test_unknown_led_status(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """An LED status that is not known shows "unknown", keeps the reported value and is logged."""
+    panel = list(PANEL_V2_4)
+    panel[8] = "Blau"
+    mock_fireplus(aioclient_mock, panel=panel)
+    await setup_integration(hass, config_entry)
+    state = hass.states.get(entity_id(hass, config_entry, "sensor.operation_status"))
+    assert state.state == "unknown"
+    assert state.attributes["led_status"] == "Blau"
+    assert "Unknown LED status of the fire+: 'Blau'" in caplog.text
 
 
 async def test_set_burn_rate(

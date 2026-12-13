@@ -109,6 +109,8 @@ SENSORS: tuple[FireplusSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.ENUM,
         options=[status.name.lower() for status in FireplusOperationStatus],
         value_fn=lambda data: data.operation_status.name.lower(),
+        # the LED status as reported, to compare with the stove and its web app
+        attributes_fn=lambda data: {"led_status": data.led_status},
     ),
     FireplusSensorEntityDescription(
         key="operating_time",

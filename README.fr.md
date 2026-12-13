@@ -63,7 +63,7 @@ Si le fire+ garde son nom d'hôte par défaut « fire », Home Assistant le déc
 
 Le nom d'hôte du fire+ se résout souvent aussi en adresses IPv6. En IPv6, le fire+ répond avec son portail de configuration Wi-Fi au lieu de l'application web, et les navigateurs préfèrent IPv6 : `http://fire` ou `http://fire.local` dans un navigateur peut donc afficher ce portail. L'intégration utilise donc IPv4 par défaut (*Forcer IPv4*), et *Visiter* sur la page de l'appareil renvoie vers l'adresse IPv4 du fire+. Dans le navigateur, ouvrez l'application web avec cette adresse IPv4.
 
-Les diagnostics (valeurs analysées et réponses brutes du fire+, sans l'hôte ni le numéro de série) peuvent être téléchargés sur la page de l'appareil pour les rapports de bogue.
+Les diagnostics (valeurs analysées et réponses brutes du fire+, sans l'hôte ni le numéro de série) peuvent être téléchargés sur la page de l'appareil pour les rapports de bogue. Ils contiennent aussi les 100 derniers changements de l'état de la LED avec l'heure, la température, le registre d'air, la porte et les valeurs brutes du panneau à ce moment.
 
 ## Entités
 
@@ -86,7 +86,7 @@ Comme l'application web du fire+, l'intégration refuse les modifications tant q
 | `Position du registre d'air`   | Sensor | Position du registre d'air en pour cent                       |
 | `Tirage`                       | Sensor | Tirage de la cheminée en Pa                                   |
 | `Progression de l'allumage`    | Sensor | Progression de l'allumage en pour cent (uniquement pendant `heating`) |
-| `État de fonctionnement`       | Sensor | État de fonctionnement du poêle, affiché dans la langue de Home Assistant. Les états (pour les automatisations) sont :<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Jusqu'à la version 1.5, les états étaient en majuscules (`REGULAR`, …). Les automatisations et scripts qui les comparent doivent être adaptés aux états en minuscules. |
+| `État de fonctionnement`       | Sensor | État de fonctionnement du poêle, affiché dans la langue de Home Assistant. Les états (pour les automatisations) sont :<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Attribut `led_status` : l'état de la LED tel que le fire+ le signale (`Gelb` = recharger du bois, `Gelb blinkt` = urgence, …), pour comparer avec le poêle et son application web.<br><br>Jusqu'à la version 1.5, les états étaient en majuscules (`REGULAR`, …). Les automatisations et scripts qui les comparent doivent être adaptés aux états en minuscules. |
 | `Température`                  | Sensor | Température dans la chambre de combustion en °C, ou en °F avec le système d'unités américain ou si °F est choisi dans les paramètres de l'entité (aussi l'attribut `max_temperature`) |
 | `Température cible`            | Sensor | Température cible dans la chambre de combustion en °C         |
 | `Charge de bois recommandée`   | Sensor | Quantité de bois recommandée à ajouter en kg (uniquement les appareils récents) |

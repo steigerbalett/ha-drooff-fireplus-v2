@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -12,7 +13,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import FireplusApiClientError, FireplusUpdateResult
+from .api import FireplusApiClientError, FireplusOperationStatus, FireplusUpdateResult
 from .const import BUG_REPORT_URL, DOMAIN, LOGGER, UPDATE_FAILED_MSG
 from .statistics import FireplusStatistics, parse_events
 
@@ -32,6 +33,9 @@ STATISTICS_SAVE_DELAY = 30
 # Like the web app: warn when the door is open longer than 5 minutes while the stove is hotter than 40 °C
 DOOR_OPEN_TEMPERATURE = 40
 DOOR_OPEN_TOO_LONG = timedelta(minutes=5)
+
+# Number of LED status changes kept for the diagnostics, enough for a few fires
+STATUS_HISTORY_LENGTH = 100
 
 # Without an enabled update sensor, the update status is only read this often for the notices
 UPDATE_NOTICE_INTERVAL = timedelta(minutes=10)
@@ -97,6 +101,9 @@ class FireplusDataUpdateCoordinator(DataUpdateCoordinator):
         self._versions: dict[str, str | None] | None = None
         # When the fire+ was shut down from Home Assistant
         self.shut_down_at: datetime | None = None
+        # Last changes of the LED status with the values at that moment, for the diagnostics
+        self.status_history: deque[dict[str, Any]] = deque(maxlen=STATUS_HISTORY_LENGTH)
+        self._unknown_led_status: set[str] = set()
         super().__init__(
             hass,
             logger=LOGGER,
@@ -123,6 +130,7 @@ class FireplusDataUpdateCoordinator(DataUpdateCoordinator):
                     raise UpdateFailed(exception) from exception
             else:
                 self._track_door(data)
+                self._track_status(data)
                 self._track_versions(data)
                 self._track_shut_down()
                 return data
@@ -145,6 +153,28 @@ class FireplusDataUpdateCoordinator(DataUpdateCoordinator):
             # identical responses of the fire+ do not update the entities, so do it here
             if self.data is not None and data == self.data:
                 self.async_update_listeners()
+
+    def _track_status(self, data: FireplusResponse) -> None:
+        """Remember changes of the LED status and report LED states that are not known."""
+        if data.operation_status is FireplusOperationStatus.UNKNOWN and data.led_status not in self._unknown_led_status:
+            self._unknown_led_status.add(data.led_status)
+            LOGGER.warning("Unknown LED status of the fire+: %r, please report it", data.led_status)
+        if self.status_history and self.status_history[-1]["led_status"] == data.led_status:
+            return
+        self.status_history.append(
+            {
+                "time": dt_util.utcnow().isoformat(),
+                "led_status": data.led_status,
+                "operation_status": data.operation_status.name,
+                "temperature": data.temperature,
+                "max_temperature": data.max_temperature,
+                "target_temperature": data.target_temperature,
+                "air_slider": data.air_slider,
+                "door_open": data.door_open,
+                "weight": data.weight,
+                "panel": data.raw[0],
+            }
+        )
 
     def _track_versions(self, data: FireplusResponse) -> None:
         """Show a notice when the software of the fire+ has changed since it was last seen."""

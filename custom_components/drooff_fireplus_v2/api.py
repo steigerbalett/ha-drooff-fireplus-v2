@@ -265,6 +265,8 @@ class FireplusResponse:
     air_slider: float
     chimney_draught: float
     operation_status: FireplusOperationStatus
+    # LED status as the fire+ reports it (panel value 8), e.g. "Gelb blinkt"
+    led_status: str
     error: FireplusError
     error_code: int
     count: int
@@ -312,7 +314,8 @@ class FireplusResponse:
             self.temperature = int(panel_values[5])
             self.air_slider = float(panel_values[6])
             self.chimney_draught = float(panel_values[7])
-            self.operation_status = _get_operation_status(panel_values[8])
+            self.led_status = panel_values[8].strip()
+            self.operation_status = _get_operation_status(self.led_status)
             self.error = _get_error(int(panel_values[9]))
             self.error_code = int(panel_values[9])
 

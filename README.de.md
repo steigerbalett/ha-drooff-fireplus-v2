@@ -63,7 +63,7 @@ Behält der fire+ seinen Standard-Hostnamen „fire“, findet Home Assistant ih
 
 Der Hostname des fire+ löst oft auch auf IPv6-Adressen auf. Über IPv6 antwortet der fire+ mit seinem WLAN-Einrichtungsportal statt mit der Webapp, und Browser bevorzugen IPv6. `http://fire` oder `http://fire.local` im Browser zeigt deshalb unter Umständen dieses Portal. Die Integration nutzt daher standardmäßig IPv4 (*IPv4 erzwingen*), und *Besuchen* auf der Geräteseite verlinkt auf die IPv4-Adresse des fire+. Im Browser die Webapp mit dieser IPv4-Adresse öffnen.
 
-Die Diagnose (ausgewertete Werte und die Rohantworten des fire+, ohne Host und Seriennummer) lässt sich für Fehlerberichte auf der Geräteseite herunterladen.
+Die Diagnose (ausgewertete Werte und die Rohantworten des fire+, ohne Host und Seriennummer) lässt sich für Fehlerberichte auf der Geräteseite herunterladen. Sie enthält auch die letzten 100 Wechsel des LED-Status mit Zeit, Temperatur, Luftschieber, Tür und den Rohwerten des Panels in diesem Moment.
 
 ## Entitäten
 
@@ -84,7 +84,7 @@ Wie die fire+ Webapp lehnt die Integration Änderungen ab, solange der fire+ nic
 | `Luftschieberposition` | Sensor | Stellung des Luftschiebers in Prozent |
 | `Feinzug` | Sensor | Kaminzug in Pa |
 | `Anheizfortschritt` | Sensor | Fortschritt des Anheizens in Prozent (nur beim Anheizen verfügbar) |
-| `Betriebsstatus` | Sensor | Betriebszustand des Ofens, angezeigt in der Sprache von Home Assistant. Die Werte (für Automationen) sind:<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Bis Version 1.5 waren die Werte großgeschrieben (`REGULAR`, …). Automationen und Skripte, die sie vergleichen, müssen auf die kleingeschriebenen Werte umgestellt werden. |
+| `Betriebsstatus` | Sensor | Betriebszustand des Ofens, angezeigt in der Sprache von Home Assistant. Die Werte (für Automationen) sind:<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Attribut `led_status`: der LED-Status, wie ihn der fire+ meldet (`Gelb` = Holz nachlegen, `Gelb blinkt` = dringend, …), zum Vergleich mit dem Ofen und seiner Webapp.<br><br>Bis Version 1.5 waren die Werte großgeschrieben (`REGULAR`, …). Automationen und Skripte, die sie vergleichen, müssen auf die kleingeschriebenen Werte umgestellt werden. |
 | `Temperatur` | Sensor | Temperatur im Brennraum in °C, in °F beim US-Einheitensystem oder wenn in den Einstellungen der Entität °F gewählt ist (auch das Attribut `max_temperature`) |
 | `Zieltemperatur` | Sensor | Zieltemperatur im Brennraum in °C |
 | `Empfohlene Holzauflage` | Sensor | Empfohlene Holzmenge zum Nachlegen in kg (nur neuere Geräte) |
