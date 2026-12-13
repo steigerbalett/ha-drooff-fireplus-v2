@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.1-beta.1
+
+- Blueprint: the notification **"Holz nachlegen" / "Dringend Holz nachlegen" disappears when the door is opened**, not only after the set time. New setting *Benachrichtigung beim Öffnen der Tür entfernen* / *Remove the notification when the door is opened* at the top of the blueprint (on by default). It reacts to the sensor *Door open* (firmware 2.4 or newer) and to a reload in the event log of the fire+ (sensor *Last reload*), so a door opened and closed between two polls counts too. It also works when the time is set to 0. The warnings *door open too long* and *too little draught* still disappear only after the set time.
+- Like the time, this applies to the preset action *notify.persistent_notification* with its `notification_id`. Existing automations get the setting switched on; an unchanged copy of the blueprint is updated automatically.
+
 ## 2026.12.0
 
 - **New version numbers** like Home Assistant: year.month.number (2026.12.0, 2026.12.1, …, 2027.1.0). Home Assistant and HACS see 2026.12.0 as newer than every 2.0.x version, the update is offered as usual. Betas are named like `2026.12.1-beta.1`. The integration stays *Drooff fire+ V2*.

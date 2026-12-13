@@ -11,7 +11,7 @@ blueprint:
     Vous rappelle quand le fire+ demande du bois et avertit si la porte reste ouverte trop longtemps ou si le tirage est trop faible. « Recharger du bois » et « Recharger du bois d'urgence » ont leurs propres actions : messages (Home Assistant, Pushover, application mobile, …), annonces Echo et autres actions. Par défaut, seule l'urgence notifie. Juste après avoir rechargé, le rappel reste muet. L'intégration installe et met à jour ce fichier ; s'il est modifié, les modifications sont conservées et il n'est plus mis à jour.
     </details>
   domain: automation
-  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2026.12.0/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
+  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2026.12.1-beta.1/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
   author: Drooff fire+ integration
   homeassistant:
     min_version: "2026.3.0"
@@ -68,6 +68,19 @@ blueprint:
         seconds: 0
       selector:
         duration:
+    dismiss_on_door:
+      name: Benachrichtigung beim Öffnen der Tür entfernen
+      description: |-
+        Die Benachrichtigung "Holz nachlegen" oder "Dringend Holz nachlegen" in Home Assistant verschwindet, sobald die Tür geöffnet wird (Sensor "Tür offen") oder der fire+ ein Nachlegen meldet (Sensor "Zuletzt nachgelegt"), auch vor der oben eingestellten Zeit. Gilt wie diese für die vorbelegte Aktion.
+        <details><summary>English · Français</summary>
+
+        **Remove the notification when the door is opened** – The Home Assistant notification "wood required" or "wood urgently required" disappears as soon as the door is opened (sensor "Door open") or the fire+ reports a reload (sensor "Last reload"), also before the time set above. Like that time, it applies to the preset action.
+
+        **Retirer la notification à l'ouverture de la porte** – La notification Home Assistant « Recharger du bois » ou « Recharger du bois d'urgence » disparaît dès que la porte est ouverte (capteur « Porte ouverte ») ou que le fire+ signale un rechargement (capteur « Dernier rechargement »), même avant le délai réglé plus haut. Comme ce délai, elle s'applique à l'action prédéfinie.
+        </details>
+      default: true
+      selector:
+        boolean:
     section:
       name: Holz nachlegen
       icon: mdi:fireplace
@@ -714,6 +727,7 @@ variables:
   draught_message: !input draught_message
   warning_channels: !input warning_channels
   notification_lifetime: !input notification_lifetime
+  dismiss_on_door: !input dismiss_on_door
   sensor: >-
     {%- set found = namespace(entities=[]) -%}
     {%- for e in integration_entities('drooff_fireplus_v2') if e.startswith('sensor.') and 'wood_urgently_required' in (state_attr(e, 'options') or []) -%}
@@ -900,6 +914,12 @@ actions:
         {%- set q = notification_lifetime if notification_lifetime is mapping else {} -%}
         {{ (q.days | default(0) | float(0)) * 86400 + (q.hours | default(0) | float(0)) * 3600
            + (q.minutes | default(0) | float(0)) * 60 + (q.seconds | default(0) | float(0)) }}
+      # "wood required" and "urgent" also disappear when the door is opened or a reload is
+      # reported; the event log catches a door opened and closed between two polls
+      dismiss_door: >-
+        {{ dismiss_on_door | bool(true) and trigger.id in ['required', 'urgent']
+           and (door_open_entity != '' or reload_entity != '') }}
+      reload_before: "{{ states(reload_entity) if reload_entity else '' }}"
   - parallel:
       # actions can not be stored in variables, so both lists are used directly
       - if:
@@ -931,13 +951,41 @@ actions:
             value_template: "{{ use_urgent }}"
         then: !input urgent_custom_actions
         else: !input custom_actions
-  # The notification in Home Assistant disappears after notification_lifetime.
+  # The notification in Home Assistant disappears after notification_lifetime and,
+  # for "wood required" and "urgent", when the door is opened or a reload is reported.
   # A restart of Home Assistant removes it anyway; reloading automations ends the
   # wait, then the notification stays until it is dismissed.
   - condition: template
-    value_template: "{{ lifetime | float(0) > 0 }}"
-  - delay:
-      seconds: "{{ lifetime | float(0) | round(0, 'ceil') }}"
+    value_template: "{{ lifetime | float(0) > 0 or dismiss_door }}"
+  - if:
+      - condition: template
+        value_template: "{{ dismiss_door and lifetime | float(0) > 0 }}"
+    then:
+      # a template trigger fires when it becomes true: a door that is already open
+      # counts once it is opened again
+      - wait_for_trigger:
+          - trigger: template
+            value_template: "{{ door_open_entity != '' and is_state(door_open_entity, 'on') }}"
+          - trigger: template
+            value_template: >-
+              {{ reload_entity != '' and states(reload_entity) not in [reload_before, 'unknown', 'unavailable'] }}
+        timeout:
+          seconds: "{{ lifetime | float(0) | round(0, 'ceil') }}"
+        continue_on_timeout: true
+    else:
+      - if:
+          - condition: template
+            value_template: "{{ dismiss_door }}"
+        then:
+          - wait_for_trigger:
+              - trigger: template
+                value_template: "{{ door_open_entity != '' and is_state(door_open_entity, 'on') }}"
+              - trigger: template
+                value_template: >-
+                  {{ reload_entity != '' and states(reload_entity) not in [reload_before, 'unknown', 'unavailable'] }}
+        else:
+          - delay:
+              seconds: "{{ lifetime | float(0) | round(0, 'ceil') }}"
   - action: persistent_notification.dismiss
     continue_on_error: true
     data:

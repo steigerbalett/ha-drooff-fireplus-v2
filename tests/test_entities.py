@@ -125,16 +125,17 @@ async def test_firmware_v1(
     assert hass.states.get(entity_id(hass, config_entry, "switch.ember_burndown")).state == "off"
 
 
-async def test_wood_urgently_required(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
+@pytest.mark.parametrize(("led", "expected"), [("Gelb", "wood_required"), ("Gelb blinkt", "wood_urgently_required")])
+async def test_wood_required(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry, led: str, expected: str
 ) -> None:
-    """The operation status shows when the fire+ urgently asks for wood."""
+    """The operation status shows when the fire+ asks for wood (yellow LED) and urgently (yellow blinking)."""
     panel = list(PANEL_V2_4)
-    panel[8] = "Gelb blinkt"
+    panel[8] = led
     mock_fireplus(aioclient_mock, panel=panel)
     await setup_integration(hass, config_entry)
     state = hass.states.get(entity_id(hass, config_entry, "sensor.operation_status"))
-    assert state.state == "wood_urgently_required"
+    assert state.state == expected
 
 
 async def test_set_burn_rate(

@@ -62,6 +62,8 @@ Die vorbelegte Benachrichtigung in Home Assistant entfernt sich nach **Benachric
 
 Entfernt wird sie von der laufenden Automation. Werden die Automationen in dieser Stunde neu geladen (zum Beispiel beim Speichern einer Automation), bleibt die Benachrichtigung, bis du sie schließt. Ein Neustart von Home Assistant entfernt ohnehin alle Benachrichtigungen.
 
+**Benachrichtigung beim Öffnen der Tür entfernen** (standardmäßig an) entfernt *Holz nachlegen* und *Dringend Holz nachlegen* außerdem, sobald die Tür des fire+ geöffnet wird (Sensor *Tür offen*, ab Firmware 2.4) oder der fire+ ein Nachlegen meldet (Sensor *Zuletzt nachgelegt*, aus seinem Ereignisprotokoll, auch wenn die Tür zwischen zwei Abfragen geöffnet und wieder geschlossen wurde). Das gilt auch, wenn die Zeit auf 0 steht. Ist die Tür beim Senden schon offen, zählt erst das nächste Öffnen. Die Warnungen *Tür zu lange offen* und *zu wenig Kaminzug* sind davon nicht betroffen.
+
 Hast du die Aktionen einer Automation vor 2026.12.0 geändert, fehlt deiner Aktion *notify.persistent_notification* noch die ID, und die Benachrichtigung bleibt. Im YAML-Modus der Aktion ergänzen:
 
 ```yaml

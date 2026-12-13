@@ -62,6 +62,8 @@ The preset Home Assistant notification removes itself after **Benachrichtigung i
 
 The running automation removes it. If automations are reloaded within that hour (for example by saving an automation), the notification stays until it is dismissed. A restart of Home Assistant removes all notifications anyway.
 
+**Benachrichtigung beim Öffnen der Tür entfernen** (*Remove the notification when the door is opened*, on by default) also removes *wood required* and *wood urgently required* as soon as the door of the fire+ is opened (sensor *Door open*, firmware 2.4 or newer) or the fire+ reports a reload (sensor *Last reload*, from its event log, also when the door was opened and closed between two polls). This also applies with the time set to 0. A door that is already open when the reminder is sent counts once it is opened again. The warnings *door open too long* and *too little draught* are not affected.
+
 If you changed the actions of an automation before 2026.12.0, your *notify.persistent_notification* action has no id yet and stays. Add it in YAML mode of the action:
 
 ```yaml

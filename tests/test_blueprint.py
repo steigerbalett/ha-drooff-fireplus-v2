@@ -972,3 +972,133 @@ async def test_notification_stays_with_lifetime_zero(hass: HomeAssistant, freeze
     await set_status(hass, "wood_required")
     await tick(hass, freezer, 600)
     assert len(notifications) == 1
+
+
+async def door_notification_test(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry, inputs: dict[str, Any]
+) -> tuple[dict[str, Any], str, str]:
+    """Set up the real notifications and one fire+, return them with the status and door sensors."""
+    notifications = await setup_notifications(hass)
+    status, door = await door_test(hass, aioclient_mock, config_entry, {"door_enabled": False, **inputs})
+    return notifications, status, door
+
+
+@pytest.mark.parametrize("status_name", ["wood_required", "wood_urgently_required"])
+async def test_notification_disappears_when_the_door_is_opened(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    status_name: str,
+) -> None:
+    """Opening the door removes "wood required" and "urgent" before the hour is over."""
+    notifications, status, door = await door_notification_test(hass, aioclient_mock, config_entry, {})
+    change(hass, status, status_name)
+    await settle()
+    assert len(notifications) == 1
+    await tick(hass, freezer, 5)
+    change(hass, door, "on")
+    await settle()
+    assert notifications == {}
+
+
+async def test_notification_disappears_when_a_reload_is_reported(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A reload in the event log (door opened and closed between two polls) removes the notification too."""
+    notifications, status, _ = await door_notification_test(hass, aioclient_mock, config_entry, {})
+    reload = entity_id(hass, config_entry, "sensor.last_reload")
+    change(hass, status, "wood_urgently_required")
+    await settle()
+    assert [n["message"] for n in notifications.values()] == ["Dringend Holz nachlegen! (2 Holzscheite)"]
+    await tick(hass, freezer, 5)
+    change(hass, reload, dt_util.utcnow().isoformat())
+    await settle()
+    assert notifications == {}
+
+
+async def test_door_removes_the_notification_with_lifetime_zero(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """With the time set to 0 the notification stays until the door is opened."""
+    notifications, status, door = await door_notification_test(
+        hass, aioclient_mock, config_entry, {"notification_lifetime": {"hours": 0, "minutes": 0, "seconds": 0}}
+    )
+    change(hass, status, "wood_required")
+    await settle()
+    await tick(hass, freezer, 600)
+    assert len(notifications) == 1
+    change(hass, door, "on")
+    await settle()
+    assert notifications == {}
+
+
+async def test_door_open_before_counts_when_opened_again(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A door already open when the reminder is sent (no hold back) only counts once it is opened again."""
+    notifications, status, door = await door_notification_test(
+        hass, aioclient_mock, config_entry, {"door_hold": {"minutes": 0}}
+    )
+    change(hass, door, "on")
+    change(hass, status, "wood_required")
+    await settle()
+    assert len(notifications) == 1
+    await tick(hass, freezer, 1)
+    assert len(notifications) == 1
+    change(hass, door, "off")
+    await settle()
+    assert len(notifications) == 1
+    change(hass, door, "on")
+    await settle()
+    assert notifications == {}
+
+
+async def test_door_keeps_the_notification_when_switched_off(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Switched off, only the time removes the notification, as before."""
+    notifications, status, door = await door_notification_test(
+        hass, aioclient_mock, config_entry, {"dismiss_on_door": False}
+    )
+    change(hass, status, "wood_required")
+    await settle()
+    change(hass, door, "on")
+    await settle()
+    assert len(notifications) == 1
+    change(hass, door, "off")
+    await tick(hass, freezer, 61)
+    assert notifications == {}
+
+
+async def test_door_warning_is_not_removed_by_the_door(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The warning "door open too long" stays until its time is over."""
+    notifications = await setup_notifications(hass)
+    _, door = await door_test(hass, aioclient_mock, config_entry, {})
+    change(hass, door, "on")
+    change(hass, entity_id(hass, config_entry, "binary_sensor.door_open_too_long"), "on")
+    await settle()
+    change(hass, door, "off")
+    await settle()
+    change(hass, door, "on")
+    await settle()
+    assert [n["message"] for n in notifications.values()] == ["Die Ofentür ist zu lange offen!"]
+    await tick(hass, freezer, 61)
+    assert notifications == {}
