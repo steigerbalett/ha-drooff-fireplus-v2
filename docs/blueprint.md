@@ -46,7 +46,9 @@ Every channel is optional, a single one is enough (e.g. Echo only or Pushover on
 
 ## When a reminder is sent
 
-**Melden, wenn "Holz nachlegen" seit** (*Notify when "wood required" has been shown for*) and **Melden, wenn "Dringend" seit** (*Notify when "urgent" has been shown for*) set how long the fire+ must show the status without a break before the actions run, e.g. 10 minutes. All channels of the section then run together. If wood is added before, or the status changes in between, nothing is sent and the time starts again with the next request. 0 (default) = right away.
+**Melden, wenn "Holz nachlegen" seit** (*Notify when "wood required" has been shown for*) and **Melden, wenn "Dringend" seit** (*Notify when "urgent" has been shown for*) set how long the fire+ must show the status without a break before the actions run, e.g. 10 minutes. All channels of the section then run together. If wood is added before, or the status changes in between, nothing is sent and the time starts again with the next request. *Wood required* waits 3 minutes by default, so a short yellow phase (e.g. while reheating after adding wood) stays silent; the fire+ switches to *urgent* after about 5 minutes, so longer times only notify *urgent*. *Urgent* notifies right away by default. 0 = right away.
+
+**Erst melden, wenn die Temperatur so weit unter der Zieltemperatur liegt** (*Notify only when the temperature is this far below the target temperature*, section *Erst melden, wenn die Temperatur gefallen ist*) also waits until the sensor *Temperature* is this many degrees below the sensor *Target temperature* (firmware 2.4 or newer). It applies to *wood required* and *urgent*; if the fire+ shows another status first, nothing is sent. Without a target temperature it does not wait. A large value can hold *urgent* back until the stove goes out. 0 (default) = off.
 
 Until 2.0.8 each channel had its own delay. Those settings are no longer used: existing automations keep working, but send right away until you set the time of the section.
 

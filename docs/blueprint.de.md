@@ -46,7 +46,9 @@ Jeder Kanal ist optional, ein einziger reicht, z. B. nur Echo oder nur Pushover.
 
 ## Wann erinnert wird
 
-**Melden, wenn „Holz nachlegen“ seit** und **Melden, wenn „Dringend“ seit** legen fest, wie lange der fire+ den Status ununterbrochen anzeigen muss, bevor die Aktionen laufen, z. B. 10 Minuten. Dann laufen alle Kanäle des Bereichs zusammen. Wird vorher nachgelegt oder wechselt der Status zwischendurch, kommt nichts, und die Zeit beginnt bei der nächsten Anforderung neu. 0 (Standard) = sofort.
+**Melden, wenn „Holz nachlegen“ seit** und **Melden, wenn „Dringend“ seit** legen fest, wie lange der fire+ den Status ununterbrochen anzeigen muss, bevor die Aktionen laufen, z. B. 10 Minuten. Dann laufen alle Kanäle des Bereichs zusammen. Wird vorher nachgelegt oder wechselt der Status zwischendurch, kommt nichts, und die Zeit beginnt bei der nächsten Anforderung neu. „Holz nachlegen“ wartet standardmäßig 3 Minuten, so bleibt ein kurzes Gelb (z. B. beim Nachheizen nach dem Nachlegen) stumm; nach etwa 5 Minuten wechselt der fire+ zu „Dringend“, längere Zeiten melden daher nur noch „Dringend“. „Dringend“ meldet standardmäßig sofort. 0 = sofort.
+
+**Erst melden, wenn die Temperatur so weit unter der Zieltemperatur liegt** (Bereich *Erst melden, wenn die Temperatur gefallen ist*) wartet zusätzlich, bis der Sensor *Temperatur* so viele Grad unter dem Sensor *Zieltemperatur* liegt (ab Firmware 2.4). Das gilt für „Holz nachlegen“ und „Dringend“; zeigt der fire+ vorher einen anderen Status, kommt nichts. Ohne Zieltemperatur wird nicht gewartet. Ein großer Wert kann „Dringend“ zurückhalten, bis der Ofen ausgeht. 0 (Standard) = aus.
 
 Bis 2.0.8 hatte jeder Kanal eine eigene Verzögerung. Diese Einstellungen werden nicht mehr verwendet: bestehende Automationen laufen weiter, melden aber sofort, bis die Zeit des Bereichs eingestellt ist.
 

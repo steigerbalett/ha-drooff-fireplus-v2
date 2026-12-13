@@ -11,7 +11,7 @@ blueprint:
     Vous rappelle quand le fire+ demande du bois et avertit si la porte reste ouverte trop longtemps ou si le tirage est trop faible. « Recharger du bois » et « Recharger du bois d'urgence » ont leurs propres actions : messages (Home Assistant, Pushover, application mobile, …), annonces Echo et autres actions. Par défaut, seule l'urgence notifie. Juste après avoir rechargé, le rappel reste muet. L'intégration installe et met à jour ce fichier ; s'il est modifié, les modifications sont conservées et il n'est plus mis à jour.
     </details>
   domain: automation
-  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2026.12.1-beta.2/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
+  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2026.12.1-beta.3/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
   author: Drooff fire+ integration
   homeassistant:
     min_version: "2026.3.0"
@@ -110,16 +110,16 @@ blueprint:
         required_for:
           name: Melden, wenn "Holz nachlegen" seit
           description: |-
-            Die Aktionen laufen erst, wenn der fire+ so lange ununterbrochen "Holz nachlegen" anzeigt. Wird vorher nachgelegt, kommt nichts. 0 = sofort.
+            Die Aktionen laufen erst, wenn der fire+ so lange ununterbrochen "Holz nachlegen" anzeigt. Wird vorher nachgelegt, kommt nichts. So bleibt ein kurzes Gelb, z. B. nach dem Nachheizen, stumm. Nach etwa 5 Minuten wechselt der fire+ zu "Dringend", längere Zeiten melden daher nur noch "Dringend". 0 = sofort.
             <details><summary>English · Français</summary>
 
-            Notify when "wood required" has been shown for. The actions only run once the fire+ has shown it this long without a break. Adding wood before sends nothing. 0 = right away.
+            Notify when "wood required" has been shown for. The actions only run once the fire+ has shown it this long without a break. Adding wood before sends nothing, so a short yellow phase, e.g. after reheating, stays silent. After about 5 minutes the fire+ switches to "urgent", so longer times only notify "urgent". 0 = right away.
 
-            Notifier quand « Recharger du bois » est affiché depuis. Les actions ne partent que si le fire+ l'affiche sans interruption aussi longtemps. Recharger avant n'envoie rien. 0 = immédiatement.
+            Notifier quand « Recharger du bois » est affiché depuis. Les actions ne partent que si le fire+ l'affiche sans interruption aussi longtemps. Recharger avant n'envoie rien, ainsi une courte phase jaune, p. ex. après le réchauffage, reste muette. Après environ 5 minutes, le fire+ passe à l'urgence, des délais plus longs ne notifient donc que l'urgence. 0 = immédiatement.
             </details>
           default:
             hours: 0
-            minutes: 0
+            minutes: 3
             seconds: 0
           selector:
             duration:
@@ -461,6 +461,37 @@ blueprint:
                 - integration: drooff_fireplus_v2
                   domain: sensor
                   device_class: timestamp
+    temperature_section:
+      name: Erst melden, wenn die Temperatur gefallen ist
+      icon: mdi:thermometer-chevron-down
+      description: |-
+        Zusätzlich warten, bis die Temperatur ein Stück unter der Zieltemperatur des fire+ liegt (nur neuere Geräte).
+        <details><summary>English · Français</summary>
+
+        **Notify only once the temperature has dropped** – Also wait until the temperature is some way below the target temperature of the fire+ (only recent devices).
+
+        **Notifier seulement quand la température a baissé** – Attendre en plus que la température soit un peu sous la température cible du fire+ (appareils récents uniquement).
+        </details>
+      collapsed: true
+      input:
+        temperature_drop:
+          name: Erst melden, wenn die Temperatur so weit unter der Zieltemperatur liegt
+          description: |-
+            Vergleicht die Sensoren "Temperatur" und "Zieltemperatur" des fire+. Gilt für "Holz nachlegen" und "Dringend". Zeigt der fire+ vorher einen anderen Status, kommt nichts. Ein großer Wert kann "Dringend" so lange zurückhalten, bis der Ofen ausgeht. Ohne Zieltemperatur wird nicht gewartet. In der Einheit der Temperatursensoren. 0 = aus.
+            <details><summary>English · Français</summary>
+
+            **Notify only when the temperature is this far below the target temperature** – Compares the sensors "Temperature" and "Target temperature" of the fire+. Applies to "wood required" and "urgent". If the fire+ shows another status first, nothing is sent. A large value can hold "urgent" back until the stove goes out. Without a target temperature it does not wait. In the unit of the temperature sensors. 0 = off.
+
+            **Notifier seulement quand la température est autant sous la température cible** – Compare les capteurs « Température » et « Température cible » du fire+. S'applique à « Recharger du bois » et à l'urgence. Si le fire+ affiche un autre état avant, rien n'est envoyé. Une grande valeur peut retenir l'urgence jusqu'à ce que le poêle s'éteigne. Sans température cible, il n'attend pas. Dans l'unité des capteurs de température. 0 = désactivé.
+            </details>
+          default: 0
+          selector:
+            number:
+              min: 0
+              max: 300
+              step: 5
+              unit_of_measurement: K
+              mode: box
     wood_load_section:
       name: Holzauflage in der Nachricht
       icon: mdi:scale
@@ -728,6 +759,7 @@ variables:
   warning_channels: !input warning_channels
   notification_lifetime: !input notification_lifetime
   dismiss_on_door: !input dismiss_on_door
+  temperature_drop: !input temperature_drop
   sensor: >-
     {%- set found = namespace(entities=[]) -%}
     {%- for e in integration_entities('drooff_fireplus_v2') if e.startswith('sensor.') and 'wood_urgently_required' in (state_attr(e, 'options') or []) -%}
@@ -754,6 +786,19 @@ variables:
     {%- set found.entity = e -%}
     {%- endfor -%}
     {{ reload_sensor if reload_sensor else found.entity }}
+  # of the two temperature sensors, only "Temperature" has the attribute max_temperature
+  temperature_entity: >-
+    {%- set found = namespace(entity='') -%}
+    {%- for e in fire_entities if e.startswith('sensor.') and state_attr(e, 'device_class') == 'temperature' and state_attr(e, 'max_temperature') is not none -%}
+    {%- set found.entity = e -%}
+    {%- endfor -%}
+    {{ found.entity }}
+  target_temperature_entity: >-
+    {%- set found = namespace(entity='') -%}
+    {%- for e in fire_entities if e.startswith('sensor.') and state_attr(e, 'device_class') == 'temperature' and state_attr(e, 'max_temperature') is none -%}
+    {%- set found.entity = e -%}
+    {%- endfor -%}
+    {{ found.entity }}
   door_open_entity: >-
     {%- set found = namespace(entity='') -%}
     {%- for e in fire_entities if e.startswith('binary_sensor.') and state_attr(e, 'device_class') == 'door' -%}
@@ -833,6 +878,23 @@ actions:
       {%- else -%}
       true
       {%- endif -%}
+  # Wait until the temperature is temperature_drop below the target temperature; if
+  # the fire+ changes its status in the meantime, nothing is sent. Without a value
+  # (older fire+, sensor unavailable) the reminder is not held back.
+  - if:
+      - condition: template
+        value_template: >-
+          {{ trigger.id in ['required', 'urgent'] and temperature_drop | float(0) > 0
+             and temperature_entity != '' and target_temperature_entity != '' }}
+    then:
+      - wait_template: >-
+          {%- set t = states(temperature_entity) | float(none) -%}
+          {%- set target = states(target_temperature_entity) | float(none) -%}
+          {{ states(sensor) != trigger.to_state.state or states[sensor].last_changed != trigger.to_state.last_changed
+             or t is none or target is none or target - t >= temperature_drop | float(0) }}
+        timeout:
+          hours: 3
+        continue_on_timeout: false
   # The door is open or was opened shortly before: hold the reminder back until
   # the door has been closed for door_hold. If the fire+ changes its status in
   # the meantime (the new wood burns), nothing is sent.

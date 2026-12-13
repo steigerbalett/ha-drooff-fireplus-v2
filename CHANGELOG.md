@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.1-beta.3
+
+- Blueprint: **"Holz nachlegen" waits 3 minutes** by default (*Melden, wenn "Holz nachlegen" seit*, before 0), so a short yellow phase, e.g. while reheating after adding wood, stays silent. "Dringend" still notifies right away. Automations that set their own time keep it.
+- Blueprint: new section *Erst melden, wenn die Temperatur gefallen ist* / *Notify only once the temperature has dropped*: optionally wait until the temperature is a set number of degrees **below the target temperature** of the fire+ (sensors *Temperature* and *Target temperature*, firmware 2.4 or newer). Applies to "Holz nachlegen" and "Dringend", 0 = off (default). If the status changes first, nothing is sent.
+
 ## 2026.12.1-beta.2
 
 - To check when the fire+ asks for wood: the operation status has the new attribute **`led_status`**, the LED status exactly as the fire+ reports it (`Gelb` = wood required, `Gelb blinkt` = urgent, …). The history of Home Assistant shows it next to the stove and its web app.

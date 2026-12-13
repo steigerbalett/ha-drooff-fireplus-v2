@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 BLUEPRINT = "drooff_fireplus_v2/wood_required_notification.yaml"
 STATUS = "sensor.drooff_fire_operation_status"
 KEY = "automation/wood_required_notification.yaml"
+RIGHT_AWAY = {"hours": 0, "minutes": 0, "seconds": 0}
 
 
 def installed(hass: HomeAssistant) -> Path:
@@ -123,10 +124,15 @@ def notify(action: str, **data: Any) -> list[dict[str, Any]]:
     return [{"action": action, "data": {"title": "{{ title }}", "message": "{{ text }}", **data}}]
 
 
-async def setup_automation(hass: HomeAssistant, inputs: dict[str, Any], *, required: bool = True) -> None:
+async def setup_automation(
+    hass: HomeAssistant, inputs: dict[str, Any], *, required: bool = True, default_delay: bool = False
+) -> None:
     """Install the blueprint and create an automation from it, by default with "wood required" switched on."""
     if required:
         inputs = {"required_enabled": True, **inputs}
+    # most tests check what is sent, so "wood required" notifies right away there
+    if not default_delay:
+        inputs = {"required_for": RIGHT_AWAY, **inputs}
     await async_install_blueprints(hass)
     hass.states.async_set(STATUS, "regular")
     assert await async_setup_component(
@@ -626,6 +632,7 @@ def doors_closed_long_ago(hass: HomeAssistant) -> None:
 async def setup_found_automatically(hass: HomeAssistant, inputs: dict[str, Any]) -> None:
     """Create an automation without sensors, it finds them at the fire+."""
     doors_closed_long_ago(hass)
+    inputs = {"required_for": RIGHT_AWAY, **inputs}
     await async_install_blueprints(hass)
     assert await async_setup_component(
         hass,
@@ -1102,3 +1109,91 @@ async def test_door_warning_is_not_removed_by_the_door(
     assert [n["message"] for n in notifications.values()] == ["Die Ofentür ist zu lange offen!"]
     await tick(hass, freezer, 61)
     assert notifications == {}
+
+
+async def test_wood_required_waits_three_minutes_by_default(hass: HomeAssistant) -> None:
+    """By default "wood required" notifies once it has been shown for 3 minutes, a short yellow stays silent."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    await setup_automation(hass, {}, default_delay=True)
+    await set_status(hass, "wood_required")
+    await wait(hass, 2)
+    await set_status(hass, "regular")
+    await wait(hass, 5)
+    assert persistent == []
+
+    await set_status(hass, "wood_required")
+    await wait(hass, 2)
+    assert persistent == []
+    await wait(hass, 3)
+    assert [call.data["message"] for call in persistent] == ["Bitte Holz nachlegen."]
+
+
+async def test_urgent_still_notifies_right_away_by_default(hass: HomeAssistant) -> None:
+    """The default delay is only for "wood required"."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    await setup_automation(hass, {}, default_delay=True)
+    await set_status(hass, "wood_urgently_required")
+    assert len(persistent) == 1
+
+
+async def temperature_test(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry, drop: float
+) -> tuple[list[Any], str, str]:
+    """Set up one fire+ with a target temperature of 480 degrees, return the notifications, status and temperature."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    status, _ = await door_test(hass, aioclient_mock, config_entry, {"door_enabled": False, "temperature_drop": drop})
+    assert hass.states.get(entity_id(hass, config_entry, "sensor.target_temperature")).state == "480"
+    return persistent, status, entity_id(hass, config_entry, "sensor.temperature")
+
+
+async def test_wait_until_the_temperature_dropped(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    """With a temperature drop set, the reminder waits until the temperature is that far below the target."""
+    persistent, status, temperature = await temperature_test(hass, aioclient_mock, config_entry, 50)
+    change(hass, temperature, "460")
+    change(hass, status, "wood_urgently_required")
+    await settle()
+    change(hass, temperature, "440")
+    await settle()
+    assert persistent == []
+    change(hass, temperature, "430")
+    await settle()
+    assert [call.data["message"] for call in persistent] == ["Dringend Holz nachlegen! (2 Holzscheite)"]
+
+
+async def test_temperature_already_dropped(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    """A temperature already far enough below the target sends right away."""
+    persistent, status, temperature = await temperature_test(hass, aioclient_mock, config_entry, 50)
+    change(hass, temperature, "400")
+    change(hass, status, "wood_required")
+    await settle()
+    assert len(persistent) == 1
+
+
+async def test_nothing_when_the_status_changes_before_the_temperature_dropped(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    """Wood added while waiting for the temperature: nothing is sent."""
+    persistent, status, temperature = await temperature_test(hass, aioclient_mock, config_entry, 50)
+    change(hass, temperature, "500")
+    change(hass, status, "wood_required")
+    await settle()
+    change(hass, status, "regular")
+    await settle()
+    change(hass, temperature, "400")
+    await settle()
+    assert persistent == []
+
+
+async def test_temperature_drop_off_by_default(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    """0 (default) does not look at the temperature."""
+    persistent, status, temperature = await temperature_test(hass, aioclient_mock, config_entry, 0)
+    change(hass, temperature, "479")
+    change(hass, status, "wood_urgently_required")
+    await settle()
+    assert len(persistent) == 1
