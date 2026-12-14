@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.1-beta.4
+
+- Blueprint: Echo announcements only go through the integration **Alexa Devices** (notify entities such as `notify.echo_dot_wohnzimmer_1_sprechen`, sent with `notify.send_message`), for *Holz nachlegen* and *Dringend*. The fields for *Alexa Media Player* (`media_player` devices and the type announce/TTS) are gone.
+- **If you used Alexa Media Player:** your automation keeps running, but no longer announces on the Echos. Choose the Echos again in *Echo: Geräte (Alexa Devices)*.
+
 ## 2026.12.1-beta.3
 
 - Blueprint: **"Holz nachlegen" waits 3 minutes** by default (*Melden, wenn "Holz nachlegen" seit*, before 0), so a short yellow phase, e.g. while reheating after adding wood, stays silent. "Dringend" still notifies right away. Automations that set their own time keep it.

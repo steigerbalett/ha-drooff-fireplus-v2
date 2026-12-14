@@ -55,7 +55,7 @@ Bis 2.0.8 hatte jeder Kanal eine eigene Verzögerung. Diese Einstellungen werden
 | Kanal | Eingaben | Aufruf |
 |---|---|---|
 | Nachricht | Aktionen, vorbelegt mit einer Benachrichtigung in Home Assistant (`notify.persistent_notification`, eingeschaltet) und Pushover (`notify.pushover`, ausgeschaltet) | wie eingetragen |
-| Echo | Geräte von *Alexa Media Player* (HACS) mit Art „Ansage“ oder „TTS“; Notify-Entitäten von *Alexa Devices* (z. B. `notify.kueche_announce`); eigener Ansagetext | `notify.alexa_media`; `notify.send_message` |
+| Echo | Notify-Entitäten der Integration *Alexa Devices* (z. B. `notify.echo_dot_wohnzimmer_1_sprechen`); eigener Ansagetext | `notify.send_message` |
 | Weitere Aktionen | Beliebige Aktionen, die Variablen `title` und `text` enthalten Titel und Nachricht | wie eingetragen |
 
 ### Benachrichtigung in Home Assistant verschwindet nach einer Stunde

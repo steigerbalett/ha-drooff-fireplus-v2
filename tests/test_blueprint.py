@@ -242,7 +242,6 @@ async def test_pushover_preset_switched_on(
         {
             "notify_actions": None,
             "custom_actions": None,
-            "alexa_media_players": None,
             "alexa_notify_entities": ["notify.kitchen_announce"],
             "notify_delay": None,
             "echo_delay": None,
@@ -282,14 +281,14 @@ async def test_notification_only(hass: HomeAssistant, caplog: pytest.LogCaptureF
 async def test_all_channels_once_the_status_held(hass: HomeAssistant) -> None:
     """With "notify when wood required has been shown for", every channel waits until the status held that long."""
     pushover = async_mock_service(hass, "notify", "pushover")
-    alexa = async_mock_service(hass, "notify", "alexa_media")
+    alexa = async_mock_service(hass, "notify", "send_message")
     lights = async_mock_service(hass, "light", "turn_on")
     await setup_automation(
         hass,
         {
             "required_for": {"minutes": 10},
             "notify_actions": notify("notify.pushover", data={"priority": 1}),
-            "alexa_media_players": ["media_player.kitchen"],
+            "alexa_notify_entities": ["notify.echo_dot_wohnzimmer_1_sprechen"],
             "echo_message": "Holz bitte",
             "custom_actions": [{"action": "light.turn_on", "data": {"entity_id": "light.hall", "flash": "short"}}],
         },
@@ -302,7 +301,7 @@ async def test_all_channels_once_the_status_held(hass: HomeAssistant) -> None:
 
     await wait(hass, 10)
     assert pushover[0].data == {"title": "Kaminofen", "message": "Bitte Holz nachlegen.", "data": {"priority": 1}}
-    assert alexa[0].data == {"target": ["media_player.kitchen"], "message": "Holz bitte", "data": {"type": "announce"}}
+    assert alexa[0].data == {"entity_id": ["notify.echo_dot_wohnzimmer_1_sprechen"], "message": "Holz bitte"}
     assert len(lights) == 1
 
 
@@ -1197,3 +1196,21 @@ async def test_temperature_drop_off_by_default(
     change(hass, status, "wood_urgently_required")
     await settle()
     assert len(persistent) == 1
+
+
+async def test_inputs_of_alexa_media_player_are_ignored(hass: HomeAssistant) -> None:
+    """Automations that still have the removed Alexa Media Player inputs keep working, without notify.alexa_media."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    alexa_media = async_mock_service(hass, "notify", "alexa_media")
+    await setup_automation(
+        hass,
+        {
+            "alexa_media_players": ["media_player.kitchen"],
+            "alexa_media_type": "tts",
+            "urgent_alexa_media_players": ["media_player.kitchen"],
+            "urgent_alexa_media_type": "announce",
+        },
+    )
+    await set_status(hass, "wood_urgently_required")
+    assert len(persistent) == 1
+    assert alexa_media == []

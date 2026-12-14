@@ -11,7 +11,7 @@ blueprint:
     Vous rappelle quand le fire+ demande du bois et avertit si la porte reste ouverte trop longtemps ou si le tirage est trop faible. « Recharger du bois » et « Recharger du bois d'urgence » ont leurs propres actions : messages (Home Assistant, Pushover, application mobile, …), annonces Echo et autres actions. Par défaut, seule l'urgence notifie. Juste après avoir rechargé, le rappel reste muet. L'intégration installe et met à jour ce fichier ; s'il est modifié, les modifications sont conservées et il n'est plus mis à jour.
     </details>
   domain: automation
-  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2026.12.1-beta.3/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
+  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2026.12.1-beta.4/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
   author: Drooff fire+ integration
   homeassistant:
     min_version: "2026.3.0"
@@ -178,34 +178,15 @@ blueprint:
                   sound: pushover
           selector:
             action: {}
-        alexa_media_players:
-          name: "Echo: Geräte (Alexa Media Player)"
-          default: []
-          selector:
-            entity:
-              filter:
-                - integration: alexa_media
-                  domain: media_player
-              multiple: true
-        alexa_media_type:
-          name: "Echo: Art (Alexa Media Player)"
-          default: announce
-          selector:
-            select:
-              options:
-                - label: Ansage / Announce / Annonce
-                  value: announce
-                - label: TTS
-                  value: tts
         alexa_notify_entities:
-          name: "Echo: Notify-Entitäten (Alexa Devices)"
+          name: "Echo: Geräte (Alexa Devices)"
           description: |-
-            z. B. notify.kueche_announce
+            Die Notify-Entitäten der Echos aus der Integration Alexa Devices, z. B. notify.echo_dot_wohnzimmer_1_sprechen. Gesendet wird mit notify.send_message.
             <details><summary>English · Français</summary>
 
-            **Echo: notify entities** – e.g. notify.kitchen_announce
+            **Echo: devices (Alexa Devices)** – The notify entities of the Echos from the Alexa Devices integration, e.g. notify.echo_dot_living_room_speak. Sent with notify.send_message.
 
-            **Echo : entités de notification** – p. ex. notify.cuisine_announce
+            **Echo : appareils (Alexa Devices)** – Les entités de notification des Echo de l'intégration Alexa Devices, p. ex. notify.echo_dot_salon_parler. Envoyé avec notify.send_message.
             </details>
           default: []
           selector:
@@ -337,34 +318,15 @@ blueprint:
                   sound: siren
           selector:
             action: {}
-        urgent_alexa_media_players:
-          name: "Echo: Geräte (Alexa Media Player)"
-          default: []
-          selector:
-            entity:
-              filter:
-                - integration: alexa_media
-                  domain: media_player
-              multiple: true
-        urgent_alexa_media_type:
-          name: "Echo: Art (Alexa Media Player)"
-          default: announce
-          selector:
-            select:
-              options:
-                - label: Ansage / Announce / Annonce
-                  value: announce
-                - label: TTS
-                  value: tts
         urgent_alexa_notify_entities:
-          name: "Echo: Notify-Entitäten (Alexa Devices)"
+          name: "Echo: Geräte (Alexa Devices)"
           description: |-
-            z. B. notify.kueche_announce
+            Die Notify-Entitäten der Echos aus der Integration Alexa Devices, z. B. notify.echo_dot_wohnzimmer_1_sprechen. Gesendet wird mit notify.send_message.
             <details><summary>English · Français</summary>
 
-            **Echo: notify entities** – e.g. notify.kitchen_announce
+            **Echo: devices (Alexa Devices)** – The notify entities of the Echos from the Alexa Devices integration, e.g. notify.echo_dot_living_room_speak. Sent with notify.send_message.
 
-            **Echo : entités de notification** – p. ex. notify.cuisine_announce
+            **Echo : appareils (Alexa Devices)** – Les entités de notification des Echo de l'intégration Alexa Devices, p. ex. notify.echo_dot_salon_parler. Envoyé avec notify.send_message.
             </details>
           default: []
           selector:
@@ -836,15 +798,11 @@ variables:
   normal:
     title: !input title
     message: !input message
-    alexa_media_players: !input alexa_media_players
-    alexa_media_type: !input alexa_media_type
     alexa_notify_entities: !input alexa_notify_entities
     echo_message: !input echo_message
   urgent:
     title: !input urgent_title
     message: !input urgent_message
-    alexa_media_players: !input urgent_alexa_media_players
-    alexa_media_type: !input urgent_alexa_media_type
     alexa_notify_entities: !input urgent_alexa_notify_entities
     echo_message: !input urgent_echo_message
 
@@ -968,7 +926,6 @@ actions:
         {%- endif -%}
       echo_text: "{{ c.echo_message if c.echo_message and not is_warning else text }}"
       # Empty inputs may arrive as null, so lists get a fallback
-      media_players: "{{ c.alexa_media_players or [] }}"
       notify_entities: "{{ c.alexa_notify_entities or [] }}"
       # each notification has its own id, so it can be removed after notification_lifetime
       notification_id: "drooff_fireplus_v2_{{ trigger.id }}_{{ (now().timestamp() * 1000) | int }}"
@@ -989,16 +946,6 @@ actions:
             value_template: "{{ use_urgent }}"
         then: !input urgent_notify_actions
         else: !input notify_actions
-      - sequence:
-          - condition: template
-            value_template: "{{ media_players | length > 0 }}"
-          - action: notify.alexa_media
-            continue_on_error: true
-            data:
-              target: "{{ media_players }}"
-              message: "{{ echo_text }}"
-              data:
-                type: "{{ c.alexa_media_type or 'announce' }}"
       - sequence:
           - condition: template
             value_template: "{{ notify_entities | length > 0 }}"

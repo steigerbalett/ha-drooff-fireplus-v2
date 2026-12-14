@@ -55,7 +55,7 @@ Until 2.0.8 each channel had its own delay. Those settings are no longer used: e
 | Channel | Inputs | Action |
 |---|---|---|
 | Message (*Nachricht*) | actions, preset with a Home Assistant notification (`notify.persistent_notification`, on) and Pushover (`notify.pushover`, off) | as entered |
-| Echo | devices of *Alexa Media Player* (HACS) with type announce or TTS; notify entities of *Alexa Devices* (e.g. `notify.kitchen_announce`); own announcement text | `notify.alexa_media`; `notify.send_message` |
+| Echo | notify entities of the integration *Alexa Devices* (e.g. `notify.echo_dot_wohnzimmer_1_sprechen`); own announcement text | `notify.send_message` |
 | Other actions (*Weitere Aktionen*) | any actions, the variables `title` and `text` hold title and message | as entered |
 
 ### Notification in Home Assistant disappears after one hour
