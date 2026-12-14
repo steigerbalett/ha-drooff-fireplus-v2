@@ -81,7 +81,7 @@ data:
 
 Pushover is already prepared in **Nachricht: Aktionen** (*Message: actions*), but switched off. Choose **Enable** in the three-dot menu of the *Pushover* action. Priority and sound are under data, preset with `priority: 0` and `sound: pushover` (urgent: `priority: 1`, `sound: siren`). Switch off or delete the Home Assistant notification if you do not want it. For the mobile app or Telegram add an action such as *notify.mobile_app_…* with message `{{ text }}` and title `{{ title }}`.
 
-**Echo only:** switch off or delete both preset message actions and choose devices or notify entities under Echo.
+**Echo only:** switch off or delete both preset message actions and choose the Echos under *Echo: Geräte (Alexa Devices)* (*Echo: devices*).
 
 The preset Pushover action for *wood urgently required* in YAML, switched on:
 ```yaml

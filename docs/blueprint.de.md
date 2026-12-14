@@ -87,7 +87,7 @@ Pushover ist unter **Nachricht: Aktionen** schon vorbereitet, aber ausgeschaltet
 
 Für die Handy-App oder Telegram eine Aktion hinzufügen, z. B. *notify.mobile_app_…*, mit **Nachricht** `{{ text }}` und **Titel** `{{ title }}`.
 
-**Nur Echo:** beide vorbelegten Nachrichten-Aktionen ausschalten oder löschen und unter Echo Geräte oder Notify-Entitäten wählen.
+**Nur Echo:** beide vorbelegten Nachrichten-Aktionen ausschalten oder löschen und unter *Echo: Geräte (Alexa Devices)* die Echos wählen.
 
 Die vorbereitete Pushover-Aktion für „Dringend“ sieht eingeschaltet in YAML so aus:
 ```yaml
