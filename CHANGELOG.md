@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.1-beta.5
+
+- Card: all product pictures of the stoves are replaced by the **official cut-out pictures of DROOFF** in a higher resolution (up to 640 px high instead of 480 px with an empty border). The window of each picture (fire area) is adjusted to the new pictures.
+- The pictures are stored more efficiently: `pictures/stoves/` shrinks from about 6.5 MB to about 1.5 MB, the previews in the integration stay at about 130 KB. *Aprica 2 Speckstein*, *Aprica 2 Trend SP NatStone handpoliert* and *Imola Stahl schwarz* keep their picture, there is no new one for them yet.
+- New icon from the official DROOFF logo (sharper).
+- A picture chosen before stays in the card. To get the new picture, choose the stove again in the card editor.
+
 ## 2026.12.1-beta.4
 
 - Blueprint: Echo announcements only go through the integration **Alexa Devices** (notify entities such as `notify.echo_dot_wohnzimmer_1_sprechen`, sent with `notify.send_message`), for *Holz nachlegen* and *Dringend*. The fields for *Alexa Media Player* (`media_player` devices and the type announce/TTS) are gone.
