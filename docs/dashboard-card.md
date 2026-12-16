@@ -70,7 +70,7 @@ Everything else is detected automatically.
 | `log_weight` | `0.9` | Weight of one log in kg (converts the wood load into logs) |
 | `wall` | `chamotte` | Chamber background: `chamotte` (three fire-clay plates like in Drooff stoves), `bricks_light`, `bricks_dark` |
 | `stove_image` | – | Picture of the stove (file picker in the editor, or a URL like `/local/stove.png`). Without it the open fireplace is shown |
-| `stove_model` | – | Drooff model, sets the optimal draught range in the editor: `andalo3s`, `andalo3m`, `andalo3l`, `aprica2`, `arola`, `brunello2s`, `brunello2m`, `brunello2l`, `catania`, `forano`, `garda`, `imola`, `livera2m`, `livera2l`, `liverapm`, `liverapl`, `varese3`, `varese3w` |
+| `stove_model` | – | Drooff model, sets the optimal draught range in the editor: `andalo3s`, `andalo3m`, `andalo3l`, `aprica2`, `arola`, `brunello2s`, `brunello2m`, `brunello2l`, `catania`, `forano`, `garda`, `imola`, `livera2m`, `livera2l`, `liverapm`, `liverapl`, `varese2w`, `varese3`, `varese3w` |
 | `stove_window` | `{left: 20, top: 20, width: 60, height: 40}` | Position of the window in the picture, in percent of width/height |
 | `stove_window_radius` | `4` | Corner radius of the window in px |
 | `stove_window_soft` | `false` | Lets the edge of the window fade into the picture. Set for the pictures of Drooff chosen in the editor |

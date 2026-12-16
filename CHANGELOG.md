@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026.12.1-beta.6
+
+- Card editor: **125 more pictures** from the official DROOFF pictures to choose from, shown as further colours of the variant:
+  - *Aprica 2* (also Trend, Stahl, Trend Stahl), *Arola* and *Arola Edition*: with wood compartment door.
+  - *Aprica 2 Plus* / *Plus Trend*: with wood compartment door, with top compartment door, or both. *Aprica 2 Edition Trend*: wood compartment door with glass.
+  - *Brunello 2*, *Catania*, *Forano*: with birch handle. *Brunello 2 L* / *Groove*: with MagicBlack glass.
+  - *Livera 2 M / L* and *Livera Panorama M / L*: with oak bench, wood shelves (with doors, open, both) and kjub shelves, left or right; *Livera 2 M* also with stainless steel controls.
+- New pictures: *Imola 40* PremiumGrey and *Imola SP 60* PremiumWhite (each also with wood compartment door), *Varese 3 W* in PremiumWhite, SandStone, Speckstein and StilBeton.
+- New stove model **VARESE 2 W** (7.5 / 10.5 kW, 12 Pa) with 6 colours.
+- *Forano NatStone*: the window of the picture fits the glass again.
+- The card shows its own fire in the window of every picture, so a picture with MagicBlack glass shows a dark window when the stove is off and the flames when it burns.
+
 ## 2026.12.1-beta.5
 
 - Card: all product pictures of the stoves are replaced by the **official cut-out pictures of DROOFF** in a higher resolution (up to 640 px high instead of 480 px with an empty border). The window of each picture (fire area) is adjusted to the new pictures.

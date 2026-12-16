@@ -70,7 +70,7 @@ Alles Weitere wird automatisch erkannt.
 | `log_weight` | `0.9` | Gewicht eines Holzscheits in kg (Umrechnung der Holzauflage in Scheite) |
 | `wall` | `chamotte` | Brennraum-Hintergrund: `chamotte` (drei Schamotteplatten wie bei Drooff), `bricks_light` (Mauer hell), `bricks_dark` (Mauer dunkel) |
 | `stove_image` | – | Bild des Ofens (Dateiauswahl im Editor oder URL wie `/local/ofen.png`). Ohne Bild wird die Feuerstelle gezeigt |
-| `stove_model` | – | Drooff-Modell, setzt im Editor den optimalen Zugbereich: `andalo3s`, `andalo3m`, `andalo3l`, `aprica2`, `arola`, `brunello2s`, `brunello2m`, `brunello2l`, `catania`, `forano`, `garda`, `imola`, `livera2m`, `livera2l`, `liverapm`, `liverapl`, `varese3`, `varese3w` |
+| `stove_model` | – | Drooff-Modell, setzt im Editor den optimalen Zugbereich: `andalo3s`, `andalo3m`, `andalo3l`, `aprica2`, `arola`, `brunello2s`, `brunello2m`, `brunello2l`, `catania`, `forano`, `garda`, `imola`, `livera2m`, `livera2l`, `liverapm`, `liverapl`, `varese2w`, `varese3`, `varese3w` |
 | `stove_window` | `{left: 20, top: 20, width: 60, height: 40}` | Lage des Sichtfensters im Bild in Prozent der Breite/Höhe |
 | `stove_window_radius` | `4` | Eckenradius des Sichtfensters in px |
 | `stove_window_soft` | `false` | Lässt den Rand des Sichtfensters ins Bild übergehen. Gesetzt bei den im Editor gewählten Bildern von Drooff |
