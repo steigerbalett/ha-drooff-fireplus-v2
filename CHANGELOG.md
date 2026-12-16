@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026.12.1
+
+**Thank you, DROOFF!** Many thanks to DROOFF Kaminöfen GmbH & Co. KG for the official product pictures of their stoves and the permission to use them in this integration. The dashboard card now shows all stoves in the official pictures, with many more variants and colours.
+
+**Danke, DROOFF!** Vielen Dank an die DROOFF Kaminöfen GmbH & Co. KG für die offiziellen Produktbilder ihrer Öfen und die Erlaubnis, sie in dieser Integration zu verwenden. Die Dashboard-Karte zeigt jetzt alle Öfen in den offiziellen Bildern, mit vielen weiteren Varianten und Farben.
+
+This release brings together the betas 2026.12.1-beta.1 to beta.7. Coming from 2026.12.0:
+
+- Dashboard card 1.0.22: **official DROOFF pictures** in a higher resolution for all stoves, a sharper icon, and **125 more pictures** to choose from (wood compartment doors, birch handles, MagicBlack glass, benches and shelves of *Livera*, …). New pictures for *Imola 40*, *Imola SP 60* and *Varese 3 W*, new stove model **VARESE 2 W**. See beta.5 and beta.6 below.
+- The window of every picture is the **clear glass** of the fire door, and the fire burns **behind the printed border** of the glass. A picture with MagicBlack glass shows a dark window when the stove is off.
+- **Pictures update by themselves:** a card with a Drooff picture of an older version shows the new picture right away. Open the card in the editor and save to store it in the card. Own photos stay as they are.
+- Blueprint: the notification *Holz nachlegen* / *Dringend* **disappears when the door is opened**, *Holz nachlegen* **waits 3 minutes** by default, and you can wait until the temperature is a set number of degrees **below the target temperature**. Echo announcements go through **Alexa Devices** only (choose your Echos again if you used Alexa Media Player).
+- Operation status: new attribute `led_status`, and the diagnostics list the last 100 LED changes.
+- Unchanged copies of the blueprint are updated automatically, existing automations keep their settings.
+
 ## 2026.12.1-beta.7
 
 - Card: the window of every Drooff picture is measured again and is now the **clear glass** of the fire door, without its printed border (e.g. *Brunello 2 L*: the fire no longer reaches into the black print below the glass).
