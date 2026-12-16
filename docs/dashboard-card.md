@@ -73,8 +73,9 @@ Everything else is detected automatically.
 | `stove_model` | – | Drooff model, sets the optimal draught range in the editor: `andalo3s`, `andalo3m`, `andalo3l`, `aprica2`, `arola`, `brunello2s`, `brunello2m`, `brunello2l`, `catania`, `forano`, `garda`, `imola`, `livera2m`, `livera2l`, `liverapm`, `liverapl`, `varese2w`, `varese3`, `varese3w` |
 | `stove_window` | `{left: 20, top: 20, width: 60, height: 40}` | Position of the window in the picture, in percent of width/height |
 | `stove_window_radius` | `4` | Corner radius of the window in px |
-| `stove_window_soft` | `false` | Lets the edge of the window fade into the picture. Set for the pictures of Drooff chosen in the editor |
-| `stove_picture` | – | Picture of Drooff chosen in the editor (only used by the editor) |
+| `stove_window_soft` | `false` | Set for the pictures of Drooff chosen in the editor: the window is the clear glass, the fire lies under the printed border of the glass |
+| `stove_picture` | – | Picture of Drooff chosen in the editor |
+| `stove_picture_rev` | – | Version of that picture. If the integration brings a newer one, the card shows it at once (loaded once per browser), the editor puts it into the card, save to keep it |
 | `stove_window_debug` | `false` | Shows the window as red frame for alignment |
 | `draught_min` / `draught_max` | `-30` / `10` | Gauge scale in Pa (strong draught on the right, overpressure on the left) |
 | `draught_optimal_from` / `draught_optimal_to` | `-12` / `-20` | Optimal range in Pa (dark green). Between 0 and `draught_optimal_from` is grey, beyond `draught_optimal_to` light green, above 0 red |

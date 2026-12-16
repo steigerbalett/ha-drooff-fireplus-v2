@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.1-beta.7
+
+- Card: the window of every Drooff picture is measured again and is now the **clear glass** of the fire door, without its printed border (e.g. *Brunello 2 L*: the fire no longer reaches into the black print below the glass).
+- The fire now lies **behind the printed border of the glass**: the card draws the picture once more over the fire, with a hole for the clear glass. The fire reaches a little under the print and fades out there.
+- **New pictures after an update:** a card with a Drooff picture of an older version shows the new picture and window right away (loaded once per browser from GitHub). Open the card in the editor and save, then the new picture is stored in the card. New option `stove_picture_rev` (set by the editor).
+- Own photos keep working as before.
+
 ## 2026.12.1-beta.6
 
 - Card editor: **125 more pictures** from the official DROOFF pictures to choose from, shown as further colours of the variant:

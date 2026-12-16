@@ -73,8 +73,9 @@ Alles Weitere wird automatisch erkannt.
 | `stove_model` | – | Drooff-Modell, setzt im Editor den optimalen Zugbereich: `andalo3s`, `andalo3m`, `andalo3l`, `aprica2`, `arola`, `brunello2s`, `brunello2m`, `brunello2l`, `catania`, `forano`, `garda`, `imola`, `livera2m`, `livera2l`, `liverapm`, `liverapl`, `varese2w`, `varese3`, `varese3w` |
 | `stove_window` | `{left: 20, top: 20, width: 60, height: 40}` | Lage des Sichtfensters im Bild in Prozent der Breite/Höhe |
 | `stove_window_radius` | `4` | Eckenradius des Sichtfensters in px |
-| `stove_window_soft` | `false` | Lässt den Rand des Sichtfensters ins Bild übergehen. Gesetzt bei den im Editor gewählten Bildern von Drooff |
-| `stove_picture` | – | Im Editor gewähltes Bild von Drooff (nur für den Editor) |
+| `stove_window_soft` | `false` | Gesetzt bei den im Editor gewählten Bildern von Drooff: Das Sichtfenster ist die klare Scheibe, das Feuer liegt hinter dem Scheibendruck |
+| `stove_picture` | – | Im Editor gewähltes Bild von Drooff |
+| `stove_picture_rev` | – | Version dieses Bildes. Bringt die Integration ein neueres, zeigt die Karte es sofort (einmal pro Browser geladen), der Editor übernimmt es in die Karte, speichern genügt |
 | `stove_window_debug` | `false` | Zeigt das Sichtfenster als roten Rahmen zum Ausrichten |
 | `draught_min` / `draught_max` | `-30` / `10` | Skala des Gauges in Pa (starker Zug rechts, Überdruck links) |
 | `draught_optimal_from` / `draught_optimal_to` | `-12` / `-20` | Optimaler Bereich in Pa (dunkelgrün). Zwischen 0 und `draught_optimal_from` grau, jenseits von `draught_optimal_to` hellgrün, über 0 rot |

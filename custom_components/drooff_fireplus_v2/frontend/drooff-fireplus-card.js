@@ -6,11 +6,16 @@
  * next to the values of the fire+ combustion control. Every value can be hidden.
  */
 
-const CARD_VERSION = "1.0.21";
+const CARD_VERSION = "1.0.22";
 const DOMAIN = "drooff_fireplus_v2";
 const REPOSITORY = "https://github.com/steigerbalett/ha-drooff-fireplus-v2";
-/* share of the window on each side that fades into the picture (stove_window_soft) */
+/* share of the window on each side that fades into the picture (stove_window_soft, pictures of older versions) */
 const SOFT_EDGE = 0.15;
+/* pictures supplied with the integration: their window is the clear glass and the printed border of the glass
+   lies over the fire. The fire reaches this share of the window under the print on each side */
+const PRINT_BLEED = 0.04;
+/* revision of the supplied pictures and their windows: a card with an older one takes the new ones */
+const PICTURES_REV = 2;
 
 /* translation_key -> entity domain, plus entity_id suffixes as fallback */
 const KEYS = {
@@ -2298,6 +2303,8 @@ ha-card { overflow: hidden; container-type: inline-size; height: 100%; box-sizin
 /* never taller than the screen below the header of Home Assistant, so a phone in landscape shows the whole stove */
 .stove-img { max-width: calc((100svh - 120px) * var(--ar, 10)); margin: 0 auto; }
 .stove-img img { display: block; width: 100%; height: auto; }
+/* the picture once more over the fire, with a hole for the clear glass: the printed border of the glass stays in front */
+.stove-img img.print { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .flame-box.has-img { height: auto !important; }
 .wrap.vertical .stove-img { max-width: min(260px, calc((100svh - 120px) * var(--ar, 10))); margin: 0 auto; }
 .stove-img .win { position: absolute; overflow: hidden; background: #0b0807; }
@@ -2624,30 +2631,96 @@ class DrooffFireplusCard extends HTMLElement {
   }
 
   /* default: open fire chamber; optional: picture of a stove with the fire inside its window */
+  /* the picture to show: a supplied picture of an older version is replaced by the one of this version */
+  _stoveState() {
+    const cfg = this._config;
+    const pic = cfg.stove_window_soft && cfg.stove_picture ? stovePicture(cfg.stove_picture) : null;
+    if (!pic) return { image: cfg.stove_image, window: cfg.stove_window, print: false };
+    if (Number(cfg.stove_picture_rev || 1) >= PICTURES_REV) return { image: cfg.stove_image, window: cfg.stove_window, print: true };
+    const fresh = this._freshPicture;
+    if (fresh && fresh.id === pic[0]) return { image: fresh.dataUrl, window: pictureWindow(pic), print: true };
+    this._loadFreshPicture(pic);
+    return { image: cfg.stove_image, window: cfg.stove_window, print: false };
+  }
+
+  /* loads the new picture once per browser; saving the card in the editor stores it in the card */
+  async _loadFreshPicture(pic) {
+    if (this._freshLoading === pic[0]) return;
+    this._freshLoading = pic[0];
+    const key = `drooff-fireplus-picture-${PICTURES_REV}-${pic[0]}`;
+    let dataUrl = null;
+    try {
+      dataUrl = window.localStorage.getItem(key);
+    } catch (e) {
+      dataUrl = null;
+    }
+    if (!dataUrl) {
+      try {
+        const resp = await fetch(`${PICTURES_URL}/${pic[0]}.webp`);
+        if (!resp.ok) return;
+        dataUrl = (await processStoveImage(await resp.blob(), true)).dataUrl;
+      } catch (e) {
+        return;
+      }
+      try {
+        window.localStorage.setItem(key, dataUrl);
+      } catch (e) {
+        /* storage full: the picture is loaded again next time */
+      }
+    }
+    if (!this._config || this._config.stove_picture !== pic[0]) return;
+    this._freshPicture = { id: pic[0], dataUrl };
+    this._built = false;
+    this._lastHtml = null;
+    this._render();
+  }
+
   _stoveHtml() {
     const cfg = this._config;
-    if (!cfg.stove_image) {
+    const st = this._stoveState();
+    if (!st.image) {
       return `<div class="stove"><canvas></canvas><div class="glass"></div><div class="door"></div><div class="hring"><div class="bg"></div><div class="glow"><div class="p"></div></div></div></div>`;
     }
-    const w = { left: 20, top: 20, width: 60, height: 40, ...(cfg.stove_window || {}) };
+    const w = { left: 20, top: 20, width: 60, height: 40, ...(st.window || {}) };
+    for (const k of ["left", "top", "width", "height"]) w[k] = Number(w[k]);
     const pct = (v) => `${Number(v)}%`;
     const r = Number(cfg.stove_window_radius ?? 4);
     const box = (b) => `left:${pct(b.left)};top:${pct(b.top)};width:${pct(b.width)};height:${pct(b.height)}`;
+    const ring = (b) => `<div class="door" style="${box(b)};border-radius:${r}px"></div>
+        <div class="hring" style="inset:auto;${box(b)};--hr:${r}px"><div class="bg"></div><div class="glow"><div class="p"></div></div></div>`;
+    if (st.print) {
+      /* the fire lies a little under the printed border of the glass, the picture with a hole for the clear glass on top */
+      const b = PRINT_BLEED;
+      const fire = { left: w.left - b * w.width, top: w.top - b * w.height, width: w.width * (1 + 2 * b), height: w.height * (1 + 2 * b) };
+      const fade = `${((100 * b) / (1 + 2 * b)).toFixed(2)}%`;
+      const e = 0.3;
+      const [x0, x1, y0, y1] = [w.left, w.left + w.width, w.top, w.top + w.height];
+      const mask =
+        `linear-gradient(to right, #000 ${x0}%, transparent ${x0 + e}%, transparent ${x1 - e}%, #000 ${x1}%),` +
+        `linear-gradient(to bottom, #000 ${y0}%, transparent ${y0 + e}%, transparent ${y1 - e}%, #000 ${y1}%)`;
+      return `<div class="stove-img ${cfg.stove_window_debug ? "debug" : ""}">
+        <img src="${esc(st.image)}" alt="">
+        <div class="win soft" style="${box(fire)};--f:${fade};border-radius:${r}px">
+          <canvas></canvas><div class="glass" style="inset:0;border-radius:${r}px"></div>
+        </div>
+        <img class="print" src="${esc(st.image)}" alt="" style="-webkit-mask-image:${mask};mask-image:${mask}">
+        ${ring(w)}
+      </div>`;
+    }
     /* with a soft edge the door marker and the heating ring sit on the fully covered inner part */
     const f = cfg.stove_window_soft ? SOFT_EDGE : 0;
     const inner = {
-      left: Number(w.left) + f * w.width,
-      top: Number(w.top) + f * w.height,
+      left: w.left + f * w.width,
+      top: w.top + f * w.height,
       width: w.width * (1 - 2 * f),
       height: w.height * (1 - 2 * f),
     };
     return `<div class="stove-img ${cfg.stove_window_debug ? "debug" : ""}">
-        <img src="${esc(cfg.stove_image)}" alt="">
+        <img src="${esc(st.image)}" alt="">
         <div class="win${cfg.stove_window_soft ? " soft" : ""}" style="${box(w)};border-radius:${r}px">
           <canvas></canvas><div class="glass" style="inset:0;border-radius:${r}px"></div>
         </div>
-        <div class="door" style="${box(inner)};border-radius:${r}px"></div>
-        <div class="hring" style="inset:auto;${box(inner)};--hr:${r}px"><div class="bg"></div><div class="glow"><div class="p"></div></div></div>
+        ${ring(inner)}
       </div>`;
   }
 
@@ -3397,273 +3470,274 @@ const stageKw = (kw, stage, min, max) => {
    The integration serves small previews from frontend/stoves/<file>.webp, the picture itself is loaded
    from the repository when it is chosen, so it is not part of every download of the integration.
    [file, series, material, colour, window in percent of the cut-out picture: left, top, width, height].
+   The window is the clear glass of the picture, without its printed border. When a picture or a window changes,
+   raise PICTURES_REV, so cards with the older picture take the new one.
    The editor offers series, then material, then the colours as previews.
    Material is steel, steel_clad (steel with cladding), clad (cladding) or a product name like StilBeton.
-   The window is the fire of the picture plus the soft edge (SOFT_EDGE) on each side.
    In the colour, {L} / {R} stand for the handle on the left / right, {D} for the wood compartment door,
    the other options like {B} (birch handle) or {BL} (bench on the left) are the stove_opt_* translations. */
 const STOVES_URL = `/${DOMAIN}/stoves`;
 const PICTURES_URL = "https://raw.githubusercontent.com/steigerbalett/ha-drooff-fireplus-v2/main/pictures/stoves";
 const STOVE_PICTURES = {
   andalo3l: [
-    ["andalo-3-l-stahl-schwarz", "", "steel", "schwarz", [6.1, 39.9, 88.4, 29.0]],
+    ["andalo-3-l-stahl-schwarz", "", "steel", "schwarz", [10.7, 34.0, 61.9, 29.5]],
   ],
   andalo3s: [
-    ["andalo-3-s-stahl-schwarz", "", "steel", "schwarz", [4.9, 10.1, 91.6, 44.3]],
+    ["andalo-3-s-stahl-schwarz", "", "steel", "schwarz", [12.1, 10.2, 60.7, 38.9]],
   ],
   andalo3m: [
-    ["andalo-3-m-natstone", "", "clad", "NatStone", [4.2, 23.9, 83.0, 37.6]],
-    ["andalo-3-m-stahl-schwarz", "", "steel", "schwarz", [4.7, 21.8, 91.3, 38.4]],
+    ["andalo-3-m-natstone", "", "clad", "NatStone", [11.2, 23.4, 61.5, 33.2]],
+    ["andalo-3-m-stahl-schwarz", "", "steel", "schwarz", [11.4, 22.2, 62.5, 32.8]],
   ],
   aprica2: [
-    ["aprica-2-premiumwhite", "APRICA 2", "clad", "PremiumWhite", [4.1, 14.7, 81.5, 43.7]],
-    ["aprica-2-natstone", "APRICA 2", "clad", "NatStone", [4.3, 14.6, 80.5, 44.0]],
-    ["aprica-2-premiumgrey", "APRICA 2", "clad", "PremiumGrey", [4.2, 14.8, 81.2, 44.0]],
-    ["aprica-2-speckstein", "APRICA 2", "clad", "Speckstein", [7.3, 14.6, 81.6, 44.4]],
-    ["aprica-2-stilbeton-cream", "APRICA 2", "StilBeton", "cream handpoliert", [4.1, 15.2, 81.5, 43.7]],
-    ["aprica-2-stilbeton-basalt", "APRICA 2", "StilBeton", "basalt sandgestrahlt", [5.1, 15.3, 80.7, 43.9]],
-    ["aprica-2-stahl-schwarz", "APRICA 2", "steel", "schwarz", [8.3, 12.3, 84.1, 45.7]],
-    ["aprica-2-stahl-natstone", "APRICA 2", "steel_clad", "NatStone", [10.6, 17.5, 69.8, 41.4]],
-    ["aprica-2-stahl-premiumgrey", "APRICA 2", "steel_clad", "PremiumGrey", [9.6, 17.3, 74.9, 41.6]],
-    ["aprica-2-stahl-premiumwhite", "APRICA 2", "steel_clad", "PremiumWhite", [10.1, 17.3, 71.6, 41.6]],
-    ["aprica-2-stahl-speckstein", "APRICA 2", "steel_clad", "Speckstein", [9.3, 17.3, 77.0, 41.6]],
-    ["aprica-2-trend-premiumwhite", "APRICA 2 Trend", "clad", "PremiumWhite", [3.0, 14.9, 82.0, 43.6]],
-    ["aprica-2-trend-natstone", "APRICA 2 Trend", "clad", "NatStone", [3.1, 14.8, 81.8, 43.9]],
-    ["aprica-2-trend-premiumgrey", "APRICA 2 Trend", "clad", "PremiumGrey", [3.4, 14.7, 80.2, 44.0]],
-    ["aprica-2-trend-speckstein", "APRICA 2 Trend", "clad", "Speckstein", [2.6, 14.5, 83.9, 44.4]],
-    ["aprica-2-trend-stilbeton-cream", "APRICA 2 Trend", "StilBeton", "cream handpoliert", [4.6, 15.3, 79.5, 43.9]],
-    ["aprica-2-trend-stilbeton-basalt", "APRICA 2 Trend", "StilBeton", "basalt sandgestrahlt", [5.1, 14.9, 78.5, 43.6]],
-    ["aprica-2-trend-stahl-schwarz", "APRICA 2 Trend", "steel", "schwarz", [7.9, 12.4, 83.8, 45.9]],
-    ["aprica-2-trend-stahl-natstone", "APRICA 2 Trend", "steel_clad", "NatStone", [9.8, 17.1, 75.2, 41.7]],
-    ["aprica-2-trend-stahl-premiumgrey", "APRICA 2 Trend", "steel_clad", "PremiumGrey", [9.8, 17.1, 75.2, 41.7]],
-    ["aprica-2-trend-stahl-premiumwhite", "APRICA 2 Trend", "steel_clad", "PremiumWhite", [9.9, 17.5, 74.6, 41.4]],
-    ["aprica-2-trend-stahl-speckstein", "APRICA 2 Trend", "steel_clad", "Speckstein", [9.8, 17.5, 75.2, 41.4]],
-    ["aprica-2-trend-sp-natstone", "APRICA 2 Trend SP", "clad", "NatStone", [6.8, 27.0, 71.8, 36.4]],
-    ["aprica-2-trend-sp-natstone-handpoliert", "APRICA 2 Trend SP", "clad", "NatStone handpoliert", [14.1, 24.5, 65.3, 39.6]],
-    ["aprica-2-trend-sp-premiumwhite", "APRICA 2 Trend SP", "clad", "PremiumWhite", [7.3, 27.0, 68.8, 36.4]],
-    ["aprica-2-trend-sp-speckstein", "APRICA 2 Trend SP", "clad", "Speckstein", [6.6, 27.0, 73.2, 36.4]],
-    ["aprica-2-plus-premiumwhite", "APRICA 2 Plus", "clad", "PremiumWhite", [5.5, 29.6, 69.9, 35.6]],
-    ["aprica-2-plus-natstone", "APRICA 2 Plus", "clad", "NatStone", [5.6, 29.3, 73.0, 36.0]],
-    ["aprica-2-plus-premiumwhite-holzfachtuer", "APRICA 2 Plus", "clad", "PremiumWhite{D}", [6.3, 29.1, 68.3, 36.3]],
-    ["aprica-2-plus-natstone-holzfachtuer", "APRICA 2 Plus", "clad", "NatStone{D}", [5.6, 29.6, 73.0, 35.6]],
-    ["aprica-2-plus-trend-premiumwhite", "APRICA 2 Plus Trend", "clad", "PremiumWhite", [3.9, 27.5, 79.0, 37.4]],
-    ["aprica-2-plus-trend-natstone", "APRICA 2 Plus Trend", "clad", "NatStone", [4.4, 27.5, 79.0, 37.4]],
-    ["aprica-2-edition-trend-premiumwhite", "APRICA 2 Edition Trend", "clad", "PremiumWhite", [4.6, 12.8, 79.0, 34.4]],
-    ["aprica-2-edition-trend-natstone", "APRICA 2 Edition Trend", "clad", "NatStone", [4.8, 13.1, 79.6, 34.1]],
-    ["aprica-2-edition-trend-stahl-schwarz", "APRICA 2 Edition Trend", "steel", "schwarz", [8.8, 15.3, 81.0, 30.3]],
-    ["aprica-2-premiumwhite-holzfachtuer", "APRICA 2", "clad", "PremiumWhite{D}", [4.1, 14.6, 81.6, 43.8]],
-    ["aprica-2-natstone-holzfachtuer", "APRICA 2", "clad", "NatStone{D}", [4.3, 14.6, 80.6, 44.1]],
-    ["aprica-2-premiumgrey-holzfachtuer", "APRICA 2", "clad", "PremiumGrey{D}", [4.2, 14.9, 80.9, 43.8]],
-    ["aprica-2-stilbeton-cream-holzfachtuer", "APRICA 2", "StilBeton", "cream handpoliert{D}", [4.1, 15.1, 81.6, 43.8]],
-    ["aprica-2-stilbeton-basalt-holzfachtuer", "APRICA 2", "StilBeton", "basalt sandgestrahlt{D}", [5.1, 15.5, 80.7, 43.5]],
-    ["aprica-2-stahl-schwarz-holzfachtuer", "APRICA 2", "steel", "schwarz{D}", [8.3, 12.2, 84.2, 45.8]],
-    ["aprica-2-stahl-natstone-holzfachtuer", "APRICA 2", "steel_clad", "NatStone{D}", [10.6, 17.5, 69.9, 41.5]],
-    ["aprica-2-stahl-premiumgrey-holzfachtuer", "APRICA 2", "steel_clad", "PremiumGrey{D}", [9.6, 17.3, 75.0, 41.7]],
-    ["aprica-2-stahl-premiumwhite-holzfachtuer", "APRICA 2", "steel_clad", "PremiumWhite{D}", [10.1, 17.3, 71.7, 41.7]],
-    ["aprica-2-stahl-speckstein-holzfachtuer", "APRICA 2", "steel_clad", "Speckstein{D}", [9.3, 17.3, 77.1, 41.7]],
-    ["aprica-2-trend-premiumwhite-holzfachtuer", "APRICA 2 Trend", "clad", "PremiumWhite{D}", [3.0, 14.9, 81.9, 43.7]],
-    ["aprica-2-trend-natstone-holzfachtuer", "APRICA 2 Trend", "clad", "NatStone{D}", [3.1, 14.8, 81.7, 44.0]],
-    ["aprica-2-trend-premiumgrey-holzfachtuer", "APRICA 2 Trend", "clad", "PremiumGrey{D}", [3.4, 14.7, 80.3, 44.1]],
-    ["aprica-2-trend-stilbeton-cream-holzfachtuer", "APRICA 2 Trend", "StilBeton", "cream handpoliert{D}", [4.6, 15.3, 79.6, 44.0]],
-    ["aprica-2-trend-stilbeton-basalt-holzfachtuer", "APRICA 2 Trend", "StilBeton", "basalt sandgestrahlt{D}", [5.1, 14.9, 78.6, 43.7]],
-    ["aprica-2-trend-stahl-schwarz-holzfachtuer", "APRICA 2 Trend", "steel", "schwarz{D}", [8.5, 12.7, 82.9, 45.7]],
-    ["aprica-2-trend-stahl-natstone-holzfachtuer", "APRICA 2 Trend", "steel_clad", "NatStone{D}", [9.8, 17.0, 75.3, 41.8]],
-    ["aprica-2-trend-stahl-premiumgrey-holzfachtuer", "APRICA 2 Trend", "steel_clad", "PremiumGrey{D}", [9.8, 17.0, 75.3, 41.8]],
-    ["aprica-2-trend-stahl-premiumwhite-holzfachtuer", "APRICA 2 Trend", "steel_clad", "PremiumWhite{D}", [9.9, 17.5, 74.7, 41.5]],
-    ["aprica-2-trend-stahl-speckstein-holzfachtuer", "APRICA 2 Trend", "steel_clad", "Speckstein{D}", [9.8, 17.5, 75.3, 41.5]],
-    ["aprica-2-plus-natstone-fachtuer-oben", "APRICA 2 Plus", "clad", "NatStone{T}", [5.6, 29.3, 73.1, 36.1]],
-    ["aprica-2-plus-natstone-holzfachtuer-fachtuer-oben", "APRICA 2 Plus", "clad", "NatStone{D}{T}", [5.6, 29.3, 73.1, 36.1]],
-    ["aprica-2-plus-trend-natstone-holzfachtuer", "APRICA 2 Plus Trend", "clad", "NatStone{D}", [4.4, 27.4, 78.7, 37.3]],
-    ["aprica-2-plus-premiumwhite-fachtuer-oben", "APRICA 2 Plus", "clad", "PremiumWhite{T}", [5.5, 29.6, 70.0, 35.7]],
-    ["aprica-2-plus-premiumwhite-holzfachtuer-fachtuer-oben", "APRICA 2 Plus", "clad", "PremiumWhite{D}{T}", [5.5, 29.6, 70.0, 35.7]],
-    ["aprica-2-plus-trend-premiumwhite-holzfachtuer", "APRICA 2 Plus Trend", "clad", "PremiumWhite{D}", [3.9, 27.4, 78.7, 37.3]],
-    ["aprica-2-plus-trend-natstone-fachtuer-oben", "APRICA 2 Plus Trend", "clad", "NatStone{T}", [4.4, 27.4, 78.7, 37.3]],
-    ["aprica-2-plus-trend-premiumwhite-fachtuer-oben", "APRICA 2 Plus Trend", "clad", "PremiumWhite{T}", [3.9, 27.4, 78.7, 37.3]],
-    ["aprica-2-plus-trend-natstone-holzfachtuer-fachtuer-oben", "APRICA 2 Plus Trend", "clad", "NatStone{D}{T}", [4.4, 27.4, 78.7, 37.3]],
-    ["aprica-2-plus-trend-premiumwhite-holzfachtuer-fachtuer-oben", "APRICA 2 Plus Trend", "clad", "PremiumWhite{D}{T}", [3.9, 27.4, 78.7, 37.3]],
-    ["aprica-2-edition-trend-premiumwhite-holzfachtuer-glas", "APRICA 2 Edition Trend", "clad", "PremiumWhite{G}", [4.6, 12.7, 79.1, 34.5]],
-    ["aprica-2-edition-trend-natstone-holzfachtuer-glas", "APRICA 2 Edition Trend", "clad", "NatStone{G}", [4.8, 13.0, 79.7, 34.2]],
-    ["aprica-2-edition-trend-stahl-schwarz-holzfachtuer-glas", "APRICA 2 Edition Trend", "steel", "schwarz{G}", [8.8, 15.2, 80.8, 30.3]],
+    ["aprica-2-premiumwhite", "APRICA 2", "clad", "PremiumWhite", [11.7, 12.6, 58.5, 42.9]],
+    ["aprica-2-natstone", "APRICA 2", "clad", "NatStone", [11.7, 12.5, 58.7, 43.0]],
+    ["aprica-2-premiumgrey", "APRICA 2", "clad", "PremiumGrey", [11.8, 12.6, 59.0, 42.9]],
+    ["aprica-2-speckstein", "APRICA 2", "clad", "Speckstein", [19.6, 12.5, 59.9, 44.0]],
+    ["aprica-2-stilbeton-cream", "APRICA 2", "StilBeton", "cream handpoliert", [11.7, 12.2, 55.5, 41.4]],
+    ["aprica-2-stilbeton-basalt", "APRICA 2", "StilBeton", "basalt sandgestrahlt", [13.1, 15.2, 53.1, 40.4]],
+    ["aprica-2-stahl-schwarz", "APRICA 2", "steel", "schwarz", [12.4, 11.7, 58.9, 45.0]],
+    ["aprica-2-stahl-natstone", "APRICA 2", "steel_clad", "NatStone", [13.4, 11.7, 56.3, 44.3]],
+    ["aprica-2-stahl-premiumgrey", "APRICA 2", "steel_clad", "PremiumGrey", [13.4, 11.7, 56.4, 44.4]],
+    ["aprica-2-stahl-premiumwhite", "APRICA 2", "steel_clad", "PremiumWhite", [13.4, 11.7, 56.4, 44.4]],
+    ["aprica-2-stahl-speckstein", "APRICA 2", "steel_clad", "Speckstein", [13.4, 11.7, 56.4, 44.4]],
+    ["aprica-2-trend-premiumwhite", "APRICA 2 Trend", "clad", "PremiumWhite", [13.5, 13.2, 56.5, 39.0]],
+    ["aprica-2-trend-natstone", "APRICA 2 Trend", "clad", "NatStone", [13.5, 13.1, 56.7, 39.1]],
+    ["aprica-2-trend-premiumgrey", "APRICA 2 Trend", "clad", "PremiumGrey", [13.5, 13.3, 56.6, 39.1]],
+    ["aprica-2-trend-speckstein", "APRICA 2 Trend", "clad", "Speckstein", [13.5, 13.2, 56.5, 39.0]],
+    ["aprica-2-trend-stilbeton-cream", "APRICA 2 Trend", "StilBeton", "cream handpoliert", [16.0, 16.0, 49.5, 35.4]],
+    ["aprica-2-trend-stilbeton-basalt", "APRICA 2 Trend", "StilBeton", "basalt sandgestrahlt", [16.4, 16.4, 48.7, 35.0]],
+    ["aprica-2-trend-stahl-schwarz", "APRICA 2 Trend", "steel", "schwarz", [15.7, 12.8, 54.6, 39.1]],
+    ["aprica-2-trend-stahl-natstone", "APRICA 2 Trend", "steel_clad", "NatStone", [11.4, 13.4, 60.0, 43.1]],
+    ["aprica-2-trend-stahl-premiumgrey", "APRICA 2 Trend", "steel_clad", "PremiumGrey", [11.4, 13.3, 60.1, 43.2]],
+    ["aprica-2-trend-stahl-premiumwhite", "APRICA 2 Trend", "steel_clad", "PremiumWhite", [11.4, 13.5, 59.8, 43.0]],
+    ["aprica-2-trend-stahl-speckstein", "APRICA 2 Trend", "steel_clad", "Speckstein", [11.4, 13.3, 60.1, 43.2]],
+    ["aprica-2-trend-sp-natstone", "APRICA 2 Trend SP", "clad", "NatStone", [12.6, 22.7, 57.5, 36.9]],
+    ["aprica-2-trend-sp-natstone-handpoliert", "APRICA 2 Trend SP", "clad", "NatStone handpoliert", [11.5, 23.0, 59.5, 35.5]],
+    ["aprica-2-trend-sp-premiumwhite", "APRICA 2 Trend SP", "clad", "PremiumWhite", [12.6, 22.6, 57.3, 36.8]],
+    ["aprica-2-trend-sp-speckstein", "APRICA 2 Trend SP", "clad", "Speckstein", [12.6, 22.6, 57.3, 36.8]],
+    ["aprica-2-plus-premiumwhite", "APRICA 2 Plus", "clad", "PremiumWhite", [12.0, 25.4, 57.5, 37.2]],
+    ["aprica-2-plus-natstone", "APRICA 2 Plus", "clad", "NatStone", [12.0, 25.5, 57.7, 37.3]],
+    ["aprica-2-plus-premiumwhite-holzfachtuer", "APRICA 2 Plus", "clad", "PremiumWhite{D}", [14.6, 28.0, 54.9, 31.8]],
+    ["aprica-2-plus-natstone-holzfachtuer", "APRICA 2 Plus", "clad", "NatStone{D}", [12.0, 25.4, 57.5, 37.2]],
+    ["aprica-2-plus-trend-premiumwhite", "APRICA 2 Plus Trend", "clad", "PremiumWhite", [10.6, 25.9, 59.0, 34.9]],
+    ["aprica-2-plus-trend-natstone", "APRICA 2 Plus Trend", "clad", "NatStone", [10.6, 26.0, 59.2, 35.0]],
+    ["aprica-2-edition-trend-premiumwhite", "APRICA 2 Edition Trend", "clad", "PremiumWhite", [10.2, 10.6, 59.4, 31.0]],
+    ["aprica-2-edition-trend-natstone", "APRICA 2 Edition Trend", "clad", "NatStone", [10.2, 10.7, 59.3, 30.9]],
+    ["aprica-2-edition-trend-stahl-schwarz", "APRICA 2 Edition Trend", "steel", "schwarz", [14.0, 8.7, 55.8, 31.7]],
+    ["aprica-2-premiumwhite-holzfachtuer", "APRICA 2", "clad", "PremiumWhite{D}", [11.7, 12.6, 58.5, 42.9]],
+    ["aprica-2-natstone-holzfachtuer", "APRICA 2", "clad", "NatStone{D}", [11.7, 12.6, 58.5, 42.9]],
+    ["aprica-2-premiumgrey-holzfachtuer", "APRICA 2", "clad", "PremiumGrey{D}", [11.8, 12.6, 59.0, 42.9]],
+    ["aprica-2-stilbeton-cream-holzfachtuer", "APRICA 2", "StilBeton", "cream handpoliert{D}", [11.7, 12.2, 55.5, 41.4]],
+    ["aprica-2-stilbeton-basalt-holzfachtuer", "APRICA 2", "StilBeton", "basalt sandgestrahlt{D}", [12.6, 15.0, 53.9, 40.7]],
+    ["aprica-2-stahl-schwarz-holzfachtuer", "APRICA 2", "steel", "schwarz{D}", [12.4, 11.8, 58.7, 44.9]],
+    ["aprica-2-stahl-natstone-holzfachtuer", "APRICA 2", "steel_clad", "NatStone{D}", [13.4, 11.7, 56.4, 44.4]],
+    ["aprica-2-stahl-premiumgrey-holzfachtuer", "APRICA 2", "steel_clad", "PremiumGrey{D}", [13.4, 11.7, 56.4, 44.4]],
+    ["aprica-2-stahl-premiumwhite-holzfachtuer", "APRICA 2", "steel_clad", "PremiumWhite{D}", [13.4, 11.7, 56.4, 44.4]],
+    ["aprica-2-stahl-speckstein-holzfachtuer", "APRICA 2", "steel_clad", "Speckstein{D}", [13.4, 11.7, 56.4, 44.4]],
+    ["aprica-2-trend-premiumwhite-holzfachtuer", "APRICA 2 Trend", "clad", "PremiumWhite{D}", [13.5, 13.3, 56.6, 39.1]],
+    ["aprica-2-trend-natstone-holzfachtuer", "APRICA 2 Trend", "clad", "NatStone{D}", [13.5, 13.3, 56.6, 39.1]],
+    ["aprica-2-trend-premiumgrey-holzfachtuer", "APRICA 2 Trend", "clad", "PremiumGrey{D}", [13.5, 13.3, 56.6, 39.1]],
+    ["aprica-2-trend-stilbeton-cream-holzfachtuer", "APRICA 2 Trend", "StilBeton", "cream handpoliert{D}", [16.0, 16.0, 49.5, 35.4]],
+    ["aprica-2-trend-stilbeton-basalt-holzfachtuer", "APRICA 2 Trend", "StilBeton", "basalt sandgestrahlt{D}", [16.4, 16.4, 48.7, 35.0]],
+    ["aprica-2-trend-stahl-schwarz-holzfachtuer", "APRICA 2 Trend", "steel", "schwarz{D}", [16.1, 12.9, 53.9, 38.9]],
+    ["aprica-2-trend-stahl-natstone-holzfachtuer", "APRICA 2 Trend", "steel_clad", "NatStone{D}", [11.4, 13.3, 60.1, 43.2]],
+    ["aprica-2-trend-stahl-premiumgrey-holzfachtuer", "APRICA 2 Trend", "steel_clad", "PremiumGrey{D}", [11.4, 13.3, 60.1, 43.2]],
+    ["aprica-2-trend-stahl-premiumwhite-holzfachtuer", "APRICA 2 Trend", "steel_clad", "PremiumWhite{D}", [11.4, 13.5, 59.8, 43.0]],
+    ["aprica-2-trend-stahl-speckstein-holzfachtuer", "APRICA 2 Trend", "steel_clad", "Speckstein{D}", [11.4, 13.3, 60.1, 43.2]],
+    ["aprica-2-plus-natstone-fachtuer-oben", "APRICA 2 Plus", "clad", "NatStone{T}", [12.0, 25.4, 57.5, 37.2]],
+    ["aprica-2-plus-natstone-holzfachtuer-fachtuer-oben", "APRICA 2 Plus", "clad", "NatStone{D}{T}", [12.0, 25.4, 57.5, 37.2]],
+    ["aprica-2-plus-trend-natstone-holzfachtuer", "APRICA 2 Plus Trend", "clad", "NatStone{D}", [10.6, 26.1, 59.3, 35.1]],
+    ["aprica-2-plus-premiumwhite-fachtuer-oben", "APRICA 2 Plus", "clad", "PremiumWhite{T}", [14.6, 28.0, 54.9, 31.8]],
+    ["aprica-2-plus-premiumwhite-holzfachtuer-fachtuer-oben", "APRICA 2 Plus", "clad", "PremiumWhite{D}{T}", [14.6, 28.0, 54.9, 31.8]],
+    ["aprica-2-plus-trend-premiumwhite-holzfachtuer", "APRICA 2 Plus Trend", "clad", "PremiumWhite{D}", [10.6, 25.9, 59.0, 34.9]],
+    ["aprica-2-plus-trend-natstone-fachtuer-oben", "APRICA 2 Plus Trend", "clad", "NatStone{T}", [10.6, 26.1, 59.3, 35.1]],
+    ["aprica-2-plus-trend-premiumwhite-fachtuer-oben", "APRICA 2 Plus Trend", "clad", "PremiumWhite{T}", [12.3, 26.6, 58.1, 33.6]],
+    ["aprica-2-plus-trend-natstone-holzfachtuer-fachtuer-oben", "APRICA 2 Plus Trend", "clad", "NatStone{D}{T}", [10.6, 26.1, 59.3, 35.1]],
+    ["aprica-2-plus-trend-premiumwhite-holzfachtuer-fachtuer-oben", "APRICA 2 Plus Trend", "clad", "PremiumWhite{D}{T}", [12.3, 26.6, 58.1, 33.6]],
+    ["aprica-2-edition-trend-premiumwhite-holzfachtuer-glas", "APRICA 2 Edition Trend", "clad", "PremiumWhite{G}", [10.2, 10.6, 59.4, 31.0]],
+    ["aprica-2-edition-trend-natstone-holzfachtuer-glas", "APRICA 2 Edition Trend", "clad", "NatStone{G}", [10.2, 10.8, 59.1, 30.8]],
+    ["aprica-2-edition-trend-stahl-schwarz-holzfachtuer-glas", "APRICA 2 Edition Trend", "steel", "schwarz{G}", [14.0, 8.6, 55.7, 31.8]],
   ],
   arola: [
-    ["arola-natstone", "AROLA", "clad", "NatStone", [3.8, 26.2, 80.3, 43.1]],
-    ["arola-premiumgrey", "AROLA", "clad", "PremiumGrey", [4.7, 26.2, 78.2, 43.0]],
-    ["arola-sandstone", "AROLA", "clad", "SandStone", [4.6, 26.2, 78.8, 43.1]],
-    ["arola-edition-natstone", "AROLA Edition", "clad", "NatStone", [7.6, 25.9, 76.1, 43.3]],
-    ["arola-edition-premiumgrey", "AROLA Edition", "clad", "PremiumGrey", [6.7, 25.9, 76.8, 43.3]],
-    ["arola-edition-sandstone", "AROLA Edition", "clad", "SandStone", [7.6, 25.9, 76.1, 43.3]],
-    ["arola-natstone-holzfachtuer", "AROLA", "clad", "NatStone{D}", [3.8, 26.4, 80.1, 43.2]],
-    ["arola-edition-natstone-holzfachtuer", "AROLA Edition", "clad", "NatStone{D}", [7.6, 25.9, 76.2, 43.4]],
-    ["arola-premiumgrey-holzfachtuer", "AROLA", "clad", "PremiumGrey{D}", [4.7, 26.0, 78.1, 43.0]],
-    ["arola-edition-premiumgrey-holzfachtuer", "AROLA Edition", "clad", "PremiumGrey{D}", [6.7, 25.8, 76.9, 43.4]],
-    ["arola-sandstone-holzfachtuer", "AROLA", "clad", "SandStone{D}", [4.6, 26.2, 78.8, 43.2]],
-    ["arola-edition-sandstone-holzfachtuer", "AROLA Edition", "clad", "SandStone{D}", [7.6, 25.9, 76.2, 43.4]],
+    ["arola-natstone", "AROLA", "clad", "NatStone", [14.2, 28.6, 56.9, 37.0]],
+    ["arola-premiumgrey", "AROLA", "clad", "PremiumGrey", [14.2, 28.8, 56.9, 37.0]],
+    ["arola-sandstone", "AROLA", "clad", "SandStone", [12.6, 29.8, 56.3, 36.3]],
+    ["arola-edition-natstone", "AROLA Edition", "clad", "NatStone", [12.1, 29.3, 57.2, 36.3]],
+    ["arola-edition-premiumgrey", "AROLA Edition", "clad", "PremiumGrey", [12.1, 29.5, 57.3, 36.3]],
+    ["arola-edition-sandstone", "AROLA Edition", "clad", "SandStone", [12.1, 29.4, 57.1, 36.2]],
+    ["arola-natstone-holzfachtuer", "AROLA", "clad", "NatStone{D}", [14.2, 28.5, 56.8, 37.1]],
+    ["arola-edition-natstone-holzfachtuer", "AROLA Edition", "clad", "NatStone{D}", [12.1, 29.2, 57.3, 36.4]],
+    ["arola-premiumgrey-holzfachtuer", "AROLA", "clad", "PremiumGrey{D}", [14.2, 28.5, 57.0, 37.2]],
+    ["arola-edition-premiumgrey-holzfachtuer", "AROLA Edition", "clad", "PremiumGrey{D}", [12.1, 29.5, 57.3, 36.3]],
+    ["arola-sandstone-holzfachtuer", "AROLA", "clad", "SandStone{D}", [14.2, 28.5, 56.9, 37.1]],
+    ["arola-edition-sandstone-holzfachtuer", "AROLA Edition", "clad", "SandStone{D}", [12.1, 29.4, 57.1, 36.2]],
   ],
   arola2: [
-    ["arola-natstone", "AROLA", "clad", "NatStone", [3.8, 26.2, 80.3, 43.1]],
-    ["arola-premiumgrey", "AROLA", "clad", "PremiumGrey", [4.7, 26.2, 78.2, 43.0]],
-    ["arola-sandstone", "AROLA", "clad", "SandStone", [4.6, 26.2, 78.8, 43.1]],
-    ["arola-edition-natstone", "AROLA Edition", "clad", "NatStone", [7.6, 25.9, 76.1, 43.3]],
-    ["arola-edition-premiumgrey", "AROLA Edition", "clad", "PremiumGrey", [6.7, 25.9, 76.8, 43.3]],
-    ["arola-edition-sandstone", "AROLA Edition", "clad", "SandStone", [7.6, 25.9, 76.1, 43.3]],
-    ["arola-natstone-holzfachtuer", "AROLA", "clad", "NatStone{D}", [3.8, 26.4, 80.1, 43.2]],
-    ["arola-edition-natstone-holzfachtuer", "AROLA Edition", "clad", "NatStone{D}", [7.6, 25.9, 76.2, 43.4]],
-    ["arola-premiumgrey-holzfachtuer", "AROLA", "clad", "PremiumGrey{D}", [4.7, 26.0, 78.1, 43.0]],
-    ["arola-edition-premiumgrey-holzfachtuer", "AROLA Edition", "clad", "PremiumGrey{D}", [6.7, 25.8, 76.9, 43.4]],
-    ["arola-sandstone-holzfachtuer", "AROLA", "clad", "SandStone{D}", [4.6, 26.2, 78.8, 43.2]],
-    ["arola-edition-sandstone-holzfachtuer", "AROLA Edition", "clad", "SandStone{D}", [7.6, 25.9, 76.2, 43.4]],
+    ["arola-natstone", "AROLA", "clad", "NatStone", [14.2, 28.6, 56.9, 37.0]],
+    ["arola-premiumgrey", "AROLA", "clad", "PremiumGrey", [14.2, 28.8, 56.9, 37.0]],
+    ["arola-sandstone", "AROLA", "clad", "SandStone", [12.6, 29.8, 56.3, 36.3]],
+    ["arola-edition-natstone", "AROLA Edition", "clad", "NatStone", [12.1, 29.3, 57.2, 36.3]],
+    ["arola-edition-premiumgrey", "AROLA Edition", "clad", "PremiumGrey", [12.1, 29.5, 57.3, 36.3]],
+    ["arola-edition-sandstone", "AROLA Edition", "clad", "SandStone", [12.1, 29.4, 57.1, 36.2]],
+    ["arola-natstone-holzfachtuer", "AROLA", "clad", "NatStone{D}", [14.2, 28.5, 56.8, 37.1]],
+    ["arola-edition-natstone-holzfachtuer", "AROLA Edition", "clad", "NatStone{D}", [12.1, 29.2, 57.3, 36.4]],
+    ["arola-premiumgrey-holzfachtuer", "AROLA", "clad", "PremiumGrey{D}", [14.2, 28.5, 57.0, 37.2]],
+    ["arola-edition-premiumgrey-holzfachtuer", "AROLA Edition", "clad", "PremiumGrey{D}", [12.1, 29.5, 57.3, 36.3]],
+    ["arola-sandstone-holzfachtuer", "AROLA", "clad", "SandStone{D}", [14.2, 28.5, 56.9, 37.1]],
+    ["arola-edition-sandstone-holzfachtuer", "AROLA Edition", "clad", "SandStone{D}", [12.1, 29.4, 57.1, 36.2]],
   ],
   brunello2s: [
-    ["brunello-2-s-stahl-schwarz", "", "steel", "schwarz", [13.0, 10.7, 71.8, 41.4]],
-    ["brunello-2-s-stahl-schwarz-birkengriff", "", "steel", "schwarz{B}", [13.1, 10.6, 72.4, 41.0]],
+    ["brunello-2-s-stahl-schwarz", "", "steel", "schwarz", [10.0, 12.0, 78.0, 34.0]],
+    ["brunello-2-s-stahl-schwarz-birkengriff", "", "steel", "schwarz{B}", [10.8, 12.3, 77.6, 33.3]],
   ],
   brunello2m: [
-    ["brunello-2-m-stahl-schwarz", "", "steel", "schwarz", [13.7, 12.2, 71.9, 33.6]],
-    ["brunello-2-m-stahl-schwarz-birkengriff", "", "steel", "schwarz{B}", [14.4, 12.8, 71.3, 32.8]],
+    ["brunello-2-m-stahl-schwarz", "", "steel", "schwarz", [11.0, 13.5, 76.0, 28.0]],
+    ["brunello-2-m-stahl-schwarz-birkengriff", "", "steel", "schwarz{B}", [11.7, 14.2, 75.0, 27.2]],
   ],
   brunello2l: [
-    ["brunello-2-l-stahl-schwarz", "BRUNELLO 2 L", "steel", "schwarz", [13.7, 35.4, 72.0, 30.4]],
-    ["brunello-2-l-stilbeton-cream", "BRUNELLO 2 L", "StilBeton", "cream handpoliert", [12.6, 37.4, 72.1, 28.3]],
-    ["brunello-2-l-stilbeton-basalt", "BRUNELLO 2 L", "StilBeton", "basalt sandgestrahlt", [13.5, 40.9, 69.3, 24.1]],
-    ["brunello-2-l-groove-stilbeton-cream", "BRUNELLO 2 L Groove", "StilBeton", "cream handpoliert", [0.0, 36.0, 87.6, 29.6]],
-    ["brunello-2-l-groove-stilbeton-basalt", "BRUNELLO 2 L Groove", "StilBeton", "basalt", [1.5, 37.1, 85.1, 28.6]],
-    ["brunello-2-l-groove-stilbeton-basalt-black-edition", "BRUNELLO 2 L Groove", "StilBeton", "basalt, Glas Black Edition", [3.1, 37.1, 83.7, 28.6]],
-    ["brunello-2-l-stahl-schwarz-birkengriff", "BRUNELLO 2 L", "steel", "schwarz{B}", [13.7, 35.7, 71.7, 29.8]],
-    ["brunello-2-l-stahl-schwarz-magicblack", "BRUNELLO 2 L", "steel", "schwarz{M}", [13.7, 35.8, 71.7, 30.0]],
-    ["brunello-2-l-stilbeton-cream-birkengriff", "BRUNELLO 2 L", "StilBeton", "cream handpoliert{B}", [12.6, 37.3, 72.2, 27.8]],
-    ["brunello-2-l-stilbeton-cream-magicblack", "BRUNELLO 2 L", "StilBeton", "cream handpoliert{M}", [12.6, 37.4, 72.2, 28.1]],
-    ["brunello-2-l-stilbeton-basalt-birkengriff", "BRUNELLO 2 L", "StilBeton", "basalt sandgestrahlt{B}", [14.2, 38.6, 67.7, 23.2]],
-    ["brunello-2-l-stilbeton-basalt-magicblack", "BRUNELLO 2 L", "StilBeton", "basalt sandgestrahlt{M}", [13.5, 41.0, 69.1, 23.9]],
-    ["brunello-2-l-groove-stilbeton-cream-birkengriff", "BRUNELLO 2 L Groove", "StilBeton", "cream handpoliert{B}", [0.0, 36.4, 87.3, 29.1]],
-    ["brunello-2-l-groove-stilbeton-cream-magicblack", "BRUNELLO 2 L Groove", "StilBeton", "cream handpoliert{M}", [0.0, 36.2, 87.3, 29.3]],
-    ["brunello-2-l-groove-stilbeton-basalt-birkengriff", "BRUNELLO 2 L Groove", "StilBeton", "basalt{B}", [2.5, 37.9, 84.0, 27.8]],
+    ["brunello-2-l-stahl-schwarz", "BRUNELLO 2 L", "steel", "schwarz", [11.5, 36.5, 75.5, 25.0]],
+    ["brunello-2-l-stilbeton-cream", "BRUNELLO 2 L", "StilBeton", "cream handpoliert", [11.5, 38.5, 76.0, 23.5]],
+    ["brunello-2-l-stilbeton-basalt", "BRUNELLO 2 L", "StilBeton", "basalt sandgestrahlt", [9.2, 39.1, 75.4, 23.1]],
+    ["brunello-2-l-groove-stilbeton-cream", "BRUNELLO 2 L Groove", "StilBeton", "cream handpoliert", [3.0, 38.0, 84.0, 24.0]],
+    ["brunello-2-l-groove-stilbeton-basalt", "BRUNELLO 2 L Groove", "StilBeton", "basalt", [4.0, 38.5, 83.0, 23.9]],
+    ["brunello-2-l-groove-stilbeton-basalt-black-edition", "BRUNELLO 2 L Groove", "StilBeton", "basalt, Glas Black Edition", [4.0, 38.0, 83.0, 24.4]],
+    ["brunello-2-l-stahl-schwarz-birkengriff", "BRUNELLO 2 L", "steel", "schwarz{B}", [11.5, 36.8, 75.3, 24.6]],
+    ["brunello-2-l-stahl-schwarz-magicblack", "BRUNELLO 2 L", "steel", "schwarz{M}", [11.5, 36.3, 75.3, 24.7]],
+    ["brunello-2-l-stilbeton-cream-birkengriff", "BRUNELLO 2 L", "StilBeton", "cream handpoliert{B}", [13.5, 37.6, 70.3, 21.3]],
+    ["brunello-2-l-stilbeton-cream-magicblack", "BRUNELLO 2 L", "StilBeton", "cream handpoliert{M}", [12.4, 39.2, 75.4, 23.1]],
+    ["brunello-2-l-stilbeton-basalt-birkengriff", "BRUNELLO 2 L", "StilBeton", "basalt sandgestrahlt{B}", [9.9, 37.0, 73.3, 22.1]],
+    ["brunello-2-l-stilbeton-basalt-magicblack", "BRUNELLO 2 L", "StilBeton", "basalt sandgestrahlt{M}", [10.1, 39.8, 74.5, 22.7]],
+    ["brunello-2-l-groove-stilbeton-cream-birkengriff", "BRUNELLO 2 L Groove", "StilBeton", "cream handpoliert{B}", [4.0, 38.6, 83.0, 23.3]],
+    ["brunello-2-l-groove-stilbeton-cream-magicblack", "BRUNELLO 2 L Groove", "StilBeton", "cream handpoliert{M}", [3.0, 37.9, 83.8, 23.8]],
+    ["brunello-2-l-groove-stilbeton-basalt-birkengriff", "BRUNELLO 2 L Groove", "StilBeton", "basalt{B}", [5.0, 39.0, 82.0, 23.2]],
   ],
   catania: [
-    ["catania-stilbeton-cream", "", "StilBeton", "cream handpoliert", [12.3, 31.5, 65.6, 34.3]],
-    ["catania-stilbeton-basalt", "", "StilBeton", "basalt sandgestrahlt", [11.5, 32.0, 67.0, 34.4]],
-    ["catania-stilbeton-cream-birkengriff", "", "StilBeton", "cream handpoliert{B}", [12.3, 31.4, 65.7, 34.4]],
-    ["catania-stilbeton-basalt-birkengriff", "", "StilBeton", "basalt sandgestrahlt{B}", [11.5, 32.0, 67.1, 34.5]],
+    ["catania-stilbeton-cream", "", "StilBeton", "cream handpoliert", [9.3, 32.9, 72.7, 28.8]],
+    ["catania-stilbeton-basalt", "", "StilBeton", "basalt sandgestrahlt", [9.3, 33.0, 72.9, 28.9]],
+    ["catania-stilbeton-cream-birkengriff", "", "StilBeton", "cream handpoliert{B}", [9.3, 33.0, 72.9, 28.9]],
+    ["catania-stilbeton-basalt-birkengriff", "", "StilBeton", "basalt sandgestrahlt{B}", [9.3, 33.0, 72.9, 28.9]],
   ],
   forano: [
-    ["forano-premiumwhite", "", "clad", "PremiumWhite", [11.7, 32.0, 64.9, 30.6]],
-    ["forano-natstone", "", "clad", "NatStone", [11.8, 32.0, 65.2, 30.6]],
-    ["forano-premiumwhite-birkengriff", "", "clad", "PremiumWhite{B}", [11.7, 32.0, 65.0, 30.6]],
-    ["forano-natstone-birkengriff", "", "clad", "NatStone{B}", [11.7, 32.0, 65.0, 30.6]],
+    ["forano-premiumwhite", "", "clad", "PremiumWhite", [9.3, 32.0, 69.8, 24.9]],
+    ["forano-natstone", "", "clad", "NatStone", [9.3, 32.1, 69.9, 24.8]],
+    ["forano-premiumwhite-birkengriff", "", "clad", "PremiumWhite{B}", [9.3, 31.9, 70.0, 25.0]],
+    ["forano-natstone-birkengriff", "", "clad", "NatStone{B}", [9.3, 31.9, 70.0, 25.0]],
   ],
   garda: [
-    ["garda-2-premiumwhite", "GARDA 2", "clad", "PremiumWhite", [3.2, 12.3, 83.7, 36.2]],
-    ["garda-2-premiumgrey", "GARDA 2", "clad", "PremiumGrey", [3.4, 12.5, 83.5, 36.0]],
-    ["garda-2-natstone", "GARDA 2", "clad", "NatStone", [3.2, 12.3, 83.7, 36.2]],
-    ["garda-2-speckstein", "GARDA 2", "clad", "Speckstein", [3.1, 12.0, 84.0, 36.4]],
-    ["garda-2-plus-premiumwhite", "GARDA 2 Plus", "clad", "PremiumWhite", [6.6, 27.5, 78.6, 31.1]],
-    ["garda-2-plus-natstone", "GARDA 2 Plus", "clad", "NatStone", [2.5, 27.9, 83.4, 30.9]],
+    ["garda-2-premiumwhite", "GARDA 2", "clad", "PremiumWhite", [12.3, 12.5, 60.4, 32.7]],
+    ["garda-2-premiumgrey", "GARDA 2", "clad", "PremiumGrey", [12.3, 12.5, 60.4, 32.7]],
+    ["garda-2-natstone", "GARDA 2", "clad", "NatStone", [12.3, 12.5, 60.3, 32.6]],
+    ["garda-2-speckstein", "GARDA 2", "clad", "Speckstein", [12.3, 12.5, 60.4, 32.7]],
+    ["garda-2-plus-premiumwhite", "GARDA 2 Plus", "clad", "PremiumWhite", [13.5, 28.7, 58.5, 27.0]],
+    ["garda-2-plus-natstone", "GARDA 2 Plus", "clad", "NatStone", [13.5, 28.8, 58.4, 26.9]],
   ],
   imola: [
-    ["imola-stahl-schwarz", "IMOLA", "steel", "schwarz", [11.2, 11.8, 77.0, 35.0]],
-    ["imola-40-premiumgrey", "IMOLA 40", "clad", "PremiumGrey", [11.0, 11.0, 67.0, 40.0]],
-    ["imola-40-premiumgrey-holzfachtuer", "IMOLA 40", "clad", "PremiumGrey{D}", [11.0, 11.0, 67.1, 40.1]],
-    ["imola-sp-60-premiumwhite", "IMOLA SP 60", "clad", "PremiumWhite", [13.3, 12.4, 63.4, 39.5]],
-    ["imola-sp-60-premiumwhite-holzfachtuer", "IMOLA SP 60", "clad", "PremiumWhite{D}", [13.3, 12.4, 63.4, 39.5]],
+    ["imola-stahl-schwarz", "IMOLA", "steel", "schwarz", [15.0, 11.5, 70.0, 33.7]],
+    ["imola-40-premiumgrey", "IMOLA 40", "clad", "PremiumGrey", [12.2, 12.0, 57.3, 32.7]],
+    ["imola-40-premiumgrey-holzfachtuer", "IMOLA 40", "clad", "PremiumGrey{D}", [12.2, 12.0, 57.4, 32.8]],
+    ["imola-sp-60-premiumwhite", "IMOLA SP 60", "clad", "PremiumWhite", [13.8, 13.7, 53.9, 31.7]],
+    ["imola-sp-60-premiumwhite-holzfachtuer", "IMOLA SP 60", "clad", "PremiumWhite{D}", [13.5, 13.6, 54.0, 31.8]],
   ],
   livera2m: [
-    ["livera-2-m-stahl-griff-links", "", "steel", "{L}", [14.4, 18.8, 80.4, 38.0]],
-    ["livera-2-m-stahl-griff-rechts", "", "steel", "{R}", [10.7, 18.1, 81.8, 38.4]],
-    ["livera-2-m-stahl-griff-rechts-birkengriff-bank-links", "", "steel", "{R}{B}{BL}", [52.8, 18.0, 43.3, 38.3]],
-    ["livera-2-m-stahl-griff-rechts-edelstahl", "", "steel", "{R}{E}", [26.0, 23.0, 64.8, 30.4]],
-    ["livera-2-m-stahl-griff-rechts-edelstahl-bank-links", "", "steel", "{R}{E}{BL}", [60.9, 23.1, 34.1, 30.3]],
-    ["livera-2-m-stahl-griff-rechts-edelstahl-bank-rechts", "", "steel", "{R}{E}{BR}", [12.0, 20.5, 30.6, 27.4]],
-    ["livera-2-m-stahl-griff-rechts-bank-rechts", "", "steel", "{R}{BR}", [5.0, 16.2, 38.3, 34.3]],
-    ["livera-2-m-stahl-griff-rechts-bank-links", "", "steel", "{R}{BL}", [52.5, 18.1, 43.4, 38.5]],
-    ["livera-2-m-stahl-griff-links-birkengriff", "", "steel", "{L}{B}", [14.4, 18.9, 80.3, 37.7]],
-    ["livera-2-m-stahl-griff-links-bank-links", "", "steel", "{L}{BL}", [52.9, 18.9, 44.2, 37.7]],
-    ["livera-2-m-stahl-griff-links-bank-rechts", "", "steel", "{L}{BR}", [6.8, 16.8, 38.0, 34.0]],
+    ["livera-2-m-stahl-griff-links", "", "steel", "{L}", [10.0, 14.7, 76.0, 35.7]],
+    ["livera-2-m-stahl-griff-rechts", "", "steel", "{R}", [5.6, 14.7, 81.7, 35.7]],
+    ["livera-2-m-stahl-griff-rechts-birkengriff-bank-links", "", "steel", "{R}{B}{BL}", [50.1, 14.8, 43.3, 35.6]],
+    ["livera-2-m-stahl-griff-rechts-edelstahl", "", "steel", "{R}{E}", [5.5, 14.8, 81.4, 35.1]],
+    ["livera-2-m-stahl-griff-rechts-edelstahl-bank-links", "", "steel", "{R}{E}{BL}", [50.2, 14.9, 43.0, 35.0]],
+    ["livera-2-m-stahl-griff-rechts-edelstahl-bank-rechts", "", "steel", "{R}{E}{BR}", [2.6, 13.1, 38.2, 31.5]],
+    ["livera-2-m-stahl-griff-rechts-bank-rechts", "", "steel", "{R}{BR}", [2.6, 13.0, 38.3, 32.0]],
+    ["livera-2-m-stahl-griff-rechts-bank-links", "", "steel", "{R}{BL}", [50.0, 14.8, 43.2, 35.6]],
+    ["livera-2-m-stahl-griff-links-birkengriff", "", "steel", "{L}{B}", [10.0, 15.1, 75.9, 35.4]],
+    ["livera-2-m-stahl-griff-links-bank-links", "", "steel", "{L}{BL}", [50.0, 14.8, 42.0, 35.6]],
+    ["livera-2-m-stahl-griff-links-bank-rechts", "", "steel", "{L}{BR}", [4.7, 13.0, 36.0, 32.0]],
   ],
   livera2l: [
-    ["livera-2-l-stahl-griff-links", "", "steel", "{L}", [16.4, 32.9, 78.3, 31.9]],
-    ["livera-2-l-stahl-griff-rechts", "", "steel", "{R}", [9.7, 33.3, 82.7, 31.6]],
-    ["livera-2-l-stahl-griff-rechts-birkengriff-regal-offen-rechts", "", "steel", "{R}{B}{SOR}", [7.3, 33.2, 61.8, 31.6]],
-    ["livera-2-l-stahl-griff-rechts-regal-tueren-rechts-bank-links", "", "steel", "{R}{SDR}{BL}", [50.1, 30.5, 33.1, 28.8]],
-    ["livera-2-l-stahl-griff-rechts-bank-links", "", "steel", "{R}{BL}", [52.2, 33.2, 43.7, 31.6]],
-    ["livera-2-l-stahl-griff-rechts-bank-rechts", "", "steel", "{R}{BR}", [4.6, 30.4, 38.9, 29.0]],
-    ["livera-2-l-stahl-griff-rechts-regal-tueren-links-bank-rechts", "", "steel", "{R}{SDL}{BR}", [20.6, 30.4, 32.3, 29.0]],
-    ["livera-2-l-stahl-griff-rechts-regal-tueren-links", "", "steel", "{R}{SDL}", [36.8, 33.3, 57.6, 31.5]],
-    ["livera-2-l-stahl-griff-rechts-regal-tueren-rechts", "", "steel", "{R}{SDR}", [7.3, 33.2, 61.8, 31.6]],
-    ["livera-2-l-stahl-griff-rechts-regal-offen-links-bank-rechts", "", "steel", "{R}{SOL}{BR}", [20.6, 30.4, 32.3, 29.0]],
-    ["livera-2-l-stahl-griff-rechts-regal-offen-links", "", "steel", "{R}{SOL}", [36.8, 33.3, 57.6, 31.5]],
-    ["livera-2-l-stahl-griff-rechts-regal-offen-rechts-bank-links", "", "steel", "{R}{SOR}{BL}", [50.0, 30.2, 33.1, 28.5]],
-    ["livera-2-l-stahl-griff-rechts-regal-gemischt-links", "", "steel", "{R}{SXL}", [50.2, 33.3, 45.3, 31.5]],
-    ["livera-2-l-stahl-griff-rechts-regal-gemischt-rechts", "", "steel", "{R}{SXR}", [5.7, 33.3, 48.7, 31.5]],
-    ["livera-2-l-stahl-griff-links-bank-links", "", "steel", "{L}{BL}", [53.6, 33.1, 43.3, 31.8]],
-    ["livera-2-l-stahl-griff-links-bank-rechts", "", "steel", "{L}{BR}", [7.8, 30.0, 37.1, 29.1]],
-    ["livera-2-l-stahl-griff-links-regal-tueren-links-bank-rechts", "", "steel", "{L}{SDL}{BR}", [21.2, 30.2, 31.5, 29.0]],
-    ["livera-2-l-stahl-griff-links-regal-tueren-links", "", "steel", "{L}{SDL}", [38.7, 33.1, 57.4, 31.8]],
-    ["livera-2-l-stahl-griff-links-regal-tueren-rechts-bank-links", "", "steel", "{L}{SDR}{BL}", [50.7, 29.9, 32.7, 29.0]],
-    ["livera-2-l-stahl-griff-links-regal-tueren-rechts", "", "steel", "{L}{SDR}", [12.2, 33.0, 58.4, 31.9]],
-    ["livera-2-l-stahl-griff-links-regal-offen-links-bank-rechts", "", "steel", "{L}{SOL}{BR}", [21.2, 30.2, 31.5, 29.0]],
-    ["livera-2-l-stahl-griff-links-regal-offen-links", "", "steel", "{L}{SOL}", [38.7, 33.1, 57.4, 31.8]],
-    ["livera-2-l-stahl-griff-links-regal-offen-rechts-bank-links", "", "steel", "{L}{SOR}{BL}", [50.7, 29.9, 32.7, 29.0]],
-    ["livera-2-l-stahl-griff-links-regal-offen-rechts", "", "steel", "{L}{SOR}", [12.2, 33.0, 58.4, 31.9]],
-    ["livera-2-l-stahl-griff-links-regal-gemischt-rechts", "", "steel", "{L}{SXR}", [9.8, 33.0, 46.6, 31.9]],
+    ["livera-2-l-stahl-griff-links", "", "steel", "{L}", [10.0, 30.4, 80.3, 29.5]],
+    ["livera-2-l-stahl-griff-rechts", "", "steel", "{R}", [5.0, 29.5, 86.0, 30.4]],
+    ["livera-2-l-stahl-griff-rechts-birkengriff-regal-offen-rechts", "", "steel", "{R}{B}{SOR}", [3.7, 29.6, 64.4, 30.5]],
+    ["livera-2-l-stahl-griff-rechts-regal-tueren-rechts-bank-links", "", "steel", "{R}{SDR}{BL}", [48.1, 27.1, 34.4, 27.7]],
+    ["livera-2-l-stahl-griff-rechts-bank-links", "", "steel", "{R}{BL}", [49.9, 29.4, 45.3, 30.3]],
+    ["livera-2-l-stahl-griff-rechts-bank-rechts", "", "steel", "{R}{BR}", [2.3, 27.0, 40.3, 27.8]],
+    ["livera-2-l-stahl-griff-rechts-regal-tueren-links-bank-rechts", "", "steel", "{R}{SDL}{BR}", [18.8, 27.0, 33.5, 27.8]],
+    ["livera-2-l-stahl-griff-rechts-regal-tueren-links", "", "steel", "{R}{SDL}", [33.6, 29.4, 59.9, 30.3]],
+    ["livera-2-l-stahl-griff-rechts-regal-tueren-rechts", "", "steel", "{R}{SDR}", [3.7, 29.6, 64.4, 30.5]],
+    ["livera-2-l-stahl-griff-rechts-regal-offen-links-bank-rechts", "", "steel", "{R}{SOL}{BR}", [18.8, 27.0, 33.5, 27.8]],
+    ["livera-2-l-stahl-griff-rechts-regal-offen-links", "", "steel", "{R}{SOL}", [33.6, 29.4, 59.9, 30.3]],
+    ["livera-2-l-stahl-griff-rechts-regal-offen-rechts-bank-links", "", "steel", "{R}{SOR}{BL}", [48.2, 26.9, 34.6, 27.7]],
+    ["livera-2-l-stahl-griff-rechts-regal-gemischt-links", "", "steel", "{R}{SXL}", [47.7, 29.4, 47.1, 30.3]],
+    ["livera-2-l-stahl-griff-rechts-regal-gemischt-rechts", "", "steel", "{R}{SXR}", [2.9, 29.4, 50.7, 30.3]],
+    ["livera-2-l-stahl-griff-links-bank-links", "", "steel", "{L}{BL}", [50.1, 30.5, 44.5, 29.4]],
+    ["livera-2-l-stahl-griff-links-bank-rechts", "", "steel", "{L}{BR}", [4.7, 27.8, 37.9, 26.9]],
+    ["livera-2-l-stahl-griff-links-regal-tueren-links-bank-rechts", "", "steel", "{L}{SDL}{BR}", [18.7, 27.8, 32.4, 26.9]],
+    ["livera-2-l-stahl-griff-links-regal-tueren-links", "", "steel", "{L}{SDL}", [34.1, 30.5, 58.9, 29.4]],
+    ["livera-2-l-stahl-griff-links-regal-tueren-rechts-bank-links", "", "steel", "{L}{SDR}{BL}", [48.0, 27.7, 33.5, 26.7]],
+    ["livera-2-l-stahl-griff-links-regal-tueren-rechts", "", "steel", "{L}{SDR}", [7.4, 30.5, 59.6, 29.4]],
+    ["livera-2-l-stahl-griff-links-regal-offen-links-bank-rechts", "", "steel", "{L}{SOL}{BR}", [18.7, 27.8, 32.4, 26.9]],
+    ["livera-2-l-stahl-griff-links-regal-offen-links", "", "steel", "{L}{SOL}", [34.1, 30.5, 58.9, 29.4]],
+    ["livera-2-l-stahl-griff-links-regal-offen-rechts-bank-links", "", "steel", "{L}{SOR}{BL}", [48.0, 27.7, 33.5, 26.7]],
+    ["livera-2-l-stahl-griff-links-regal-offen-rechts", "", "steel", "{L}{SOR}", [7.4, 30.5, 59.6, 29.4]],
+    ["livera-2-l-stahl-griff-links-regal-gemischt-rechts", "", "steel", "{L}{SXR}", [5.9, 30.5, 47.6, 29.4]],
   ],
   liverapm: [
-    ["livera-panorama-m-stahl-griff-links", "", "steel", "{L}", [23.2, 21.1, 69.1, 34.7]],
-    ["livera-panorama-m-stahl-griff-rechts", "", "steel", "{R}", [20.0, 24.9, 57.4, 30.0]],
-    ["livera-panorama-m-artbeton-pure-griff-links", "", "ArtBeton", "pure{L}", [24.7, 17.6, 64.8, 38.9]],
-    ["livera-panorama-m-artbeton-pure-griff-rechts", "", "ArtBeton", "pure{R}", [9.6, 17.6, 64.8, 38.9]],
-    ["livera-panorama-m-stahl-griff-rechts-bank-links", "", "steel", "{R}{BL}", [51.2, 24.8, 35.0, 30.0]],
-    ["livera-panorama-m-stahl-griff-rechts-bank-rechts", "", "steel", "{R}{BR}", [10.5, 22.1, 30.2, 26.8]],
-    ["livera-panorama-m-stahl-griff-links-bank-links", "", "steel", "{L}{BL}", [58.9, 18.7, 36.8, 30.8]],
-    ["livera-panorama-m-stahl-griff-links-bank-rechts", "", "steel", "{L}{BR}", [14.4, 20.9, 43.5, 34.9]],
+    ["livera-panorama-m-stahl-griff-links", "", "steel", "{L}", [14.0, 14.0, 80.0, 36.2]],
+    ["livera-panorama-m-stahl-griff-rechts", "", "steel", "{R}", [12.1, 19.4, 72.4, 30.3]],
+    ["livera-panorama-m-artbeton-pure-griff-links", "", "ArtBeton", "pure{L}", [16.2, 14.5, 75.9, 35.2]],
+    ["livera-panorama-m-artbeton-pure-griff-rechts", "", "ArtBeton", "pure{R}", [6.9, 15.0, 77.8, 35.3]],
+    ["livera-panorama-m-stahl-griff-rechts-bank-links", "", "steel", "{R}{BL}", [46.4, 19.4, 44.2, 30.4]],
+    ["livera-panorama-m-stahl-griff-rechts-bank-rechts", "", "steel", "{R}{BR}", [6.4, 17.3, 38.0, 27.0]],
+    ["livera-panorama-m-stahl-griff-links-bank-links", "", "steel", "{L}{BL}", [54.2, 12.4, 42.7, 32.1]],
+    ["livera-panorama-m-stahl-griff-links-bank-rechts", "", "steel", "{L}{BR}", [8.8, 14.0, 50.2, 36.3]],
   ],
   liverapl: [
-    ["livera-panorama-l-stahl-griff-links", "", "steel", "{L}", [22.9, 36.2, 70.2, 28.1]],
-    ["livera-panorama-l-stahl-griff-rechts", "", "steel", "{R}", [21.0, 39.0, 57.5, 24.7]],
-    ["livera-panorama-l-artbeton-pure-griff-links", "", "ArtBeton", "pure{L}", [30.8, 33.3, 58.8, 31.6]],
-    ["livera-panorama-l-artbeton-pure-griff-rechts", "", "ArtBeton", "pure{R}", [11.5, 33.3, 58.8, 31.6]],
-    ["livera-panorama-l-artbeton-pure-griff-rechts-kjub-1", "", "ArtBeton", "pure{R}{K1}", [24.7, 32.0, 35.0, 30.6]],
-    ["livera-panorama-l-artbeton-pure-griff-rechts-kjub-2", "", "ArtBeton", "pure{R}{K2}", [24.9, 32.1, 34.7, 30.3]],
-    ["livera-panorama-l-artbeton-pure-griff-rechts-kjub", "", "ArtBeton", "pure{R}{K}", [24.6, 32.0, 34.9, 30.6]],
-    ["livera-panorama-l-stahl-griff-rechts-birkengriff-bank-links", "", "steel", "{R}{B}{BL}", [50.5, 38.9, 36.5, 24.8]],
-    ["livera-panorama-l-stahl-griff-rechts-bank-links", "", "steel", "{R}{BL}", [51.9, 39.0, 35.1, 24.7]],
-    ["livera-panorama-l-stahl-griff-rechts-bank-rechts", "", "steel", "{R}{BR}", [11.0, 35.5, 30.5, 22.6]],
-    ["livera-panorama-l-stahl-griff-rechts-regal-tueren-links-bank-rechts", "", "steel", "{R}{SDL}{BR}", [23.1, 35.6, 26.2, 22.5]],
-    ["livera-panorama-l-stahl-griff-rechts-regal-tueren-links", "", "steel", "{R}{SDL}", [39.2, 39.1, 44.4, 24.7]],
-    ["livera-panorama-l-stahl-griff-rechts-regal-offen-links-bank-rechts", "", "steel", "{R}{SOL}{BR}", [23.1, 35.6, 26.2, 22.5]],
-    ["livera-panorama-l-stahl-griff-rechts-regal-offen-links", "", "steel", "{R}{SOL}", [39.2, 39.1, 44.4, 24.7]],
-    ["livera-panorama-l-stahl-griff-rechts-regal-gemischt-links", "", "steel", "{R}{SXL}", [50.1, 39.1, 36.2, 24.6]],
-    ["livera-panorama-l-artbeton-pure-griff-links-kjub-2", "", "ArtBeton", "pure{L}{K2}", [41.8, 31.9, 36.2, 30.1]],
-    ["livera-panorama-l-artbeton-pure-griff-links-kjub-1", "", "ArtBeton", "pure{L}{K1}", [24.4, 33.2, 47.2, 31.6]],
-    ["livera-panorama-l-stahl-griff-links-bank-links", "", "steel", "{L}{BL}", [58.7, 32.7, 37.5, 25.5]],
-    ["livera-panorama-l-stahl-griff-links-bank-rechts", "", "steel", "{L}{BR}", [14.5, 36.2, 43.7, 28.0]],
-    ["livera-panorama-l-stahl-griff-links-regal-offen-rechts", "", "steel", "{L}{SOR}", [18.2, 36.2, 54.9, 28.0]],
-    ["livera-panorama-l-stahl-griff-links-regal-tueren-rechts-bank-links", "", "steel", "{L}{SDR}{BL}", [51.4, 32.8, 32.6, 25.4]],
-    ["livera-panorama-l-stahl-griff-links-regal-tueren-rechts", "", "steel", "{L}{SDR}", [18.2, 36.2, 54.9, 28.0]],
-    ["livera-panorama-l-stahl-griff-links-regal-gemischt-rechts", "", "steel", "{L}{SXR}", [15.1, 36.2, 45.5, 28.0]],
-    ["livera-panorama-l-stahl-griff-links-regal-offen-rechts-bank-links", "", "steel", "{L}{SOR}{BL}", [51.4, 32.8, 32.6, 25.4]],
+    ["livera-panorama-l-stahl-griff-links", "", "steel", "{L}", [14.0, 32.3, 76.0, 28.0]],
+    ["livera-panorama-l-stahl-griff-rechts", "", "steel", "{R}", [12.0, 31.2, 68.5, 27.6]],
+    ["livera-panorama-l-artbeton-pure-griff-links", "", "ArtBeton", "pure{L}", [23.1, 30.6, 70.0, 29.3]],
+    ["livera-panorama-l-artbeton-pure-griff-rechts", "", "ArtBeton", "pure{R}", [5.9, 31.2, 72.7, 28.7]],
+    ["livera-panorama-l-artbeton-pure-griff-rechts-kjub-1", "", "ArtBeton", "pure{R}{K1}", [21.5, 30.2, 42.8, 27.5]],
+    ["livera-panorama-l-artbeton-pure-griff-rechts-kjub-2", "", "ArtBeton", "pure{R}{K2}", [21.3, 30.0, 43.1, 27.6]],
+    ["livera-panorama-l-artbeton-pure-griff-rechts-kjub", "", "ArtBeton", "pure{R}{K}", [21.3, 30.2, 43.2, 27.8]],
+    ["livera-panorama-l-stahl-griff-rechts-birkengriff-bank-links", "", "steel", "{R}{B}{BL}", [44.8, 31.3, 43.3, 27.7]],
+    ["livera-panorama-l-stahl-griff-rechts-bank-links", "", "steel", "{R}{BL}", [46.5, 31.1, 41.7, 27.5]],
+    ["livera-panorama-l-stahl-griff-rechts-bank-rechts", "", "steel", "{R}{BR}", [6.3, 28.4, 36.1, 25.1]],
+    ["livera-panorama-l-stahl-griff-rechts-regal-tueren-links-bank-rechts", "", "steel", "{R}{SDL}{BR}", [19.1, 28.4, 31.1, 25.1]],
+    ["livera-panorama-l-stahl-griff-rechts-regal-tueren-links", "", "steel", "{R}{SDL}", [32.4, 31.1, 52.6, 27.5]],
+    ["livera-panorama-l-stahl-griff-rechts-regal-offen-links-bank-rechts", "", "steel", "{R}{SOL}{BR}", [19.1, 28.4, 31.1, 25.1]],
+    ["livera-panorama-l-stahl-griff-rechts-regal-offen-links", "", "steel", "{R}{SOL}", [32.4, 31.1, 52.6, 27.5]],
+    ["livera-panorama-l-stahl-griff-rechts-regal-gemischt-links", "", "steel", "{R}{SXL}", [44.3, 31.1, 43.6, 27.8]],
+    ["livera-panorama-l-artbeton-pure-griff-links-kjub-2", "", "ArtBeton", "pure{L}{K2}", [36.8, 29.3, 43.5, 28.2]],
+    ["livera-panorama-l-artbeton-pure-griff-links-kjub-1", "", "ArtBeton", "pure{L}{K1}", [18.5, 30.7, 56.0, 29.2]],
+    ["livera-panorama-l-stahl-griff-links-bank-links", "", "steel", "{L}{BL}", [54.0, 29.3, 40.5, 25.4]],
+    ["livera-panorama-l-stahl-griff-links-bank-rechts", "", "steel", "{L}{BR}", [8.8, 32.4, 47.6, 28.1]],
+    ["livera-panorama-l-stahl-griff-links-regal-offen-rechts", "", "steel", "{L}{SOR}", [11.0, 32.4, 59.8, 28.1]],
+    ["livera-panorama-l-stahl-griff-links-regal-tueren-rechts-bank-links", "", "steel", "{L}{SDR}{BL}", [47.2, 29.3, 35.3, 25.4]],
+    ["livera-panorama-l-stahl-griff-links-regal-tueren-rechts", "", "steel", "{L}{SDR}", [11.0, 32.4, 59.8, 28.1]],
+    ["livera-panorama-l-stahl-griff-links-regal-gemischt-rechts", "", "steel", "{L}{SXR}", [9.1, 32.4, 49.5, 28.1]],
+    ["livera-panorama-l-stahl-griff-links-regal-offen-rechts-bank-links", "", "steel", "{L}{SOR}{BL}", [47.2, 29.3, 35.3, 25.4]],
   ],
   varese3: [
-    ["varese-3-premiumwhite", "", "clad", "PremiumWhite", [13.1, 28.9, 63.3, 36.9]],
-    ["varese-3-natstone", "", "clad", "NatStone", [13.7, 29.0, 62.2, 36.6]],
-    ["varese-3-sandstone", "", "clad", "SandStone", [14.0, 28.9, 62.2, 36.9]],
-    ["varese-3-speckstein", "", "clad", "Speckstein", [13.1, 28.9, 62.7, 36.9]],
-    ["varese-3-stilbeton-cream", "", "StilBeton", "cream handpoliert", [13.8, 28.9, 60.3, 36.9]],
-    ["varese-3-stilbeton-basalt", "", "StilBeton", "basalt sandgestrahlt", [14.8, 28.6, 62.7, 36.7]],
+    ["varese-3-premiumwhite", "", "clad", "PremiumWhite", [12.3, 29.3, 58.2, 31.9]],
+    ["varese-3-natstone", "", "clad", "NatStone", [12.3, 29.2, 58.1, 31.8]],
+    ["varese-3-sandstone", "", "clad", "SandStone", [12.3, 29.1, 57.9, 31.7]],
+    ["varese-3-speckstein", "", "clad", "Speckstein", [12.3, 29.1, 57.9, 31.7]],
+    ["varese-3-stilbeton-cream", "", "StilBeton", "cream handpoliert", [12.3, 29.1, 57.9, 31.7]],
+    ["varese-3-stilbeton-basalt", "", "StilBeton", "basalt sandgestrahlt", [12.3, 29.3, 58.1, 31.9]],
   ],
   varese2w: [
-    ["varese-2-w-natstone", "", "clad", "NatStone", [15.8, 27.4, 52.5, 38.4]],
-    ["varese-2-w-sandstone-safran", "", "clad", "SandStone safran", [15.8, 27.4, 52.6, 38.5]],
-    ["varese-2-w-speckstein", "", "clad", "Speckstein", [15.4, 27.2, 53.1, 38.6]],
-    ["varese-2-w-premiumwhite", "", "clad", "PremiumWhite", [15.4, 27.2, 52.9, 38.6]],
-    ["varese-2-w-stilbeton-basalt", "", "StilBeton", "basalt sandgestrahlt{E}", [15.8, 27.4, 52.5, 38.4]],
-    ["varese-2-w-stilbeton-cream", "", "StilBeton", "cream handpoliert{E}", [15.4, 27.2, 52.9, 38.6]],
+    ["varese-2-w-natstone", "", "clad", "NatStone", [10.9, 29.3, 59.8, 31.3]],
+    ["varese-2-w-sandstone-safran", "", "clad", "SandStone safran", [10.9, 29.2, 59.9, 31.4]],
+    ["varese-2-w-speckstein", "", "clad", "Speckstein", [10.9, 29.4, 60.0, 31.2]],
+    ["varese-2-w-premiumwhite", "", "clad", "PremiumWhite", [10.9, 29.4, 59.8, 31.2]],
+    ["varese-2-w-stilbeton-basalt", "", "StilBeton", "basalt sandgestrahlt{E}", [10.9, 29.2, 59.9, 31.4]],
+    ["varese-2-w-stilbeton-cream", "", "StilBeton", "cream handpoliert{E}", [10.9, 29.4, 59.8, 31.2]],
   ],
   varese3w: [
-    ["varese-3-w-natstone-handpoliert", "", "clad", "NatStone handpoliert", [17.8, 28.4, 50.9, 37.1]],
-    ["varese-3-w-premiumwhite", "", "clad", "PremiumWhite", [17.8, 28.4, 51.0, 37.2]],
-    ["varese-3-w-sandstone", "", "clad", "SandStone", [17.8, 28.4, 50.9, 37.1]],
-    ["varese-3-w-speckstein", "", "clad", "Speckstein", [17.8, 28.4, 50.9, 37.1]],
-    ["varese-3-w-stilbeton-basalt", "", "StilBeton", "basalt sandgestrahlt", [17.8, 28.4, 50.9, 37.1]],
-    ["varese-3-w-stilbeton-cream", "", "StilBeton", "cream handpoliert", [17.8, 28.4, 51.0, 37.2]],
+    ["varese-3-w-natstone-handpoliert", "", "clad", "NatStone handpoliert", [11.4, 29.2, 57.7, 32.3]],
+    ["varese-3-w-premiumwhite", "", "clad", "PremiumWhite", [11.4, 29.1, 57.8, 32.4]],
+    ["varese-3-w-sandstone", "", "clad", "SandStone", [11.4, 29.1, 57.8, 32.4]],
+    ["varese-3-w-speckstein", "", "clad", "Speckstein", [11.4, 29.1, 57.8, 32.4]],
+    ["varese-3-w-stilbeton-basalt", "", "StilBeton", "basalt sandgestrahlt", [11.4, 29.1, 57.8, 32.4]],
+    ["varese-3-w-stilbeton-cream", "", "StilBeton", "cream handpoliert", [11.4, 29.1, 57.8, 32.4]],
   ],
 };
 
@@ -3671,6 +3745,19 @@ const STOVE_PICTURES = {
 const STOVE_OPTION_KEYS = { L: "stove_handle_left", R: "stove_handle_right", D: "stove_wood_door" };
 const stovePictureLabel = (t, colour) =>
   colour.replace(/\{(\w+)\}/g, (m, k) => t[STOVE_OPTION_KEYS[k] || `stove_opt_${k}`] ?? "").replace(/^,\s*/, "");
+
+const stovePicture = (id) => {
+  for (const list of Object.values(STOVE_PICTURES)) {
+    const pic = list.find((x) => x[0] === id);
+    if (pic) return pic;
+  }
+  return null;
+};
+
+const pictureWindow = (pic) => {
+  const [left, top, width, height] = pic[4];
+  return { left, top, width, height };
+};
 
 const stoveMaterialLabel = (t, mat) => t[`stove_mat_${mat}`] || mat;
 
@@ -3911,6 +3998,29 @@ class DrooffFireplusCardEditor extends HTMLElement {
     this._hass = hass;
     if (first || !this._form) this._render();
     else this._form.hass = hass;
+  }
+
+  /* a supplied picture of an older version: the editor loads the new picture and its window, the user only saves */
+  async _upgradePicture() {
+    const cfg = this._config;
+    if (!cfg.stove_image || !cfg.stove_window_soft || Number(cfg.stove_picture_rev || 1) >= PICTURES_REV) return;
+    const pic = cfg.stove_picture && stovePicture(cfg.stove_picture);
+    if (!pic || this._upgrading === pic[0]) return;
+    this._upgrading = pic[0];
+    try {
+      const resp = await fetch(`${PICTURES_URL}/${pic[0]}.webp`);
+      if (!resp.ok) return;
+      const res = await processStoveImage(await resp.blob(), true);
+      if (this._config.stove_picture !== pic[0] || !this._form) return;
+      this._changed({
+        ...this._form.data,
+        stove_image: res.dataUrl,
+        stove_picture_rev: PICTURES_REV,
+        stove_window: { ...pictureWindow(pic), stove_window_radius: cfg.stove_window_radius ?? 6 },
+      });
+    } catch (e) {
+      /* stays with the old picture */
+    }
   }
 
   /* elements this fire+ actually provides */
@@ -4271,6 +4381,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
             ...this._form.data,
             stove_image: res.dataUrl,
             stove_picture: pic[0],
+            stove_picture_rev: PICTURES_REV,
             stove_window_soft: true,
             stove_window: { left, top, width, height, stove_window_radius: 6 },
           });
@@ -4296,7 +4407,13 @@ class DrooffFireplusCardEditor extends HTMLElement {
           window.dispatchEvent(new CustomEvent(SIM_EVENT, { detail: { on: this._simOn } }));
         }
         if (a.dataset.a === "remove")
-          this._changed({ ...this._form.data, stove_image: undefined, stove_picture: undefined, stove_window_soft: undefined });
+          this._changed({
+            ...this._form.data,
+            stove_image: undefined,
+            stove_picture: undefined,
+            stove_picture_rev: undefined,
+            stove_window_soft: undefined,
+          });
       });
       input.addEventListener("change", async () => {
         const file = input.files && input.files[0];
@@ -4312,6 +4429,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
             ...this._form.data,
             stove_image: res.dataUrl,
             stove_picture: undefined,
+            stove_picture_rev: undefined,
             stove_window_soft: undefined,
             stove_window: { ...win, stove_window_radius: 6 },
           });
@@ -4374,6 +4492,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
       mbox.querySelector(".steps").style.display = pics.length ? "none" : "";
     }
     const has = !!this._config.stove_image;
+    if (has) this._upgradePicture();
     this._picker.querySelector("[data-a=remove]").style.display = has ? "" : "none";
     const pv = this._picker.querySelector(".pv");
     pv.style.display = has ? "" : "none";
@@ -4420,6 +4539,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
       delete cfg.stove_window_debug;
       delete cfg.stove_window_soft;
       delete cfg.stove_picture;
+      delete cfg.stove_picture_rev;
     }
     /* only keep entities that differ from the detected ones */
     const ents = {};
