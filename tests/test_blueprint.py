@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
@@ -14,6 +14,7 @@ import pytest
 import yaml
 from homeassistant.components import persistent_notification
 from homeassistant.const import CONF_HOST
+from homeassistant.core import CoreState
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
@@ -679,13 +680,22 @@ async def test_sensors_found_automatically(
 async def test_found_status_ignores_unavailable(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
 ) -> None:
-    """Like a set status sensor, the one found reports nothing when it comes back or wood was added."""
+    """The status found reports nothing when it comes back with a reminder that was due before, or wood was added."""
     persistent = async_mock_service(hass, "notify", "persistent_notification")
     mock_fireplus(aioclient_mock)
     await setup_integration(hass, config_entry)
     await setup_found_automatically(hass, {"required_enabled": True})
     status = entity_id(hass, config_entry, "sensor.operation_status")
-    for state in ("unavailable", "wood_required", "wood_urgently_required", "wood_required"):
+    attributes = {
+        **hass.states.get(status).attributes,
+        "status_since": dt_util.utcnow() - timedelta(minutes=30),
+        "interrupted_at": dt_util.utcnow() - timedelta(minutes=1),
+    }
+    hass.states.async_set(status, "unavailable", {})
+    await settle()
+    hass.states.async_set(status, "wood_required", attributes)
+    await settle()
+    for state in ("wood_urgently_required", "wood_required"):
         change(hass, status, state)
         await settle()
     assert [call.data["message"] for call in persistent] == ["Dringend Holz nachlegen! (2 Holzscheite)"]
@@ -1214,3 +1224,192 @@ async def test_inputs_of_alexa_media_player_are_ignored(hass: HomeAssistant) -> 
     await set_status(hass, "wood_urgently_required")
     assert len(persistent) == 1
     assert alexa_media == []
+
+
+async def setup_after_restart(
+    hass: HomeAssistant, status: str, attributes: dict[str, Any], inputs: dict[str, Any]
+) -> None:
+    """Start Home Assistant with an automation while the status sensor already shows a status."""
+    hass.set_state(CoreState.not_running)
+    await async_install_blueprints(hass)
+    hass.states.async_set(STATUS, status, attributes)
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "wood",
+                "use_blueprint": {
+                    "path": BLUEPRINT,
+                    "input": {"status_sensor": STATUS, "required_enabled": True, **inputs},
+                },
+            }
+        },
+    )
+    await hass.async_start()
+    await settle()
+
+
+def minutes_ago(minutes: float) -> datetime:
+    """Return the time some minutes ago."""
+    return dt_util.utcnow() - timedelta(minutes=minutes)
+
+
+async def test_restart_waits_for_the_rest_of_the_time(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """A restart while "wood required" waits: after the start only the rest of the 3 minutes is waited."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    await setup_after_restart(
+        hass, "wood_required", {"status_since": minutes_ago(1), "interrupted_at": minutes_ago(0.5)}, {}
+    )
+    assert persistent == []
+    await tick(hass, freezer, 1)
+    assert persistent == []
+    await tick(hass, freezer, 2)
+    assert [call.data["message"] for call in persistent] == ["Bitte Holz nachlegen."]
+
+
+async def test_restart_after_the_reminder_was_sent(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """The reminder was due before Home Assistant stopped: it was sent then and is not sent again."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    await setup_after_restart(
+        hass, "wood_required", {"status_since": minutes_ago(10), "interrupted_at": minutes_ago(1)}, {}
+    )
+    await tick(hass, freezer, 5)
+    assert persistent == []
+
+
+async def test_reminder_due_while_stopped(hass: HomeAssistant) -> None:
+    """The reminder became due while Home Assistant was stopped: it is sent right after the start."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    await setup_after_restart(
+        hass, "wood_required", {"status_since": minutes_ago(10), "interrupted_at": minutes_ago(9)}, {}
+    )
+    # due 3 minutes after the status began, Home Assistant stopped 1 minute after it began
+    assert [call.data["message"] for call in persistent] == ["Bitte Holz nachlegen."]
+
+
+async def test_restart_without_known_interruption(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Without a stored status (first start) the status holds since the start, the whole time is waited."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    await setup_after_restart(hass, "wood_required", {"status_since": dt_util.utcnow(), "interrupted_at": None}, {})
+    await tick(hass, freezer, 2)
+    assert persistent == []
+    await tick(hass, freezer, 2)
+    assert len(persistent) == 1
+
+
+async def test_restart_wood_added_while_waiting(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Wood added while the rest of the time is waited: nothing is sent."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    await setup_after_restart(hass, "wood_required", {"status_since": minutes_ago(1), "interrupted_at": None}, {})
+    hass.states.async_set(STATUS, "regular", {"status_since": dt_util.utcnow()})
+    await settle()
+    await tick(hass, freezer, 5)
+    assert persistent == []
+
+
+async def test_restart_after_wood_was_added(hass: HomeAssistant) -> None:
+    """From "urgent" to "wood required" while Home Assistant was stopped means wood was added: nothing is sent."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    await setup_after_restart(
+        hass,
+        "wood_required",
+        {
+            "status_since": minutes_ago(10),
+            "previous_status": "wood_urgently_required",
+            "interrupted_at": minutes_ago(20),
+        },
+        {"required_for": RIGHT_AWAY},
+    )
+    assert persistent == []
+
+
+async def test_restart_with_a_sensor_without_status_since(hass: HomeAssistant) -> None:
+    """A status sensor without the attribute status_since (not of the integration) stays silent after a start."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    await setup_after_restart(hass, "wood_urgently_required", {}, {})
+    assert persistent == []
+
+
+async def test_status_back_after_a_lost_connection(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """The status comes back after a lost connection during the time: the rest of the time is waited."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    await setup_automation(hass, {"required_for": {"minutes": 3}})
+    since = dt_util.utcnow()
+    await set_status(hass, "wood_required")
+    await tick(hass, freezer, 1)
+    hass.states.async_set(STATUS, "unavailable", {})
+    await settle()
+    await tick(hass, freezer, 1)
+    hass.states.async_set(STATUS, "wood_required", {"status_since": since, "interrupted_at": minutes_ago(1)})
+    await settle()
+    assert persistent == []
+    await tick(hass, freezer, 1)
+    assert len(persistent) == 1
+    await tick(hass, freezer, 5)
+    assert len(persistent) == 1
+
+
+async def test_back_while_waiting_for_the_temperature(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    """Due before the interruption, but the temperature has not dropped yet: the reminder still waits for it."""
+    persistent, status, temperature = await temperature_test(hass, aioclient_mock, config_entry, 50)
+    change(hass, temperature, "460")
+    attributes = {
+        **hass.states.get(status).attributes,
+        "status_since": minutes_ago(30),
+        "interrupted_at": minutes_ago(1),
+    }
+    hass.states.async_set(status, "unavailable", {})
+    await settle()
+    hass.states.async_set(status, "wood_urgently_required", attributes)
+    await settle()
+    assert persistent == []
+    change(hass, temperature, "420")
+    await settle()
+    assert [call.data["message"] for call in persistent] == ["Dringend Holz nachlegen! (2 Holzscheite)"]
+
+
+async def test_back_after_a_restart_door_not_held(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    """The restart also changes the door sensor; the event log says the door was opened long ago, so nothing waits."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    status, door = await door_test(hass, aioclient_mock, config_entry, {"door_enabled": False})
+    reload = entity_id(hass, config_entry, "sensor.last_reload")
+    change(hass, reload, minutes_ago(120).isoformat())
+    attributes = {**hass.states.get(status).attributes, "status_since": minutes_ago(30), "interrupted_at": None}
+    hass.states.async_set(status, "unavailable", {})
+    hass.states.async_set(door, "unavailable", {})
+    await settle()
+    hass.states.async_set(door, "off", {"device_class": "door"})
+    hass.states.async_set(status, "wood_urgently_required", attributes)
+    await settle()
+    assert len(persistent) == 1
+
+
+async def test_back_after_a_restart_door_opened_shortly_before(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The event log says the door was opened 4 minutes before: the reminder waits the remaining 6 minutes."""
+    persistent = async_mock_service(hass, "notify", "persistent_notification")
+    # without "no reminder after adding wood", which would keep it silent anyway
+    status, door = await door_test(
+        hass, aioclient_mock, config_entry, {"door_enabled": False, "reload_quiet": {"minutes": 0}}
+    )
+    reload = entity_id(hass, config_entry, "sensor.last_reload")
+    change(hass, reload, minutes_ago(4).isoformat())
+    attributes = {**hass.states.get(status).attributes, "status_since": minutes_ago(30), "interrupted_at": None}
+    hass.states.async_set(status, "unavailable", {})
+    await settle()
+    hass.states.async_set(door, "off", {"device_class": "door"})
+    hass.states.async_set(status, "wood_urgently_required", attributes)
+    await settle()
+    await tick(hass, freezer, 5)
+    assert persistent == []
+    await tick(hass, freezer, 2)
+    assert len(persistent) == 1

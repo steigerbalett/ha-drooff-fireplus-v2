@@ -50,6 +50,12 @@ Jeder Kanal ist optional, ein einziger reicht, z. B. nur Echo oder nur Pushover.
 
 **Erst melden, wenn die Temperatur so weit unter der Zieltemperatur liegt** (Bereich *Erst melden, wenn die Temperatur gefallen ist*) wartet zusätzlich, bis der Sensor *Temperatur* so viele Grad unter dem Sensor *Zieltemperatur* liegt (ab Firmware 2.4). Das gilt für „Holz nachlegen“ und „Dringend“; zeigt der fire+ vorher einen anderen Status, kommt nichts. Ohne Zieltemperatur wird nicht gewartet. Ein großer Wert kann „Dringend“ zurückhalten, bis der Ofen ausgeht. 0 (Standard) = aus.
 
+### Nach einem Neustart von Home Assistant
+
+Ein Neustart von Home Assistant beendet alle laufenden Automationen. Das Blueprint macht danach weiter: Der Betriebsstatus der Integration merkt sich über den Neustart hinweg, seit wann sein Status gilt (Attribut `status_since`) und wann der fire+ vor dem Neustart zuletzt erreichbar war (`interrupted_at`). Zeigt der fire+ nach dem Start „Holz nachlegen“ oder „Dringend“, wartet das Blueprint nur noch die restliche Zeit ab und prüft dann wie gewohnt Tür, Temperatur und letztes Nachlegen. War die Erinnerung schon vor dem Neustart fällig, ging sie damals raus und kommt nicht noch einmal, es sei denn, sie wartete noch darauf, dass die Temperatur fällt. Ist der Status in der Zwischenzeit von „Dringend“ auf „Holz nachlegen“ gewechselt, wurde nachgelegt, dann kommt nichts. Genauso geht es weiter, wenn die Integration neu geladen wird oder die Verbindung zum fire+ eine Weile weg ist.
+
+Wann der fire+ zuletzt erreichbar war, wird beim Beenden von Home Assistant und mindestens alle 10 Minuten gespeichert. Nach einem Stromausfall kann die Erinnerung deshalb ein zweites Mal kommen. Eine Benachrichtigung in Home Assistant entfernt der Neustart ohnehin; ein Neuladen der Automationen beendet eine wartende Erinnerung weiterhin. Ein Statussensor, der nicht der Sensor der Integration ist (ohne `status_since`), bleibt nach einem Neustart wie bisher stumm.
+
 Bis 2.0.8 hatte jeder Kanal eine eigene Verzögerung. Diese Einstellungen werden nicht mehr verwendet: bestehende Automationen laufen weiter, melden aber sofort, bis die Zeit des Bereichs eingestellt ist.
 
 | Kanal | Eingaben | Aufruf |
@@ -112,7 +118,7 @@ Nach dem Nachlegen geht der fire+ von „Dringend“ oft erst kurz auf „Holz n
 Nach dem Nachlegen zeigt der fire+ oft noch eine Weile „Holz nachlegen“ oder wechselt sogar auf „Dringend Holz nachlegen“, bis das neue Holz brennt. Der zugeklappte Bereich **Nach dem Nachlegen** hält deshalb beide Erinnerungen zurück, wenn kurz vorher nachgelegt wurde:
 
 - **Keine Erinnerung nach dem Nachlegen für**, Standard 15 Minuten: Zeigt der Sensor **Zuletzt nachgelegt** eine Zeit in dieser Spanne vor Beginn des Status, kommt nichts. 0 = aus.
-- **Nach dem Öffnen der Tür zurückhalten für**, Standard 10 Minuten: Ist die Tür des fire+ offen oder wurde sie vor Kurzem geöffnet, wartet die Erinnerung, bis die Tür so lange zu ist. Zeigt der fire+ dann nicht mehr denselben Status (das neue Holz brennt, die Temperatur steigt), kommt nichts, sonst kommt die Erinnerung jetzt. 0 = aus. Die Warnungen werden nicht zurückgehalten. Nach einem Neustart von Home Assistant gilt die Tür als gerade geändert, eine Erinnerung in den ersten Minuten kommt dann bis zu dieser Zeit später.
+- **Nach dem Öffnen der Tür zurückhalten für**, Standard 10 Minuten: Ist die Tür des fire+ offen oder wurde sie vor Kurzem geöffnet, wartet die Erinnerung, bis die Tür so lange zu ist. Zeigt der fire+ dann nicht mehr denselben Status (das neue Holz brennt, die Temperatur steigt), kommt nichts, sonst kommt die Erinnerung jetzt. 0 = aus. Die Warnungen werden nicht zurückgehalten. Nach einem Neustart von Home Assistant nimmt eine Erinnerung, die schon vor dem Neustart wartete, das Öffnen der Tür aus dem Ereignisprotokoll (*Zuletzt nachgelegt*). Beginnt eine Anforderung in den ersten Minuten nach einem Neustart, kann sie bis zu dieser Zeit später kommen, weil die Tür als gerade geändert gilt.
 - **Zuletzt nachgelegt**: leer = der Sensor des fire+. Er stammt aus dem Ereignisprotokoll des fire+ (jedes Öffnen der Tür im Regelbetrieb, jede Minute gelesen) und stimmt deshalb auch nach einem Neustart von Home Assistant. Geräte ohne Ereignisprotokoll (Firmware 1.x) haben keinen Wert, dann zählt nur die Tür.
 
 ## Weitere Warnungen

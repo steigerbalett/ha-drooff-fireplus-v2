@@ -41,7 +41,7 @@ from custom_components.drooff_fireplus_v2.const import (
 )
 
 from .api import FireplusApiClient
-from .coordinator import FireplusDataUpdateCoordinator, issue_id, statistics_store, versions_store
+from .coordinator import FireplusDataUpdateCoordinator, issue_id, statistics_store, status_store, versions_store
 from .data import FireplusData
 
 if TYPE_CHECKING:
@@ -131,6 +131,7 @@ SHIPPED_BLUEPRINTS = {
         "868dd6e9b2035447d7085dea98f89afe533d8e0ccfa08ff08defd95d9ff9aa91",
         "76d3f7e0486c6100156af4809b26431912453135333d8d32fc47f3ee6a642242",
         "c96364e56ac8c82d06f3ff8a49e25e9fce0534560e1da4afc8e837b469e1bd7c",
+        "27476a739efb20d30e12b9eaf98728b663319998e9d57d5260240ebc0cc2cc0b",
     },
 }
 
@@ -237,6 +238,8 @@ async def async_setup_entry(
         coordinator=coordinator,
     )
 
+    # since when the operation status holds, kept across restarts for the blueprint
+    await coordinator.async_load_status()
     # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
     await coordinator.async_config_entry_first_refresh()
     coordinator.web_host = web_host(entry.data[CONF_HOST], entry.runtime_data.client.address)
@@ -263,6 +266,7 @@ async def async_unload_entry(
 ) -> bool:
     """Handle removal of an entry."""
     await entry.runtime_data.coordinator.async_save_statistics()
+    await entry.runtime_data.coordinator.async_save_status()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
@@ -273,5 +277,6 @@ async def async_remove_entry(
     """Delete the stored statistics, versions and notices of a removed entry."""
     await statistics_store(hass, entry.entry_id).async_remove()
     await versions_store(hass, entry.entry_id).async_remove()
+    await status_store(hass, entry.entry_id).async_remove()
     for key in ISSUES:
         ir.async_delete_issue(hass, DOMAIN, issue_id(key, entry.entry_id))

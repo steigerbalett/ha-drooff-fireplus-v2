@@ -50,6 +50,12 @@ Every channel is optional, a single one is enough (e.g. Echo only or Pushover on
 
 **Erst melden, wenn die Temperatur so weit unter der Zieltemperatur liegt** (*Notify only when the temperature is this far below the target temperature*, section *Erst melden, wenn die Temperatur gefallen ist*) also waits until the sensor *Temperature* is this many degrees below the sensor *Target temperature* (firmware 2.4 or newer). It applies to *wood required* and *urgent*; if the fire+ shows another status first, nothing is sent. Without a target temperature it does not wait. A large value can hold *urgent* back until the stove goes out. 0 (default) = off.
 
+### After a restart of Home Assistant
+
+A restart of Home Assistant ends every running automation. The blueprint goes on afterwards: the operation status of the integration remembers since when its status holds (attribute `status_since`) and when the fire+ was last seen before the restart (`interrupted_at`), also across the restart. If the fire+ shows *wood required* or *urgent* after the start, the blueprint only waits for the rest of the time and then checks the door, the temperature and the last reload as usual. If the reminder was already due before the restart, it was sent then and is not sent again, unless it was still waiting for the temperature to drop. If the status went from *urgent* to *wood required* meanwhile, wood was added and nothing is sent. The same applies when the integration is reloaded or loses the connection to the fire+ for a while.
+
+The time the fire+ was last seen is written when Home Assistant stops and at least every 10 minutes. After a power cut the reminder may therefore come once more. A notification in Home Assistant is removed by the restart anyway; reloading the automations still ends a waiting reminder. A status sensor that is not the one of the integration (without `status_since`) stays silent after a restart, as before.
+
 Until 2.0.8 each channel had its own delay. Those settings are no longer used: existing automations keep working, but send right away until you set the time of the section.
 
 | Channel | Inputs | Action |
@@ -106,7 +112,7 @@ After wood was added, the fire+ often goes from *urgently required* to *wood req
 After adding wood the fire+ often keeps showing *wood required* for a while, or even changes to *urgently required*, until the new wood burns. So the collapsed section **Nach dem Nachlegen** (*After adding wood*) keeps both reminders silent when wood was added shortly before:
 
 - **Keine Erinnerung nach dem Nachlegen für** (*No reminder after adding wood for*), default 15 minutes: if the sensor **Zuletzt nachgelegt** (*Last reload*) shows a time within this span before the status began, nothing is sent. 0 = off.
-- **Nach dem Öffnen der Tür zurückhalten für** (*Hold back after the door was opened for*), default 10 minutes: if the door of the fire+ is open or was opened shortly before, the reminder waits until the door has been closed this long. If the fire+ then no longer shows the same status (the new wood burns, the temperature rises), nothing is sent; otherwise the reminder comes now. 0 = off. The warnings are not held back. After a restart of Home Assistant the door counts as just changed, so a reminder in the first minutes may come up to this time later.
+- **Nach dem Öffnen der Tür zurückhalten für** (*Hold back after the door was opened for*), default 10 minutes: if the door of the fire+ is open or was opened shortly before, the reminder waits until the door has been closed this long. If the fire+ then no longer shows the same status (the new wood burns, the temperature rises), nothing is sent; otherwise the reminder comes now. 0 = off. The warnings are not held back. After a restart of Home Assistant a reminder that waited from before the restart takes the door opening from the event log (*Last reload*). A request that begins in the first minutes after a restart may come up to this time later, because the door counts as just changed.
 - **Zuletzt nachgelegt** (*Last reload*): empty = the sensor of the fire+. It comes from the event log of the fire+ (every door opening during regular operation, read every minute), so it is right also after a restart of Home Assistant. Devices without an event log (firmware 1.x) have no value, then only the door counts.
 
 ## Other warnings

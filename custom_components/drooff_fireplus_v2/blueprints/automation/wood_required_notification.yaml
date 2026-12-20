@@ -11,7 +11,7 @@ blueprint:
     Vous rappelle quand le fire+ demande du bois et avertit si la porte reste ouverte trop longtemps ou si le tirage est trop faible. « Recharger du bois » et « Recharger du bois d'urgence » ont leurs propres actions : messages (Home Assistant, Pushover, application mobile, …), annonces Echo et autres actions. Par défaut, seule l'urgence notifie. Juste après avoir rechargé, le rappel reste muet. L'intégration installe et met à jour ce fichier ; s'il est modifié, les modifications sont conservées et il n'est plus mis à jour.
     </details>
   domain: automation
-  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2026.12.1/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
+  source_url: https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/v2026.12.2-beta.1/custom_components/drooff_fireplus_v2/blueprints/automation/wood_required_notification.yaml
   author: Drooff fire+ integration
   homeassistant:
     min_version: "2026.3.0"
@@ -679,6 +679,21 @@ triggers:
       {{ is_state(s, 'wood_urgently_required') }}
     for: !input urgent_for
     id: urgent
+  # After a restart of Home Assistant, a reload of the integration or a lost connection the
+  # triggers above stay silent for a status that already holds. The operation status of the
+  # integration remembers since when it holds, so these two go on waiting (see "resume" below).
+  - trigger: homeassistant
+    event: start
+    id: start
+  - trigger: template
+    value_template: >-
+      {%- set found = namespace(entities=[]) -%}
+      {%- for e in integration_entities('drooff_fireplus_v2') if e.startswith('sensor.') and 'wood_urgently_required' in (state_attr(e, 'options') or []) -%}
+      {%- set found.entities = found.entities + [e] -%}
+      {%- endfor -%}
+      {%- set s = status_sensor if status_sensor else (found.entities | first if found.entities | length == 1 else '') -%}
+      {{ states(s) in ['wood_required', 'wood_urgently_required'] }}
+    id: resume
   - trigger: template
     value_template: >-
       {%- set found = namespace(entities=[], door='') -%}
@@ -722,6 +737,8 @@ variables:
   notification_lifetime: !input notification_lifetime
   dismiss_on_door: !input dismiss_on_door
   temperature_drop: !input temperature_drop
+  required_for: !input required_for
+  urgent_for: !input urgent_for
   sensor: >-
     {%- set found = namespace(entities=[]) -%}
     {%- for e in integration_entities('drooff_fireplus_v2') if e.startswith('sensor.') and 'wood_urgently_required' in (state_attr(e, 'options') or []) -%}
@@ -807,30 +824,99 @@ variables:
     echo_message: !input urgent_echo_message
 
 actions:
+  # resume: Home Assistant was started, or the operation status is back after the integration
+  # was reloaded or lost its connection, with "wood required" or "urgent". The status triggers
+  # stay silent then, the waiting goes on from the attribute status_since.
+  - variables:
+      resume: >-
+        {%- if trigger.id == 'start' -%}
+        {{ true }}
+        {%- elif trigger.id == 'resume' -%}
+        {{ trigger.to_state is not none and trigger.to_state.entity_id == sensor
+           and (trigger.from_state is none or trigger.from_state.state in ['unavailable', 'unknown']) }}
+        {%- else -%}
+        {{ false }}
+        {%- endif -%}
+      status: >-
+        {%- if trigger.id in ['start', 'resume'] -%}
+        {{ states(sensor) if sensor else '' }}
+        {%- elif trigger.id in ['required', 'urgent'] -%}
+        {{ trigger.to_state.state if trigger.to_state is not none else '' }}
+        {%- endif -%}
+      # door, draught, required, urgent; for a resume the status decides
+      kind: >-
+        {%- if trigger.id in ['start', 'resume'] -%}
+        {{ {'wood_required': 'required', 'wood_urgently_required': 'urgent'}.get(status, '') }}
+        {%- else -%}
+        {{ trigger.id }}
+        {%- endif -%}
+      # identifies the status: if it changes in between, nothing is sent
+      changed: >-
+        {%- if trigger.id in ['start', 'resume'] -%}
+        {{ as_timestamp(states[sensor].last_changed) if sensor and states[sensor] is not none else 0 }}
+        {%- elif trigger.id in ['required', 'urgent'] and trigger.to_state is not none -%}
+        {{ as_timestamp(trigger.to_state.last_changed) }}
+        {%- else -%}
+        0
+        {%- endif -%}
+      # when the run started, to tell changes of the door during a resume from the restart itself
+      run_start: "{{ as_timestamp(now()) }}"
+      since: "{{ as_timestamp(state_attr(sensor, 'status_since'), 0) if sensor else 0 }}"
+      # when the fire+ was last seen before the interruption, 0 if not known
+      cut: "{{ as_timestamp(state_attr(sensor, 'interrupted_at'), 0) if sensor else 0 }}"
+      held: >-
+        {%- set q = (urgent_for if kind == 'urgent' else required_for) -%}
+        {%- set q = q if q is mapping else {} -%}
+        {{ (q.days | default(0) | float(0)) * 86400 + (q.hours | default(0) | float(0)) * 3600
+           + (q.minutes | default(0) | float(0)) * 60 + (q.seconds | default(0) | float(0)) }}
   # The status triggers also fire when another entity changed the result, e.g.
   # when the sensor came back after a restart, so they check what changed.
   # wood_urgently_required -> wood_required means wood was added, the fire+
   # passes through it on the way back to regular.
   - condition: template
     value_template: >-
-      {%- set own = trigger.to_state is not none and trigger.to_state.entity_id == sensor -%}
-      {%- set old = trigger.from_state.state if trigger.from_state is not none else 'unknown' -%}
-      {%- if trigger.id == 'urgent' -%}
+      {%- set own = trigger.id in ['required', 'urgent'] and trigger.to_state is not none and trigger.to_state.entity_id == sensor -%}
+      {%- set old = trigger.from_state.state if trigger.id in ['required', 'urgent'] and trigger.from_state is not none else 'unknown' -%}
+      {%- if trigger.id in ['start', 'resume'] -%}
+      {# only with the attribute status_since of the integration; a sensor without it behaves as before #}
+      {{ resume and kind != '' and since > 0 and (kind == 'urgent' or required_enabled)
+         and not (kind == 'required' and state_attr(sensor, 'previous_status') == 'wood_urgently_required') }}
+      {%- elif trigger.id == 'urgent' -%}
       {{ own and old not in ['unavailable', 'unknown'] }}
       {%- elif trigger.id == 'required' -%}
       {{ required_enabled and own and old not in ['unavailable', 'unknown', 'wood_urgently_required'] }}
       {%- else -%}
       {{ trigger.id in ['door', 'draught'] }}
       {%- endif -%}
+  # Resume: the reminder was due before the interruption, so it was sent then (or held back by
+  # the conditions below), unless it still waited for the temperature to drop. Otherwise wait for
+  # the rest of the time; if the status changes in the meantime, nothing is sent.
+  # (a condition inside "then" would only end the "then", so it comes first)
+  - condition: template
+    value_template: >-
+      {%- set t = states(temperature_entity) | float(none) if temperature_entity else none -%}
+      {%- set target = states(target_temperature_entity) | float(none) if target_temperature_entity else none -%}
+      {%- set waits_for_temperature = temperature_drop | float(0) > 0 and t is not none and target is not none
+                                      and target - t < temperature_drop | float(0) -%}
+      {{ not resume or not (cut > 0 and since + held <= cut) or waits_for_temperature }}
+  - if:
+      - condition: template
+        value_template: "{{ resume }}"
+    then:
+      - wait_template: >-
+          {{ states(sensor) != status or as_timestamp(states[sensor].last_changed, 0) != changed }}
+        timeout:
+          seconds: "{{ [since + held - as_timestamp(now()), 0] | max | round(0, 'ceil') }}"
+        continue_on_timeout: true
   # Wood was added shortly before: the fire+ needs a while until the new wood
   # burns, so it may still ask for wood
   - condition: template
     value_template: >-
-      {%- if trigger.id in ['required', 'urgent'] -%}
+      {%- if kind in ['required', 'urgent'] -%}
       {%- set q = reload_quiet if reload_quiet is mapping else {} -%}
       {%- set quiet = (q.days | default(0) | float(0)) * 86400 + (q.hours | default(0) | float(0)) * 3600
                      + (q.minutes | default(0) | float(0)) * 60 + (q.seconds | default(0) | float(0)) -%}
-      {%- set start = as_timestamp(trigger.to_state.last_changed) -%}
+      {%- set start = since if resume else changed -%}
       {%- set last = as_timestamp(states(reload_entity), 0) if reload_entity else 0 -%}
       {{ not (quiet > 0 and last > 0 and last >= start - quiet) }}
       {%- else -%}
@@ -842,13 +928,13 @@ actions:
   - if:
       - condition: template
         value_template: >-
-          {{ trigger.id in ['required', 'urgent'] and temperature_drop | float(0) > 0
+          {{ kind in ['required', 'urgent'] and temperature_drop | float(0) > 0
              and temperature_entity != '' and target_temperature_entity != '' }}
     then:
       - wait_template: >-
           {%- set t = states(temperature_entity) | float(none) -%}
           {%- set target = states(target_temperature_entity) | float(none) -%}
-          {{ states(sensor) != trigger.to_state.state or states[sensor].last_changed != trigger.to_state.last_changed
+          {{ states(sensor) != status or as_timestamp(states[sensor].last_changed, 0) != changed
              or t is none or target is none or target - t >= temperature_drop | float(0) }}
         timeout:
           hours: 3
@@ -856,6 +942,8 @@ actions:
   # The door is open or was opened shortly before: hold the reminder back until
   # the door has been closed for door_hold. If the fire+ changes its status in
   # the meantime (the new wood burns), nothing is sent.
+  # During a resume the restart also changed the door sensor; until the door changes again, the
+  # last reload of the event log tells when it was opened.
   - variables:
       hold: >-
         {%- set q = door_hold if door_hold is mapping else {} -%}
@@ -865,41 +953,44 @@ actions:
       while:
         - condition: template
           value_template: >-
-            {{ trigger.id in ['required', 'urgent'] and hold | float(0) > 0 and door_open_entity != ''
+            {%- set d = as_timestamp(states[door_open_entity].last_changed, 0) if door_open_entity != '' and states[door_open_entity] is not none else 0 -%}
+            {%- set d = d if not resume or d > run_start else (as_timestamp(states(reload_entity), 0) if reload_entity else 0) -%}
+            {{ kind in ['required', 'urgent'] and hold | float(0) > 0 and door_open_entity != ''
                and states[door_open_entity] is not none
-               and states(sensor) == trigger.to_state.state and states[sensor].last_changed == trigger.to_state.last_changed
-               and (is_state(door_open_entity, 'on')
-                    or (now() - states[door_open_entity].last_changed).total_seconds() < hold | float(0)) }}
+               and states(sensor) == status and as_timestamp(states[sensor].last_changed, 0) == changed
+               and (is_state(door_open_entity, 'on') or as_timestamp(now()) - d < hold | float(0)) }}
       sequence:
         - wait_template: >-
-            {{ not is_state(door_open_entity, 'on') or states(sensor) != trigger.to_state.state
-               or states[sensor].last_changed != trigger.to_state.last_changed }}
+            {{ not is_state(door_open_entity, 'on') or states(sensor) != status
+               or as_timestamp(states[sensor].last_changed, 0) != changed }}
           timeout:
             hours: 3
           continue_on_timeout: false
         - delay:
             seconds: >-
-              {{ [hold | float(0) - (now() - states[door_open_entity].last_changed).total_seconds(), 0] | max | round(0, 'ceil') }}
+              {%- set d = as_timestamp(states[door_open_entity].last_changed, 0) -%}
+              {%- set d = d if not resume or d > run_start else (as_timestamp(states(reload_entity), 0) if reload_entity else 0) -%}
+              {{ [hold | float(0) - (as_timestamp(now()) - d), 0] | max | round(0, 'ceil') }}
   - condition: template
     value_template: >-
-      {{ trigger.id not in ['required', 'urgent']
-         or (states(sensor) == trigger.to_state.state and states[sensor].last_changed == trigger.to_state.last_changed) }}
+      {{ kind not in ['required', 'urgent']
+         or (states(sensor) == status and as_timestamp(states[sensor].last_changed, 0) == changed) }}
   - variables:
       # door open too long and too little draught: no wood load
-      is_warning: "{{ trigger.id in ['door', 'draught'] }}"
+      is_warning: "{{ kind in ['door', 'draught'] }}"
       use_urgent: >-
-        {{ urgent_enabled and (trigger.id == 'urgent' or (is_warning and warning_channels == 'urgent')) }}
+        {{ urgent_enabled and (kind == 'urgent' or (is_warning and warning_channels == 'urgent')) }}
       c: "{{ urgent if use_urgent else normal }}"
       texts: "{{ defaults[language] if language in defaults else defaults.en }}"
       title: "{{ c.title if c.title else texts.title }}"
       message: >-
-        {%- if trigger.id == 'door' -%}
+        {%- if kind == 'door' -%}
         {{ door_message if door_message else texts.door }}
-        {%- elif trigger.id == 'draught' -%}
+        {%- elif kind == 'draught' -%}
         {{ draught_message if draught_message
            else (texts.no_draught if is_state(draught_entity, 'no_chimney_draught') else texts.draught) }}
         {%- else -%}
-        {{ c.message if c.message else texts[trigger.id] }}
+        {{ c.message if c.message else texts[kind] }}
         {%- endif -%}
       wood_load: >-
         {{ states(wood_load_entity) | float(0) if wood_load_entity and wood_load_unit != 'none' else 0 }}
@@ -928,7 +1019,7 @@ actions:
       # Empty inputs may arrive as null, so lists get a fallback
       notify_entities: "{{ c.alexa_notify_entities or [] }}"
       # each notification has its own id, so it can be removed after notification_lifetime
-      notification_id: "drooff_fireplus_v2_{{ trigger.id }}_{{ (now().timestamp() * 1000) | int }}"
+      notification_id: "drooff_fireplus_v2_{{ kind }}_{{ (now().timestamp() * 1000) | int }}"
       lifetime: >-
         {%- set q = notification_lifetime if notification_lifetime is mapping else {} -%}
         {{ (q.days | default(0) | float(0)) * 86400 + (q.hours | default(0) | float(0)) * 3600
@@ -936,7 +1027,7 @@ actions:
       # "wood required" and "urgent" also disappear when the door is opened or a reload is
       # reported; the event log catches a door opened and closed between two polls
       dismiss_door: >-
-        {{ dismiss_on_door | bool(true) and trigger.id in ['required', 'urgent']
+        {{ dismiss_on_door | bool(true) and kind in ['required', 'urgent']
            and (door_open_entity != '' or reload_entity != '') }}
       reload_before: "{{ states(reload_entity) if reload_entity else '' }}"
   - parallel:

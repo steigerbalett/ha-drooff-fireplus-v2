@@ -37,6 +37,10 @@ DOOR_OPEN_TOO_LONG = timedelta(minutes=5)
 # Number of LED status changes kept for the diagnostics, enough for a few fires
 STATUS_HISTORY_LENGTH = 100
 
+STATUS_STORAGE_VERSION = 1
+# The time the fire+ was last seen is written when Home Assistant stops, and at least this often (s)
+STATUS_SAVE_DELAY = 600
+
 # Without an enabled update sensor, the update status is only read this often for the notices
 UPDATE_NOTICE_INTERVAL = timedelta(minutes=10)
 
@@ -54,6 +58,11 @@ UPDATE_ISSUES = {
 def statistics_store(hass: HomeAssistant, entry_id: str) -> Store[dict]:
     """Return the store of the statistics of a config entry."""
     return Store(hass, STATISTICS_STORAGE_VERSION, f"{DOMAIN}.{entry_id}.statistics")
+
+
+def status_store(hass: HomeAssistant, entry_id: str) -> Store[dict]:
+    """Return the store of the operation status of a config entry, kept across restarts."""
+    return Store(hass, STATUS_STORAGE_VERSION, f"{DOMAIN}.{entry_id}.status")
 
 
 def versions_store(hass: HomeAssistant, entry_id: str) -> Store[dict]:
@@ -104,6 +113,18 @@ class FireplusDataUpdateCoordinator(DataUpdateCoordinator):
         # Last changes of the LED status with the values at that moment, for the diagnostics
         self.status_history: deque[dict[str, Any]] = deque(maxlen=STATUS_HISTORY_LENGTH)
         self._unknown_led_status: set[str] = set()
+        # Operation status kept across restarts of Home Assistant and lost connections, so the
+        # blueprint can go on waiting: since when the status holds, the status before it, and when
+        # the fire+ was last seen before the last interruption (None if not known)
+        self._status_store: Store[dict] = status_store(hass, config_entry.entry_id)
+        self._status: str | None = None
+        self.status_since: datetime | None = None
+        self.previous_status: str | None = None
+        self.interrupted_at: datetime | None = None
+        self._last_seen: datetime | None = None
+        self._last_saved: datetime | None = None
+        # whether the last poll reached the fire+
+        self._in_contact = False
         super().__init__(
             hass,
             logger=LOGGER,
@@ -127,10 +148,12 @@ class FireplusDataUpdateCoordinator(DataUpdateCoordinator):
                 if retries < max_retries:
                     await asyncio.sleep(1)
                 else:
+                    self._in_contact = False
                     raise UpdateFailed(exception) from exception
             else:
                 self._track_door(data)
                 self._track_status(data)
+                self._track_status_since(data)
                 self._track_versions(data)
                 self._track_shut_down()
                 return data
@@ -175,6 +198,52 @@ class FireplusDataUpdateCoordinator(DataUpdateCoordinator):
                 "panel": data.raw[0],
             }
         )
+
+    def _track_status_since(self, data: FireplusResponse) -> None:
+        """Remember since when the operation status holds, also across restarts and lost connections."""
+        now = dt_util.utcnow()
+        if not self._in_contact:
+            # first answer after a start of Home Assistant, a reload or a lost connection
+            self._in_contact = True
+            self.interrupted_at = self._last_seen
+        status = data.operation_status.name.lower()
+        changed = status != self._status
+        if changed:
+            if self._status is not None:
+                self.previous_status = self._status
+            self._status = status
+            self.status_since = now
+        self._last_seen = now
+        if changed or self._last_saved is None or now - self._last_saved >= timedelta(seconds=STATUS_SAVE_DELAY):
+            self._last_saved = now
+            self._status_store.async_delay_save(self._status_data, 0)
+        else:
+            # written at the latest when Home Assistant stops
+            self._status_store.async_delay_save(self._status_data, STATUS_SAVE_DELAY)
+
+    def _status_data(self) -> dict[str, Any]:
+        """Return the operation status for storing."""
+        return {
+            "status": self._status,
+            "since": self.status_since.isoformat() if self.status_since else None,
+            "previous": self.previous_status,
+            "last_seen": self._last_seen.isoformat() if self._last_seen else None,
+        }
+
+    async def async_load_status(self) -> None:
+        """Restore the operation status of the last run, before the first answer of the fire+."""
+        stored = await self._status_store.async_load() or {}
+        self._status = stored.get("status")
+        self.status_since = dt_util.parse_datetime(stored["since"]) if stored.get("since") else None
+        self.previous_status = stored.get("previous")
+        self._last_seen = dt_util.parse_datetime(stored["last_seen"]) if stored.get("last_seen") else None
+        if self.status_since is None:
+            self._status = None
+
+    async def async_save_status(self) -> None:
+        """Write the operation status now, for example before the entry is unloaded."""
+        if self._status is not None:
+            await self._status_store.async_save(self._status_data())
 
     def _track_versions(self, data: FireplusResponse) -> None:
         """Show a notice when the software of the fire+ has changed since it was last seen."""

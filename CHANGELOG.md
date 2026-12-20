@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.2-beta.1
+
+- Blueprint: **a reminder survives a restart of Home Assistant.** Before, a restart ended a waiting reminder, and a stove that asked for wood during the restart was not reported at all. Now the blueprint goes on after the start: it only waits for the rest of the time (*Melden, wenn … seit*) and then checks the door, the temperature and the last reload as usual. A reminder that was already due before the restart was sent then and does not come again, unless it was still waiting for the temperature to drop. The same applies when the integration is reloaded or the connection to the fire+ was lost for a while.
+- For this the operation status has the new attributes **`status_since`** (since when the status holds), **`previous_status`** and **`interrupted_at`** (when the fire+ was last seen before the restart), stored across restarts.
+- After a restart, a reminder that waited from before takes the door opening from the event log (*Last reload*) instead of holding back for the door, whose sensor the restart changed.
+- Unchanged copies of the blueprint are updated automatically, existing automations keep their settings.
+
 ## 2026.12.1
 
 **Thank you, DROOFF!** Many thanks to DROOFF Kaminöfen GmbH & Co. KG for the official product pictures of their stoves and the permission to use them in this integration. The dashboard card now shows all stoves in the official pictures, with many more variants and colours.

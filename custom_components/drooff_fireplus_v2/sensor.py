@@ -62,6 +62,7 @@ class FireplusSensorEntityDescription(SensorEntityDescription):
     # Whether the fire+ supports the value at all (enables the entity by default)
     supported_fn: Callable[[FireplusResponse], bool] = _always
     attributes_fn: Callable[[FireplusResponse], dict[str, Any]] | None = None
+    coordinator_attributes_fn: Callable[[FireplusDataUpdateCoordinator], dict[str, Any]] | None = None
     # attributes in the native unit, shown in the unit of the sensor like its state
     converted_attributes: tuple[str, ...] = ()
     unique_id_suffix: str | None = None
@@ -111,6 +112,12 @@ SENSORS: tuple[FireplusSensorEntityDescription, ...] = (
         value_fn=lambda data: data.operation_status.name.lower(),
         # the LED status as reported, to compare with the stove and its web app
         attributes_fn=lambda data: {"led_status": data.led_status},
+        # kept across restarts, so the blueprint can go on waiting after a restart
+        coordinator_attributes_fn=lambda coordinator: {
+            "status_since": coordinator.status_since,
+            "previous_status": coordinator.previous_status,
+            "interrupted_at": coordinator.interrupted_at,
+        },
     ),
     FireplusSensorEntityDescription(
         key="operating_time",
@@ -320,9 +327,12 @@ class FireplusSensor(FireplusEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return additional attributes."""
-        if self.entity_description.attributes_fn is None:
+        description = self.entity_description
+        if description.attributes_fn is None and description.coordinator_attributes_fn is None:
             return None
-        attributes = self.entity_description.attributes_fn(self.coordinator.data)
+        attributes = description.attributes_fn(self.coordinator.data) if description.attributes_fn else {}
+        if description.coordinator_attributes_fn is not None:
+            attributes = {**attributes, **description.coordinator_attributes_fn(self.coordinator)}
         native = self.native_unit_of_measurement
         unit = self.unit_of_measurement
         if native == unit or self.device_class != SensorDeviceClass.TEMPERATURE:
