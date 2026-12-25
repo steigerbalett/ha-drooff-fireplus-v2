@@ -85,6 +85,7 @@ Like the fire+ web application, the integration refuses changes while the fire+ 
 | `Draught`                 | Sensor | Chimney draught in Pa                                         |
 | `Heating progress`        | Sensor | Heating progress in percent (only available while `HEATING`)  |
 | `Operation status`        | Sensor | Operation status of the fireplace, shown in the language of Home Assistant. The states (for automations) are:<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Attribute `led_status`: the LED status as the fire+ reports it (`Gelb` = wood required, `Gelb blinkt` = urgent, …), to compare with the stove and its web app.<br><br>Attributes `status_since` (since when the status holds), `previous_status` (the status before) and `interrupted_at` (when the fire+ was last seen before the last restart, reload or lost connection), kept across restarts, so the blueprint goes on waiting after a restart.<br><br>Up to version 1.5 the states were upper-case (`REGULAR`, …). Automations and scripts that compare them have to be changed to the lower-case states. |
+| `LED status` | Sensor | State of the LED as the fire+ reports it, for example `Gruen blinkt` or `Gelb`. Not translated. |
 | `Temperature`             | Sensor | Temperature inside the combustion chamber in °C, or in °F with the US customary unit system or when °F is chosen in the settings of the entity (also the attribute `max_temperature`) |
 | `Target temperature`      | Sensor | Target Temperature inside the combustion chamber in °C        |
 | `Recommended wood load`   | Sensor | Recommended amount of wood to add in kg (only recent devices) |
@@ -153,6 +154,14 @@ type: custom:drooff-fireplus-card
 ```
 
 The card editor detects the fire+ device and its entities automatically. Every value can be hidden, a picture of your own stove can be used, and optional graphics (temperature history, timeline, wood usage, draught gauge) can be enabled. All options are described in the [card documentation](docs/dashboard-card.md) ([Deutsch](docs/dashboard-card.de.md)).
+
+### LED status, light strip and window shape
+
+- Without a stove picture, a tile shows the state of the LED as the fire+ reports it; it can be unticked in the editor under "Show".
+- With a stove picture, the light strip with its three LEDs is drawn on top of it in the colour of the LED; a blinking state fades. It is on by default for the LIVERA 2 L, 2 M, Panorama M and Panorama L (`led_strip`), can be placed freely (`led_strip_position`) and unticked in the editor under "Show". `led_strip_debug` shows it for alignment.
+- `stove_window_shape` adapts the fire to panes that are not rectangles, e.g. of corner stoves.
+- Light strip, window and pane shape are preset for LIVERA 2 L, LIVERA 2 M, Panorama M and Panorama L.
+- Choosing another stove model restores the default shape of the pane, which can then be adjusted.
 
 ## Blueprint: wood reminder
 
