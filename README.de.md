@@ -85,6 +85,7 @@ Wie die fire+ Webapp lehnt die Integration Änderungen ab, solange der fire+ nic
 | `Feinzug` | Sensor | Kaminzug in Pa |
 | `Anheizfortschritt` | Sensor | Fortschritt des Anheizens in Prozent (nur beim Anheizen verfügbar) |
 | `Betriebsstatus` | Sensor | Betriebszustand des Ofens, angezeigt in der Sprache von Home Assistant. Die Werte (für Automationen) sind:<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Attribut `led_status`: der LED-Status, wie ihn der fire+ meldet (`Gelb` = Holz nachlegen, `Gelb blinkt` = dringend, …), zum Vergleich mit dem Ofen und seiner Webapp.<br><br>Attribute `status_since` (seit wann der Status gilt), `previous_status` (der Status davor) und `interrupted_at` (wann der fire+ vor dem letzten Neustart, Neuladen oder Verbindungsverlust zuletzt erreichbar war), über Neustarts hinweg gespeichert, damit das Blueprint nach einem Neustart weiterwartet.<br><br>Bis Version 1.5 waren die Werte großgeschrieben (`REGULAR`, …). Automationen und Skripte, die sie vergleichen, müssen auf die kleingeschriebenen Werte umgestellt werden. |
+| `LED-Status` | Sensor | Zustand der LED, wie ihn der fire+ meldet, zum Beispiel `Gruen blinkt` oder `Gelb`. Wird nicht übersetzt. |
 | `Temperatur` | Sensor | Temperatur im Brennraum in °C, in °F beim US-Einheitensystem oder wenn in den Einstellungen der Entität °F gewählt ist (auch das Attribut `max_temperature`) |
 | `Zieltemperatur` | Sensor | Zieltemperatur im Brennraum in °C |
 | `Empfohlene Holzauflage` | Sensor | Empfohlene Holzmenge zum Nachlegen in kg (nur neuere Geräte) |
@@ -153,6 +154,14 @@ type: custom:drooff-fireplus-card
 ```
 
 Der Karteneditor findet das fire+ Gerät und seine Entitäten automatisch. Jeder Wert lässt sich ausblenden, ein Bild des eigenen Ofens lässt sich verwenden, und optionale Grafiken (Temperaturverlauf, Zeitleiste, Holzverbrauch, Zeigerinstrument für den Zug) lassen sich einschalten. Alle Optionen beschreibt die [Kartendokumentation](docs/dashboard-card.de.md) ([English](docs/dashboard-card.md)).
+
+### LED-Status, Lightstripe und Scheibenform
+
+- Ohne Ofenbild zeigt eine Kachel den Zustand der LED, wie ihn der fire+ meldet; sie lässt sich im Editor unter „Anzeigen“ abwählen.
+- Bei einem Ofenbild wird der Lightstripe mit seinen drei LEDs in der LED-Farbe darübergelegt; blinkende Zustände werden gefadet. Bei LIVERA 2 L, 2 M, Panorama M und Panorama L ist er voreingestellt (`led_strip`), er lässt sich frei anordnen (`led_strip_position`) und im Editor unter „Anzeigen“ abwählen. `led_strip_debug` zeigt ihn zum Ausrichten.
+- `stove_window_shape` passt das Feuer an Scheiben an, die nicht rechteckig sind, z. B. bei Eckmodellen.
+- Für LIVERA 2 L, LIVERA 2 M, Panorama M und Panorama L sind Lightstripe, Sichtfenster und Scheibenform bereits voreingestellt.
+- Beim Wechsel des Ofenmodells gelten wieder die Standardwerte der Scheibenform, sie lassen sich danach anpassen.
 
 ## Blueprint: Holz nachlegen
 

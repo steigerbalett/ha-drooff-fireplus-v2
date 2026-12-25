@@ -110,6 +110,9 @@
                     "unknown": "Inconnu"
                 }
             },
+            "led_status": {
+                "name": "État de la LED"
+            },
             "operating_time": {
                 "name": "Durée de fonctionnement"
             },

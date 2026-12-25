@@ -87,6 +87,7 @@ Comme l'application web du fire+, l'intégration refuse les modifications tant q
 | `Tirage`                       | Sensor | Tirage de la cheminée en Pa                                   |
 | `Progression de l'allumage`    | Sensor | Progression de l'allumage en pour cent (uniquement pendant `heating`) |
 | `État de fonctionnement`       | Sensor | État de fonctionnement du poêle, affiché dans la langue de Home Assistant. Les états (pour les automatisations) sont :<br>- `standby`<br>- `regular`<br>- `heating`<br>- `wood_required`<br>- `wood_urgently_required`<br>- `ember_preservation`<br>- `ember_burndown`<br>- `error`<br>- `unknown`<br><br>Attribut `led_status` : l'état de la LED tel que le fire+ le signale (`Gelb` = recharger du bois, `Gelb blinkt` = urgence, …), pour comparer avec le poêle et son application web.<br><br>Attributs `status_since` (depuis quand l'état est valable), `previous_status` (l'état précédent) et `interrupted_at` (dernière réponse du fire+ avant le dernier redémarrage, rechargement ou perte de connexion), conservés après un redémarrage, afin que le blueprint continue d'attendre après un redémarrage.<br><br>Jusqu'à la version 1.5, les états étaient en majuscules (`REGULAR`, …). Les automatisations et scripts qui les comparent doivent être adaptés aux états en minuscules. |
+| `État de la LED` | Sensor | État de la LED tel que le fire+ le signale, par exemple `Gruen blinkt` ou `Gelb`. Non traduit. |
 | `Température`                  | Sensor | Température dans la chambre de combustion en °C, ou en °F avec le système d'unités américain ou si °F est choisi dans les paramètres de l'entité (aussi l'attribut `max_temperature`) |
 | `Température cible`            | Sensor | Température cible dans la chambre de combustion en °C         |
 | `Charge de bois recommandée`   | Sensor | Quantité de bois recommandée à ajouter en kg (uniquement les appareils récents) |
@@ -155,6 +156,14 @@ type: custom:drooff-fireplus-card
 ```
 
 L'éditeur de la carte détecte automatiquement l'appareil fire+ et ses entités. Chaque valeur peut être masquée, une photo de votre propre poêle peut être utilisée et des graphiques optionnels (historique de température, chronologie, consommation de bois, jauge de tirage) peuvent être activés. La carte suit la langue de Home Assistant, le français est inclus. Toutes les options sont décrites dans la [documentation de la carte](docs/dashboard-card.md) (en anglais, [Deutsch](docs/dashboard-card.de.md)).
+
+### État de la LED, ruban LED et forme de la vitre
+
+- Sans photo du poêle, une tuile affiche l'état de la LED tel que le fire+ le signale ; elle se décoche dans l'éditeur sous « Afficher ».
+- Sur une photo du poêle, le ruban à trois LED est superposé dans la couleur de la LED ; les états clignotants s'estompent en fondu. Il est activé par défaut pour les LIVERA 2 L, 2 M, Panorama M et Panorama L (`led_strip`), se place librement (`led_strip_position`) et se décoche dans l'éditeur sous « Afficher ». `led_strip_debug` l'affiche pour l'alignement.
+- `stove_window_shape` adapte le feu aux vitres non rectangulaires, par ex. des poêles d'angle.
+- Le ruban LED, la vitre et sa forme sont préréglés pour les LIVERA 2 L, LIVERA 2 M, Panorama M et Panorama L.
+- Un changement de modèle rétablit la forme par défaut de la vitre, qui peut ensuite être ajustée.
 
 ## Blueprint : rappel pour recharger du bois
 
