@@ -8,7 +8,7 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_HOST
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.drooff_fireplus_v2.const import CONF_FORCE_IPV4, CONF_POLLING_INTERVAL, DOMAIN
 
@@ -16,7 +16,7 @@ from .conftest import HOST, mock_fireplus
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+    from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 USER_INPUT = {CONF_HOST: HOST, CONF_FORCE_IPV4: True, CONF_POLLING_INTERVAL: 10}
 DHCP = DhcpServiceInfo(ip="192.168.1.50", hostname="fire", macaddress="aabbccddeeff")

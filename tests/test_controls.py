@@ -13,8 +13,8 @@ from .test_entities import entity_id
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
-    from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+    from pytest_homeassistant.common import MockConfigEntry
+    from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 # Web app 2.1.8 on firmware 2.4.6 sends 11 configuration values:
 # 2: automatic updates, 5: online support, 8: web app version, 9: not a Pi Zero, 10: draught warning

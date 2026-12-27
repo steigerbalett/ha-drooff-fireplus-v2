@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.drooff_fireplus_v2.api import FireplusApiClientCommunicationError
 from custom_components.drooff_fireplus_v2.const import DOMAIN
@@ -21,8 +21,8 @@ from .test_entities import entity_id
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
     from homeassistant.core import HomeAssistant
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
-    from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+    from pytest_homeassistant.common import MockConfigEntry
+    from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 
 def store(hass_storage: dict, config_entry: MockConfigEntry, data: dict) -> None:

@@ -10,7 +10,7 @@ import habluetooth.util
 import pytest
 from bleak_retry_connector import bleak_manager
 from homeassistant.const import CONF_HOST
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.drooff_fireplus_v2.const import CONF_FORCE_IPV4, CONF_POLLING_INTERVAL, DOMAIN
 
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
     from homeassistant.core import HomeAssistant
-    from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+    from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 HOST = "fire"
 
@@ -89,7 +89,7 @@ def mock_fireplus(
     aioclient_mock.get(f"http://{host}/php/easupdate.php", text=UPDATE[1])
 
 
-# Bluetooth adapter like the fixture of pytest-homeassistant-custom-component
+# Bluetooth adapter like the fixture of pytest-homeassistant
 BLUETOOTH_ADAPTERS = {
     "hci0": {
         "address": "00:00:00:00:00:01",
@@ -107,7 +107,7 @@ BLUETOOTH_ADAPTERS = {
 @pytest.fixture(autouse=True, scope="session")
 def mock_bluetooth_adapters() -> Generator[None]:
     """
-    Mock the Bluetooth adapters, replaces the fixture of pytest-homeassistant-custom-component.
+    Mock the Bluetooth adapters, replaces the fixture of pytest-homeassistant.
 
     That fixture patches habluetooth.util.recover_adapter, which habluetooth 10 replaced by
     recover_adapter_with_result, so every test failed at setup. This one patches the function the

@@ -17,7 +17,7 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import CoreState
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
 from custom_components.drooff_fireplus_v2 import (
     BLUEPRINTS,
@@ -33,7 +33,7 @@ from .test_entities import entity_id
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
     from homeassistant.core import HomeAssistant
-    from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+    from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 BLUEPRINT = "drooff_fireplus_v2/wood_required_notification.yaml"
 STATUS = "sensor.drooff_fire_operation_status"
