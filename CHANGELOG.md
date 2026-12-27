@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.2
+
+This release ends the beta phase of 2026.12.2. Coming from 2026.12.1:
+
+- Blueprint: **a reminder survives a restart of Home Assistant.** After the start it only waits for the rest of the time (*Melden, wenn … seit*) and then checks the door, the temperature and the last reload as usual. The same applies when the integration is reloaded or the connection to the fire+ was lost for a while.
+- Operation status: new attributes **`status_since`**, **`previous_status`** and **`interrupted_at`**, stored across restarts.
+- Unchanged copies of the blueprint are updated automatically, existing automations keep their settings.
+
+**Security:** the integration has no Python requirements of its own and needs no security update. But please update Home Assistant itself to **2026.12.2 or newer**: older versions contain [critical vulnerabilities in the orjson library](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/).
+
 ## 2026.12.2-beta.1
 
 - Blueprint: **a reminder survives a restart of Home Assistant.** Before, a restart ended a waiting reminder, and a stove that asked for wood during the restart was not reported at all. Now the blueprint goes on after the start: it only waits for the rest of the time (*Melden, wenn … seit*) and then checks the door, the temperature and the last reload as usual. A reminder that was already due before the restart was sent then and does not come again, unless it was still waiting for the temperature to drop. The same applies when the integration is reloaded or the connection to the fire+ was lost for a while.
