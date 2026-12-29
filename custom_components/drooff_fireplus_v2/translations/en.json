@@ -110,6 +110,9 @@
                     "unknown": "Unknown"
                 }
             },
+            "led_status": {
+                "name": "LED status"
+            },
             "operating_time": {
                 "name": "Operating time"
             },

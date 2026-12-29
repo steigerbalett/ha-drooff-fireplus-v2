@@ -65,6 +65,9 @@
                     "error": "mdi:alert-circle"
                 }
             },
+            "led_status": {
+                "default": "mdi:led-on"
+            },
             "target_temperature": {
                 "default": "mdi:gauge"
             },

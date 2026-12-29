@@ -93,6 +93,7 @@ async def test_values(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, 
         "sensor.draught": "-12.4",
         "sensor.air_slider": "40.0",
         "sensor.operation_status": "regular",
+        "sensor.led_status": "Gruen",
         "sensor.error_message": "none",
         "sensor.target_temperature": "480",
         "sensor.weight": "1.5",
@@ -137,6 +138,7 @@ async def test_wood_required(
     state = hass.states.get(entity_id(hass, config_entry, "sensor.operation_status"))
     assert state.state == expected
     assert state.attributes["led_status"] == led
+    assert hass.states.get(entity_id(hass, config_entry, "sensor.led_status")).state == led
 
 
 async def test_unknown_led_status(
@@ -153,6 +155,7 @@ async def test_unknown_led_status(
     state = hass.states.get(entity_id(hass, config_entry, "sensor.operation_status"))
     assert state.state == "unknown"
     assert state.attributes["led_status"] == "Blau"
+    assert hass.states.get(entity_id(hass, config_entry, "sensor.led_status")).state == "Blau"
     assert "Unknown LED status of the fire+: 'Blau'" in caplog.text
 
 

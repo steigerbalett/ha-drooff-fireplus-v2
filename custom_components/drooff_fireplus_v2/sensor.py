@@ -119,6 +119,12 @@ SENSORS: tuple[FireplusSensorEntityDescription, ...] = (
             "interrupted_at": coordinator.interrupted_at,
         },
     ),
+    # not an enum: LED states the integration does not know yet are passed through as well
+    FireplusSensorEntityDescription(
+        key="led_status",
+        translation_key="led_status",
+        value_fn=lambda data: data.led_status,
+    ),
     FireplusSensorEntityDescription(
         key="operating_time",
         translation_key="operating_time",

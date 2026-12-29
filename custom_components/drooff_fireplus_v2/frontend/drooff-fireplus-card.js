@@ -57,6 +57,8 @@ const LOCKED = {
 /* Values that can be hidden via `hide:` */
 const HIDEABLE = [
   "flame",
+  "led_strip",
+  "led_status",
   "name",
   "status",
   "temperature",
@@ -83,6 +85,8 @@ const HIDEABLE = [
 /* which entity an element needs (elements without entry are always available) */
 const NEEDS = {
   status: "operation_status",
+  led_strip: "operation_status",
+  led_status: "operation_status",
   temperature: "temperature",
   target_temperature: "target_temperature",
   max_temperature: "temperature",
@@ -307,7 +311,7 @@ const I18N = {
       stove_loading: "Bild wird verarbeitet …",
       stove_error: "Das Bild konnte nicht gelesen werden.",
       stove_none: "Ohne Bild wird die Feuerstelle gezeigt. Wähle oben Ofenmodell, Variante, Ausführung und Farbe oder ein eigenes Foto deines Ofens (frontal, gern mit weißem Hintergrund) – das Sichtfenster wird automatisch erkannt.",
-      stove_hint: "Rot markiert: hier erscheint das Feuer. Bei Bedarf unter „Sichtfenster“ feinjustieren.",
+      stove_hint: "Rot markiert: hier erscheint das Feuer. Bei Bedarf unter „Sichtfenster“ und „Sichtfenster: Form der Scheibe“ feinjustieren.",
       stove_not_found: "Kein Sichtfenster erkannt – bitte unter „Sichtfenster“ einstellen.",
       stove_window: "Sichtfenster (Prozent des Bildes)",
       left: "Links",
@@ -320,6 +324,8 @@ const I18N = {
       hide: "Ausblenden",
     },
     hide_labels: {
+      led_strip: "Lightstripe im Ofenbild",
+      led_status: "LED-Anzeige (Kachel)",
       flame: "Flammenanimation",
       name: "Titel",
       status: "Betriebsstatus",
@@ -482,7 +488,7 @@ const I18N = {
       stove_loading: "Processing picture …",
       stove_error: "The picture could not be read.",
       stove_none: "Without a picture the open fireplace is shown. Choose stove model, version, variant and colour above, or a front photo of your stove (white background works best) – the window is detected automatically.",
-      stove_hint: "Red area: this is where the fire appears. Fine-tune under “Window” if needed.",
+      stove_hint: "Red area: this is where the fire appears. Fine-tune under “Window” and “Window: shape of the pane” if needed.",
       stove_not_found: "No window detected – please set it under “Window”.",
       stove_window: "Window (percent of the picture)",
       left: "Left",
@@ -495,6 +501,8 @@ const I18N = {
       hide: "Hide",
     },
     hide_labels: {
+      led_strip: "Light strip on the stove picture",
+      led_status: "LED status (tile)",
       flame: "Flame animation",
       name: "Title",
       status: "Operation status",
@@ -606,6 +614,8 @@ const I18N = {
       entities: "Entiteiten (automatisch gevonden)",
     },
     hide_labels: {
+      led_strip: "Lichtstrip op de kachelafbeelding",
+      led_status: "LED-status (tegel)",
       flame: "Vlamanimatie",
       name: "Titel",
       status: "Bedrijfsstatus",
@@ -769,7 +779,7 @@ const I18N = {
       stove_loading: "Traitement de la photo …",
       stove_error: "La photo n'a pas pu être lue.",
       stove_none: "Sans photo, une cheminée ouverte est affichée. Choisissez plus haut le modèle, la version, la variante et la couleur du poêle, ou une photo de face de votre poêle (un fond blanc convient le mieux) – la vitre est détectée automatiquement.",
-      stove_hint: "Zone rouge : c'est ici que le feu apparaît. Ajustez si besoin sous « Vitre ».",
+      stove_hint: "Zone rouge : c'est ici que le feu apparaît. Ajustez si besoin sous « Vitre » et « Vitre : forme ».",
       stove_not_found: "Aucune vitre détectée – veuillez la régler sous « Vitre ».",
       stove_window: "Vitre (pourcentage de la photo)",
       left: "Gauche",
@@ -781,6 +791,8 @@ const I18N = {
       hide: "Masquer",
     },
     hide_labels: {
+      led_strip: "Ruban LED sur la photo du poêle",
+      led_status: "État de la LED (tuile)",
       flame: "Animation des flammes",
       name: "Titre",
       status: "État de fonctionnement",
@@ -892,6 +904,8 @@ const I18N = {
       entities: "Entità (rilevate automaticamente)",
     },
     hide_labels: {
+      led_strip: "Striscia LED sull'immagine della stufa",
+      led_status: "Stato del LED (riquadro)",
       flame: "Animazione fiamma",
       name: "Titolo",
       status: "Stato di funzionamento",
@@ -1003,6 +1017,8 @@ const I18N = {
       entities: "Encje (wykryte automatycznie)",
     },
     hide_labels: {
+      led_strip: "Pasek LED na zdjęciu pieca",
+      led_status: "Stan diody LED (kafelek)",
       flame: "Animacja płomienia",
       name: "Tytuł",
       status: "Stan pracy",
@@ -1114,6 +1130,8 @@ const I18N = {
       entities: "Entity (nalezeny automaticky)",
     },
     hide_labels: {
+      led_strip: "LED pásek na obrázku kamen",
+      led_status: "Stav LED (dlaždice)",
       flame: "Animace plamene",
       name: "Název",
       status: "Provozní stav",
@@ -1225,6 +1243,8 @@ const I18N = {
       entities: "Enheder (fundet automatisk)",
     },
     hide_labels: {
+      led_strip: "LED-strip på ovnbilledet",
+      led_status: "LED-status (flise)",
       flame: "Flammeanimation",
       name: "Titel",
       status: "Driftsstatus",
@@ -1263,6 +1283,68 @@ const STATUS_COLOR = {
   EMBER_BURNDOWN: "#ef6c00",
   ERROR: "#e53935",
   UNKNOWN: "#8a8a8a",
+};
+
+/* LED of the stove, from the led_status attribute of the operation status, e.g. "Gelb blinkt" */
+const LED_COLOR = { Gruen: "#43a047", Gelb: "#fbc02d", Orange: "#ef6c00", Violett: "#7b3cff", Rot: "#e53935", aus: "#8a8a8a" };
+const LED_LABEL = { de: "LED-Anzeige", en: "LED indicator", fr: "Voyant LED" };
+
+/* The light strip of the fire+ has three equidistant LEDs and can be stuck anywhere on the stove.
+   It is placed by its middle (percent of the picture), its length (percent of the picture width),
+   its angle (degrees clockwise, 0 = horizontal, 90 = top to bottom) and the size of the LEDs. */
+function ledStripOn(cfg) {
+  if (cfg.led_strip === false || cfg.led_strip === "aus") return false;
+  return !!cfg.led_strip || !!cfg.led_strip_position || cfg.stove_model === "livera2l" || ["liverapm", "livera2m", "liverapl"].includes(cfg.stove_model);
+}
+
+/* default: below the middle of the left front, relative to the window so it follows pictures with bench or shelf */
+function ledStripPreset(win) {
+  const w = { left: 20, top: 20, width: 60, height: 40, ...(win || {}) };
+  const round = (v) => Math.round(v * 10) / 10;
+  return {
+    led_x: round(Number(w.left) + 0.266 * Number(w.width)),
+    led_y: round(Math.min(105, Number(w.top) + 2.257 * Number(w.height))),
+    led_length: round(0.1826 * Number(w.width)),
+    led_angle: 11,
+    led_size: 4,
+  };
+}
+
+/* Shape of the fire window, for corner stoves whose pane is not a rectangle in the picture: how far the
+   upper and lower edge move in at the left, the corner and the right (percent of the window height), and
+   where the corner is (percent of the window width). All edges 0 is the plain rectangle. */
+function windowShapePreset(cfg) {
+  const s = { shape_top_left: 0, shape_top_mid: 0, shape_top_right: 0, shape_bottom_left: 0, shape_bottom_mid: 0, shape_bottom_right: 0, shape_corner: 50 };
+  if (cfg.stove_model === "livera2l") Object.assign(s, { shape_top_left: 6, shape_top_mid: 4.5, shape_top_right: 6, shape_bottom_left: 4, shape_bottom_mid: 1, shape_bottom_right: 5 });
+  /* a picture with a bench shows the same pane as the one without */
+  const own = PICTURE_SHAPES[String(cfg.stove_picture || "").replace(/-bank-(links|rechts)$/, "")];
+  if (own) Object.keys(s).forEach((k, i) => (s[k] = own[i]));
+  return s;
+}
+
+/* the six corners of the window in percent of the picture, null for the plain rectangle */
+function windowShape(cfg, win) {
+  const p = { ...windowShapePreset(cfg), ...(cfg.stove_window_shape || {}) };
+  if (Object.entries(p).every(([k, v]) => k === "shape_corner" || !Number(v))) return null;
+  const x = (v) => Number(win.left) + (Number(v) / 100) * Number(win.width);
+  const y = (v) => Number(win.top) + (Number(v) / 100) * Number(win.height);
+  return [
+    [x(0), y(p.shape_top_left)],
+    [x(p.shape_corner), y(p.shape_top_mid)],
+    [x(100), y(p.shape_top_right)],
+    [x(100), y(100 - p.shape_bottom_right)],
+    [x(p.shape_corner), y(100 - p.shape_bottom_mid)],
+    [x(0), y(100 - p.shape_bottom_left)],
+  ];
+}
+
+const polygon = (points, rule = "") => `polygon(${rule}${points.map(([a, b]) => `${a.toFixed(2)}% ${b.toFixed(2)}%`).join(", ")})`;
+
+/* labels of the editor */
+const LED_EDITOR = {
+  de: { stove_window_shape: "Sichtfenster: Form der Scheibe", shape_top_left: "Oben links einziehen", shape_top_mid: "Oben Mitte/Ecke einziehen", shape_top_right: "Oben rechts einziehen", shape_bottom_left: "Unten links einziehen", shape_bottom_mid: "Unten Mitte/Ecke einziehen", shape_bottom_right: "Unten rechts einziehen", shape_corner: "Ecke: links ↔ rechts", led_strip: "Lightstripe im Ofenbild", led_strip_position: "Lightstripe: Anordnung", led_x: "Mitte: links ↔ rechts", led_y: "Mitte: oben ↔ unten", led_length: "Länge (Abstand äußere LEDs)", led_angle: "Drehung (0° waagerecht, 90° senkrecht)", led_size: "Größe der LEDs", led_strip_debug: "Lightstripe zum Ausrichten anzeigen" },
+  en: { stove_window_shape: "Window: shape of the pane", shape_top_left: "Top left: move in", shape_top_mid: "Top middle/corner: move in", shape_top_right: "Top right: move in", shape_bottom_left: "Bottom left: move in", shape_bottom_mid: "Bottom middle/corner: move in", shape_bottom_right: "Bottom right: move in", shape_corner: "Corner: left ↔ right", led_strip: "Light strip on the stove picture", led_strip_position: "Light strip: placement", led_x: "Middle: left ↔ right", led_y: "Middle: top ↔ bottom", led_length: "Length (distance of the outer LEDs)", led_angle: "Rotation (0° horizontal, 90° vertical)", led_size: "Size of the LEDs", led_strip_debug: "Show the light strip for alignment" },
+  fr: { stove_window_shape: "Vitre : forme", shape_top_left: "Haut gauche : rentrer", shape_top_mid: "Haut milieu/angle : rentrer", shape_top_right: "Haut droite : rentrer", shape_bottom_left: "Bas gauche : rentrer", shape_bottom_mid: "Bas milieu/angle : rentrer", shape_bottom_right: "Bas droite : rentrer", shape_corner: "Angle : gauche ↔ droite", led_strip: "Ruban LED sur la photo du poêle", led_strip_position: "Ruban LED : placement", led_x: "Milieu : gauche ↔ droite", led_y: "Milieu : haut ↔ bas", led_length: "Longueur (écart des LED extérieures)", led_angle: "Rotation (0° horizontal, 90° vertical)", led_size: "Taille des LED", led_strip_debug: "Afficher le ruban pour l'alignement" },
 };
 
 /* the integration reports lower-case states since 1.6 (translatable), older versions upper-case ones */
@@ -1307,6 +1389,17 @@ const tr = (hass, cfg) => {
 };
 
 const SIM_EVENT = "drooff-fireplus-simulate";
+/* what the LED shows in each simulated status */
+const SIM_LED = {
+  STANDBY: "aus",
+  REGULAR: "Gruen",
+  HEATING: "Gruen blinkt",
+  WOOD_REQUIRED: "Gelb",
+  WOOD_URGENTLY_REQUIRED: "Gelb blinkt",
+  EMBER_PRESERVATION: "Violett dunkel",
+  EMBER_BURNDOWN: "Orange",
+  ERROR: "Rot blinkt",
+};
 const SIM_PHASES = [
   /* d0/d1: chimney draught in Pa, negative = draught (the hotter the flue, the stronger) */
   { status: "HEATING", t0: 60, t1: 360, air: 100, dur: 9, d0: -3, d1: -13 },
@@ -2323,7 +2416,10 @@ ha-card { overflow: hidden; container-type: inline-size; height: 100%; box-sizin
   box-shadow: inset 0 0 14px rgba(0,0,0,0.8); }
 .stove-img .door { position: absolute; border: 3px dashed #ffca28; opacity: 0; pointer-events: none; box-sizing: border-box; }
 .dooropen .stove-img .door { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
-.stove-img.debug .win { outline: 2px solid #ff1744; }
+/* alignment aid on top of everything: an outline on the window itself would be cut off with its shape */
+.stove-img .winmark { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; overflow: visible; }
+.stove-img .winmark polygon { fill: none; stroke: #ff1744; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.stove-img .winmark rect { fill: none; stroke: #ff1744; stroke-width: 1px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 /* a narrow card puts the value below the gauge instead of cutting it off */
 .gauge-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .gauge { width: min(130px, 100%); flex: 0 0 auto; }
@@ -2364,6 +2460,15 @@ ha-card { overflow: hidden; container-type: inline-size; height: 100%; box-sizin
 .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; opacity: 0.9; }
 .badge.blink .dot { animation: blink 1s steps(2, start) infinite; }
 @keyframes blink { to { visibility: hidden; } }
+.led-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; }
+.led-strip { position: absolute; height: 0; pointer-events: none; }
+.led-strip i { position: absolute; top: 0; transform: translate(-50%, -50%); border-radius: 50%; }
+.led-strip .spot { width: var(--led); height: var(--led); background: radial-gradient(circle, #fff 15%, currentColor 70%); box-shadow: 0 0 6px 2px currentColor; }
+.led-strip.align .spot { background: currentColor; }
+.led-strip .floor { left: 50%; width: calc(100% + 8 * var(--led)); height: calc(6 * var(--led));
+  background: radial-gradient(closest-side, currentColor, transparent); opacity: 0.75; }
+.led-strip.blink, .led-dot.blink { animation: led-fade 2.4s ease-in-out infinite; }
+@keyframes led-fade { 50% { opacity: 0.12; } }
 .temp { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .temp .big { font-size: 2.4em; font-weight: 300; line-height: 1; color: var(--primary-text-color); }
 .temp .big small { font-size: 0.45em; margin-left: 2px; color: var(--secondary-text-color); }
@@ -2504,7 +2609,7 @@ class DrooffFireplusCard extends HTMLElement {
     const S = (key, state, attrs = {}) => ({ state: String(state), attributes: { ...real(key).attributes, ...attrs } });
     const temp = Math.round(ph.t0 + (ph.t1 - ph.t0) * f);
     return {
-      operation_status: S("operation_status", ph.status),
+      operation_status: S("operation_status", ph.status, { led_status: SIM_LED[ph.status.toUpperCase()] || "aus" }),
       temperature: S("temperature", temp, { unit_of_measurement: "°C", max_temperature: 612 }),
       target_temperature: S("target_temperature", 480, { unit_of_measurement: "°C" }),
       heating_progress: S("heating_progress", ph.status === "HEATING" ? Math.round(f * 100) : "unavailable", { unit_of_measurement: "%" }),
@@ -2638,7 +2743,7 @@ class DrooffFireplusCard extends HTMLElement {
     if (!pic) return { image: cfg.stove_image, window: cfg.stove_window, print: false };
     if (Number(cfg.stove_picture_rev || 1) >= PICTURES_REV) return { image: cfg.stove_image, window: cfg.stove_window, print: true };
     const fresh = this._freshPicture;
-    if (fresh && fresh.id === pic[0]) return { image: fresh.dataUrl, window: pictureWindow(pic), print: true };
+    if (fresh && fresh.id === pic[0]) return { image: fresh.dataUrl, window: fireWindow(pic).window, print: true };
     this._loadFreshPicture(pic);
     return { image: cfg.stove_image, window: cfg.stove_window, print: false };
   }
@@ -2698,13 +2803,20 @@ class DrooffFireplusCard extends HTMLElement {
       const mask =
         `linear-gradient(to right, #000 ${x0}%, transparent ${x0 + e}%, transparent ${x1 - e}%, #000 ${x1}%),` +
         `linear-gradient(to bottom, #000 ${y0}%, transparent ${y0 + e}%, transparent ${y1 - e}%, #000 ${y1}%)`;
-      return `<div class="stove-img ${cfg.stove_window_debug ? "debug" : ""}">
+      const shape = windowShape(cfg, w);
+      /* the whole picture without the pane: the outline, then the pane, filled even-odd */
+      const hole = shape
+        ? `clip-path:${polygon([[0, 0], [100, 0], [100, 100], [0, 100], [0, 0], ...shape, shape[0], [0, 0]], "evenodd, ")}`
+        : `-webkit-mask-image:${mask};mask-image:${mask}`;
+      return `<div class="stove-img">
         <img src="${esc(st.image)}" alt="">
         <div class="win soft" style="${box(fire)};--f:${fade};border-radius:${r}px">
           <canvas></canvas><div class="glass" style="inset:0;border-radius:${r}px"></div>
         </div>
-        <img class="print" src="${esc(st.image)}" alt="" style="-webkit-mask-image:${mask};mask-image:${mask}">
+        <img class="print" src="${esc(st.image)}" alt="" style="${hole}">
         ${ring(w)}
+        ${this._windowMarkHtml(w)}
+        ${this._ledStripHtml(w)}
       </div>`;
     }
     /* with a soft edge the door marker and the heating ring sit on the fully covered inner part */
@@ -2715,13 +2827,50 @@ class DrooffFireplusCard extends HTMLElement {
       width: w.width * (1 - 2 * f),
       height: w.height * (1 - 2 * f),
     };
-    return `<div class="stove-img ${cfg.stove_window_debug ? "debug" : ""}">
+    const shape = windowShape(cfg, { left: 0, top: 0, width: 100, height: 100 });
+    const clip = shape ? `;clip-path:${polygon(shape)}` : "";
+    return `<div class="stove-img">
         <img src="${esc(st.image)}" alt="">
-        <div class="win${cfg.stove_window_soft ? " soft" : ""}" style="${box(w)};border-radius:${r}px">
+        <div class="win${cfg.stove_window_soft ? " soft" : ""}" style="${box(w)};border-radius:${r}px${clip}">
           <canvas></canvas><div class="glass" style="inset:0;border-radius:${r}px"></div>
         </div>
         ${ring(inner)}
+        ${this._windowMarkHtml(w)}
+        ${this._ledStripHtml(w)}
       </div>`;
+  }
+
+  /* solid: the shape of the pane, dashed: the window rectangle it is cut from */
+  _windowMarkHtml(w) {
+    const cfg = this._config;
+    if (!cfg.stove_window_debug) return "";
+    const [x0, y0, x1, y1] = [Number(w.left), Number(w.top), Number(w.left) + Number(w.width), Number(w.top) + Number(w.height)];
+    const shape = windowShape(cfg, w);
+    const points = shape || [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    const rect = shape ? `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>` : "";
+    return `<svg class="winmark" viewBox="0 0 100 100" preserveAspectRatio="none">${rect}<polygon points="${points.map(([a, b]) => `${a.toFixed(2)},${b.toFixed(2)}`).join(" ")}"/></svg>`;
+  }
+
+  _ledStripHtml(w) {
+    const cfg = this._config;
+    if (!ledStripOn(cfg) || !this._show("led_strip")) return "";
+    const p = { ...ledPreset(cfg), ...(cfg.led_strip_position || {}) };
+    const size = Number(p.led_size);
+    return `<div class="led-strip" style="display:none;left:${Number(p.led_x)}%;top:${Number(p.led_y)}%;width:${Number(p.led_length)}%;transform:translate(-50%,-50%) rotate(${Number(p.led_angle)}deg);--led:${size}px">
+          <i class="floor"></i>${[0, 50, 100].map((x) => `<i class="spot" style="left:${x}%"></i>`).join("")}
+        </div>`;
+  }
+
+  _updateLedStrip(led) {
+    const strip = this.shadowRoot.querySelector(".led-strip");
+    if (!strip) return;
+    const debug = this._config.led_strip_debug;
+    /* while aligning, the strip is steady turquoise whatever the LED does: it stands out on light and dark */
+    const color = debug ? "#00d5c8" : (led !== "aus" && LED_COLOR[led.split(" ")[0]]) || "";
+    strip.style.display = color ? "" : "none";
+    strip.style.color = color;
+    strip.classList.toggle("blink", !debug && led.endsWith("blinkt"));
+    strip.classList.toggle("align", !!debug);
   }
 
   _build() {
@@ -2793,6 +2942,7 @@ class DrooffFireplusCard extends HTMLElement {
     const door = this._st("door_open");
     this._flameBox.classList.toggle("dooropen", !!(door && door.state === "on" && this._show("door")));
     this._updateHeatingRing(status);
+    this._updateLedStrip((usable(statusObj) && statusObj.attributes.led_status) || "");
     this._fetchHistory();
 
     /* values */
@@ -2944,6 +3094,18 @@ class DrooffFireplusCard extends HTMLElement {
               esc(logs === 1 ? t.log : t.logs)
             }</small></span>
           </div>
+        </div>`);
+    }
+    const ledRaw = usable(statusObj) ? statusObj.attributes.led_status : "";
+    /* with a stove picture the light strip shows the LED, the tile would only repeat it */
+    if (this._show("led_status") && ledRaw && !cfg.stove_image) {
+      const l = lang(this._hass, this._config).slice(0, 2);
+      const color = LED_COLOR[ledRaw.split(" ")[0]] || LED_COLOR.aus;
+      const text = l === "de" ? ledRaw.replace("Gruen", "Grün") : ledRaw;
+      tiles.push(`
+        <div class="tile"${this._mi("operation_status")}>
+          <span class="label">${esc(LED_LABEL[l] || LED_LABEL.en)}</span>
+          <span class="val"><span class="led-dot ${ledRaw.endsWith("blinkt") ? "blink" : ""}" style="background:${color}"></span>${esc(text)}</span>
         </div>`);
     }
     if (this._show("door") && usable(door)) {
@@ -3759,6 +3921,195 @@ const pictureWindow = (pic) => {
   return { left, top, width, height };
 };
 
+/* pane shapes that belong to one picture: the corner of the LIVERA Panorama M is left or right with the handle.
+   Order: top left, top corner, top right, bottom left, bottom corner, bottom right, place of the corner */
+const PICTURE_SHAPES = {
+  "livera-panorama-m-stahl-griff-links": [1, 0, 2, 4, 0, 6.5, 38],
+  "livera-panorama-m-stahl-griff-rechts": [2, 0, 1.5, 6, 0, 3.5, 65],
+  "livera-panorama-m-artbeton-pure-griff-links": [1, 0, 2.5, 3, 0, 6.5, 38],
+  "livera-panorama-m-artbeton-pure-griff-rechts": [2, 0, 1, 6, 0, 4, 69],
+  "livera-2-m-stahl-griff-links": [1.5, 0.0, 4.0, 2.5, 0.0, 0.5, 51.0],
+  "livera-2-m-stahl-griff-rechts": [2.0, 0.0, 4.0, 2.5, 0.0, 2.0, 53.0],
+  "livera-2-m-stahl-griff-rechts-birkengriff": [2.0, 0.0, 4.0, 2.5, 0.0, 2.0, 53.0],
+  "livera-2-m-stahl-griff-rechts-edelstahl": [2.0, 0.0, 4.0, 2.5, 0.0, 2.0, 53.0],
+  "livera-2-m-stahl-griff-links-birkengriff": [1.5, 0.0, 4.0, 2.5, 0.0, 0.5, 51.0],
+  "livera-panorama-l-stahl-griff-links": [1.5, 0.0, 6.0, 2.5, 0.0, 4.5, 39.5],
+  "livera-panorama-l-stahl-griff-rechts": [3.0, 0.0, 5.5, 3.5, 0.0, 5.5, 65.5],
+  "livera-panorama-l-artbeton-pure-griff-links": [3.5, 0.0, 8.0, 2.0, 0.0, 3.0, 38.5],
+  "livera-panorama-l-artbeton-pure-griff-rechts": [3.0, 0.0, 4.0, 4.0, 0.0, 3.0, 70.5],
+  "livera-panorama-l-artbeton-pure-griff-rechts-kjub-1": [3.0, 0.0, 4.0, 4.0, 0.0, 3.0, 70.5],
+  "livera-panorama-l-artbeton-pure-griff-rechts-kjub-2": [3.0, 0.0, 4.0, 4.0, 0.0, 3.0, 70.5],
+  "livera-panorama-l-artbeton-pure-griff-rechts-kjub": [3.0, 0.0, 4.0, 4.0, 0.0, 3.0, 70.5],
+  "livera-panorama-l-stahl-griff-rechts-birkengriff": [3.0, 0.0, 5.5, 3.5, 0.0, 5.5, 65.5],
+  "livera-panorama-l-stahl-griff-rechts-regal-tueren-links": [3.0, 0.0, 5.5, 3.5, 0.0, 5.5, 65.5],
+  "livera-panorama-l-stahl-griff-rechts-regal-offen-links": [3.0, 0.0, 5.5, 3.5, 0.0, 5.5, 65.5],
+  "livera-panorama-l-stahl-griff-rechts-regal-gemischt-links": [3.0, 0.0, 5.5, 3.5, 0.0, 5.5, 65.5],
+  "livera-panorama-l-artbeton-pure-griff-links-kjub-2": [3.5, 0.0, 8.0, 2.0, 0.0, 3.0, 38.5],
+  "livera-panorama-l-artbeton-pure-griff-links-kjub-1": [3.5, 0.0, 8.0, 2.0, 0.0, 3.0, 38.5],
+  "livera-panorama-l-stahl-griff-links-regal-offen-rechts": [1.5, 0.0, 6.0, 2.5, 0.0, 4.5, 39.5],
+  "livera-panorama-l-stahl-griff-links-regal-tueren-rechts": [1.5, 0.0, 6.0, 2.5, 0.0, 4.5, 39.5],
+  "livera-panorama-l-stahl-griff-links-regal-gemischt-rechts": [1.5, 0.0, 6.0, 2.5, 0.0, 4.5, 39.5],
+};
+
+/* where the fire appears in the LIVERA 2 L pictures (left, top, width, height), inside the inner frame of the pane:
+   set by hand for the handle on the right and found again in the other pictures by matching this area */
+const FIRE_WINDOWS = {
+  "livera-2-l-stahl-griff-links": [15.6, 33.2, 71.6, 27.3],
+  "livera-2-l-stahl-griff-rechts": [10.4, 33.2, 74.4, 27.3],
+  "livera-2-l-stahl-griff-rechts-birkengriff-regal-offen-rechts": [7.8, 33.2, 55.6, 27.3],
+  "livera-2-l-stahl-griff-rechts-regal-tueren-rechts-bank-links": [50.3, 30.5, 30, 25],
+  "livera-2-l-stahl-griff-rechts-bank-links": [52.5, 33.1, 39.4, 27.4],
+  "livera-2-l-stahl-griff-rechts-bank-rechts": [4.9, 30.3, 34.9, 25],
+  "livera-2-l-stahl-griff-rechts-regal-tueren-links-bank-rechts": [20.9, 30.3, 29, 25],
+  "livera-2-l-stahl-griff-rechts-regal-tueren-links": [37.3, 33.2, 52, 27.3],
+  "livera-2-l-stahl-griff-rechts-regal-tueren-rechts": [7.8, 33.2, 55.6, 27.3],
+  "livera-2-l-stahl-griff-rechts-regal-offen-links-bank-rechts": [20.9, 30.4, 29, 25],
+  "livera-2-l-stahl-griff-rechts-regal-offen-links": [37.3, 33.2, 52, 27.3],
+  "livera-2-l-stahl-griff-rechts-regal-offen-rechts-bank-links": [50.3, 30.2, 30, 24.9],
+  "livera-2-l-stahl-griff-rechts-regal-gemischt-links": [50.6, 33.2, 41, 27.4],
+  "livera-2-l-stahl-griff-rechts-regal-gemischt-rechts": [6.2, 33.2, 44.1, 27.3],
+  "livera-2-l-stahl-griff-links-bank-links": [53.1, 33.2, 39.8, 27.3],
+  "livera-2-l-stahl-griff-links-bank-rechts": [7.3, 30.4, 34, 25],
+  "livera-2-l-stahl-griff-links-regal-tueren-links-bank-rechts": [20.9, 30.4, 29, 25],
+  "livera-2-l-stahl-griff-links-regal-tueren-links": [38, 33.2, 52.6, 27.3],
+  "livera-2-l-stahl-griff-links-regal-tueren-rechts-bank-links": [50.3, 30.2, 30, 24.8],
+  "livera-2-l-stahl-griff-links-regal-tueren-rechts": [11.6, 33.2, 53.3, 27.3],
+  "livera-2-l-stahl-griff-links-regal-offen-links-bank-rechts": [20.9, 30.4, 29, 25],
+  "livera-2-l-stahl-griff-links-regal-offen-links": [38, 33.2, 52.6, 27.3],
+  "livera-2-l-stahl-griff-links-regal-offen-rechts-bank-links": [50.3, 30.2, 30, 24.8],
+  "livera-2-l-stahl-griff-links-regal-offen-rechts": [11.6, 33.2, 53.3, 27.3],
+  "livera-2-l-stahl-griff-links-regal-gemischt-rechts": [9.2, 33.2, 42.5, 27.3],
+  /* LIVERA Panorama M: inner glass measured on the pictures without bench, found again in those with bench */
+  "livera-panorama-m-stahl-griff-links": [12.1, 19.1, 79.5, 31.6],
+  "livera-panorama-m-stahl-griff-rechts": [8.8, 19.2, 79.6, 31.4],
+  "livera-panorama-m-artbeton-pure-griff-links": [12, 19.1, 77.4, 31.5],
+  "livera-panorama-m-artbeton-pure-griff-rechts": [10.6, 19.1, 77.8, 31.6],
+  "livera-panorama-m-stahl-griff-rechts-bank-links": [44.6, 19.2, 48.4, 31.4],
+  "livera-panorama-m-stahl-griff-rechts-bank-rechts": [4.6, 17.1, 41.9, 28.1],
+  "livera-panorama-m-stahl-griff-links-bank-links": [53.2, 16.8, 42.3, 28],
+  "livera-panorama-m-stahl-griff-links-bank-rechts": [7.6, 19.1, 49.6, 31.6],
+  /* LIVERA 2 M and Panorama L: inner glass measured without bench and shelf, found again in the others */
+  "livera-2-m-stahl-griff-links": [14.2, 18.1, 73.6, 32.6],
+  "livera-2-m-stahl-griff-rechts": [7.8, 17.9, 76.7, 32.7],
+  "livera-2-m-stahl-griff-rechts-birkengriff-bank-links": [51.4, 17.8, 40.6, 32.7],
+  "livera-2-m-stahl-griff-rechts-edelstahl": [7.8, 17.9, 76.7, 32.7],
+  "livera-2-m-stahl-griff-rechts-edelstahl-bank-links": [51.1, 17.8, 40.7, 32.8],
+  "livera-2-m-stahl-griff-rechts-edelstahl-bank-rechts": [3.6, 16.0, 36.0, 29.3],
+  "livera-2-m-stahl-griff-rechts-bank-rechts": [3.6, 16.0, 36.0, 29.3],
+  "livera-2-m-stahl-griff-rechts-bank-links": [51.1, 17.8, 40.7, 32.8],
+  "livera-2-m-stahl-griff-links-birkengriff": [13.6, 18.0, 73.9, 32.7],
+  "livera-2-m-stahl-griff-links-bank-links": [52.5, 18.0, 40.7, 32.7],
+  "livera-2-m-stahl-griff-links-bank-rechts": [6.7, 16.2, 34.8, 29.2],
+  "livera-panorama-l-stahl-griff-links": [12.8, 33.3, 73.9, 27.5],
+  "livera-panorama-l-stahl-griff-rechts": [7.2, 33.4, 81.7, 27.7],
+  "livera-panorama-l-artbeton-pure-griff-links": [12.2, 33.9, 75.6, 26.1],
+  "livera-panorama-l-artbeton-pure-griff-rechts": [11.1, 34.3, 75.6, 25.9],
+  "livera-panorama-l-artbeton-pure-griff-rechts-kjub-1": [24.5, 33.0, 44.6, 25.0],
+  "livera-panorama-l-artbeton-pure-griff-rechts-kjub-2": [24.4, 33.0, 45.0, 24.9],
+  "livera-panorama-l-artbeton-pure-griff-rechts-kjub": [24.5, 33.0, 44.9, 25.1],
+  "livera-panorama-l-stahl-griff-rechts-birkengriff-bank-links": [41.8, 33.3, 51.4, 28.0],
+  "livera-panorama-l-stahl-griff-rechts-bank-links": [43.4, 33.1, 49.8, 28.0],
+  "livera-panorama-l-stahl-griff-rechts-bank-rechts": [3.8, 30.3, 43.0, 25.4],
+  "livera-panorama-l-stahl-griff-rechts-regal-tueren-links-bank-rechts": [17.0, 30.3, 37.1, 25.4],
+  "livera-panorama-l-stahl-griff-rechts-regal-tueren-links": [28.8, 33.3, 62.6, 27.8],
+  "livera-panorama-l-stahl-griff-rechts-regal-offen-links-bank-rechts": [17.0, 30.3, 37.1, 25.4],
+  "livera-panorama-l-stahl-griff-rechts-regal-offen-links": [28.8, 33.3, 62.6, 27.8],
+  "livera-panorama-l-stahl-griff-rechts-regal-gemischt-links": [41.3, 33.4, 51.6, 27.8],
+  "livera-panorama-l-artbeton-pure-griff-links-kjub-2": [30.1, 32.5, 46.9, 25.0],
+  "livera-panorama-l-artbeton-pure-griff-links-kjub-1": [9.6, 34.1, 60.8, 26.0],
+  "livera-panorama-l-stahl-griff-links-bank-links": [53.5, 30.2, 39.5, 24.8],
+  "livera-panorama-l-stahl-griff-links-bank-rechts": [8.1, 33.4, 46.2, 27.3],
+  "livera-panorama-l-stahl-griff-links-regal-offen-rechts": [9.9, 33.4, 58.3, 27.3],
+  "livera-panorama-l-stahl-griff-links-regal-tueren-rechts-bank-links": [46.6, 30.3, 34.4, 24.7],
+  "livera-panorama-l-stahl-griff-links-regal-tueren-rechts": [9.9, 33.6, 58.1, 27.2],
+  "livera-panorama-l-stahl-griff-links-regal-gemischt-rechts": [8.3, 33.4, 48.0, 27.4],
+  "livera-panorama-l-stahl-griff-links-regal-offen-rechts-bank-links": [46.6, 30.2, 34.5, 24.8],
+};
+
+/* where the fire appears in a supplied picture, all others start with their clear glass */
+const fireWindow = (pic) => {
+  const own = FIRE_WINDOWS[pic[0]];
+  if (!own) return { window: pictureWindow(pic), radius: 6 };
+  const [left, top, width, height] = own;
+  return { window: { left, top, width, height }, radius: 0 };
+};
+
+/* light strip in the LIVERA 2 L pictures, set by hand in one picture each: the picture it was set in,
+   left, top, length (percent) and angle. With the bench on the left and a shelf on the right
+   the strip goes to the right side of the stove */
+const LED_REFERENCE = {
+  "livera-panorama-m-stahl-griff-links-bank-links": ["livera-panorama-m-stahl-griff-links-bank-links", 88.1, 85.5, 5.4, -11],
+  "livera-panorama-m-stahl-griff-links": ["livera-panorama-m-stahl-griff-links", 26.3, 98.4, 10.2, 12],
+  "livera-panorama-m-stahl-griff-rechts": ["livera-panorama-m-stahl-griff-rechts", 35.8, 97.3, 10.1, 12],
+  "livera-panorama-m-artbeton-pure-griff-links": ["livera-panorama-m-artbeton-pure-griff-links", 26.3, 98.3, 10, 12],
+  "livera-panorama-m-artbeton-pure-griff-rechts": ["livera-panorama-m-artbeton-pure-griff-rechts", 38, 97.5, 9.8, 11],
+  /* LIVERA 2 M and Panorama L: along the lower edge; on the right side where the bench hides the front */
+  "livera-2-m-stahl-griff-links": ["livera-2-m-stahl-griff-links", 31.5, 97.3, 15.5, 13],
+  "livera-2-m-stahl-griff-rechts": ["livera-2-m-stahl-griff-rechts", 25.8, 97.3, 16.2, 12],
+  "livera-2-m-stahl-griff-rechts-birkengriff-bank-links": ["livera-2-m-stahl-griff-rechts-birkengriff-bank-links", 60.9, 97.3, 8.6, 12],
+  "livera-2-m-stahl-griff-rechts-edelstahl": ["livera-2-m-stahl-griff-rechts-edelstahl", 25.8, 97.3, 16.2, 12],
+  "livera-2-m-stahl-griff-rechts-edelstahl-bank-links": ["livera-2-m-stahl-griff-rechts-edelstahl-bank-links", 60.7, 97.3, 8.6, 12],
+  "livera-2-m-stahl-griff-rechts-edelstahl-bank-rechts": ["livera-2-m-stahl-griff-rechts-edelstahl-bank-rechts", 12.1, 87.9, 7.6, 14],
+  "livera-2-m-stahl-griff-rechts-bank-rechts": ["livera-2-m-stahl-griff-rechts-bank-rechts", 12.1, 87.9, 7.6, 14],
+  "livera-2-m-stahl-griff-rechts-bank-links": ["livera-2-m-stahl-griff-rechts-bank-links", 60.7, 97.3, 8.6, 12],
+  "livera-2-m-stahl-griff-links-birkengriff": ["livera-2-m-stahl-griff-links-birkengriff", 31.0, 97.3, 15.6, 12],
+  "livera-2-m-stahl-griff-links-bank-links": ["livera-2-m-stahl-griff-links-bank-links", 62.1, 97.3, 8.6, 13],
+  "livera-2-m-stahl-griff-links-bank-rechts": ["livera-2-m-stahl-griff-links-bank-rechts", 14.9, 88.1, 7.3, 14],
+  "livera-panorama-l-stahl-griff-links": ["livera-panorama-l-stahl-griff-links", 30.2, 98.1, 15.6, 12],
+  "livera-panorama-l-stahl-griff-rechts": ["livera-panorama-l-stahl-griff-rechts", 26.4, 95.8, 17.2, 11],
+  "livera-panorama-l-artbeton-pure-griff-links": ["livera-panorama-l-artbeton-pure-griff-links", 30.0, 98.1, 16.0, 12],
+  "livera-panorama-l-artbeton-pure-griff-rechts": ["livera-panorama-l-artbeton-pure-griff-rechts", 28.9, 96.5, 16.0, 10],
+  "livera-panorama-l-artbeton-pure-griff-rechts-kjub-1": ["livera-panorama-l-artbeton-pure-griff-rechts-kjub-1", 35.0, 92.6, 9.4, 12],
+  "livera-panorama-l-artbeton-pure-griff-rechts-kjub-2": ["livera-panorama-l-artbeton-pure-griff-rechts-kjub-2", 35.0, 92.6, 9.5, 12],
+  "livera-panorama-l-artbeton-pure-griff-rechts-kjub": ["livera-panorama-l-artbeton-pure-griff-rechts-kjub", 35.1, 92.6, 9.5, 10],
+  "livera-panorama-l-stahl-griff-rechts-birkengriff-bank-links": ["livera-panorama-l-stahl-griff-rechts-birkengriff-bank-links", 53.9, 95.8, 10.8, 14],
+  "livera-panorama-l-stahl-griff-rechts-bank-links": ["livera-panorama-l-stahl-griff-rechts-bank-links", 55.1, 95.8, 10.5, 11],
+  "livera-panorama-l-stahl-griff-rechts-bank-rechts": ["livera-panorama-l-stahl-griff-rechts-bank-rechts", 13.9, 87.9, 9.1, 13],
+  "livera-panorama-l-stahl-griff-rechts-regal-tueren-links-bank-rechts": ["livera-panorama-l-stahl-griff-rechts-regal-tueren-links-bank-rechts", 25.7, 87.8, 7.8, 13],
+  "livera-panorama-l-stahl-griff-rechts-regal-tueren-links": ["livera-panorama-l-stahl-griff-rechts-regal-tueren-links", 43.5, 95.8, 13.2, 11],
+  "livera-panorama-l-stahl-griff-rechts-regal-offen-links-bank-rechts": ["livera-panorama-l-stahl-griff-rechts-regal-offen-links-bank-rechts", 25.7, 87.8, 7.8, 13],
+  "livera-panorama-l-stahl-griff-rechts-regal-offen-links": ["livera-panorama-l-stahl-griff-rechts-regal-offen-links", 43.5, 95.8, 13.2, 11],
+  "livera-panorama-l-stahl-griff-rechts-regal-gemischt-links": ["livera-panorama-l-stahl-griff-rechts-regal-gemischt-links", 53.4, 95.8, 10.9, 11],
+  "livera-panorama-l-artbeton-pure-griff-links-kjub-2": ["livera-panorama-l-artbeton-pure-griff-links-kjub-2", 41.1, 96.5, 9.9, 8],
+  "livera-panorama-l-artbeton-pure-griff-links-kjub-1": ["livera-panorama-l-artbeton-pure-griff-links-kjub-1", 23.9, 98.1, 12.8, 12],
+  "livera-panorama-l-stahl-griff-links-bank-links": ["livera-panorama-l-stahl-griff-links-bank-links", 82.2, 87.9, 5.1, -14],
+  "livera-panorama-l-stahl-griff-links-bank-rechts": ["livera-panorama-l-stahl-griff-links-bank-rechts", 19.0, 98.1, 9.7, 13],
+  "livera-panorama-l-stahl-griff-links-regal-offen-rechts": ["livera-panorama-l-stahl-griff-links-regal-offen-rechts", 23.6, 98.1, 12.3, 13],
+  "livera-panorama-l-stahl-griff-links-regal-tueren-rechts-bank-links": ["livera-panorama-l-stahl-griff-links-regal-tueren-rechts-bank-links", 71.6, 87.5, 4.4, -14],
+  "livera-panorama-l-stahl-griff-links-regal-tueren-rechts": ["livera-panorama-l-stahl-griff-links-regal-tueren-rechts", 23.6, 98.1, 12.3, 13],
+  "livera-panorama-l-stahl-griff-links-regal-gemischt-rechts": ["livera-panorama-l-stahl-griff-links-regal-gemischt-rechts", 19.6, 98.1, 10.1, 13],
+  "livera-panorama-l-stahl-griff-links-regal-offen-rechts-bank-links": ["livera-panorama-l-stahl-griff-links-regal-offen-rechts-bank-links", 71.7, 87.9, 4.4, -14],
+  front: ["livera-2-l-stahl-griff-rechts", 27.9, 98.1, 15.7, 11],
+  benchAndShelf: ["livera-2-l-stahl-griff-rechts-regal-offen-rechts-bank-links", 79.4, 88.9, 6.3, -8],
+};
+
+const ledReference = (pic) => {
+  /* set for this very picture, else for a LIVERA Panorama M picture the one without bench */
+  if (LED_REFERENCE[pic[0]]) return pic[0];
+  const own = pic[0].replace(/-bank-(links|rechts)$/, "");
+  if (LED_REFERENCE[own]) return own;
+  return /\{S[OD]R\}\{BL\}/.test(pic[3]) ? "benchAndShelf" : "front";
+};
+
+/* default place of the light strip: follows the supplied picture, not the fine-tuned window. In the LIVERA 2 L
+   pictures it is moved and scaled with the pane from the reference picture */
+const ledPreset = (cfg) => {
+  const pic = cfg.stove_picture && stovePicture(cfg.stove_picture);
+  const own = pic && FIRE_WINDOWS[pic[0]];
+  if (!own) return ledStripPreset(pic ? pictureWindow(pic) : cfg.stove_window);
+  const [ref, x, y, length, angle] = LED_REFERENCE[ledReference(pic)];
+  const [left, top, width, height] = own;
+  const [refLeft, refTop, refWidth, refHeight] = FIRE_WINDOWS[ref];
+  const round = (v) => Math.round(v * 10) / 10;
+  return {
+    led_x: round(left + ((x - refLeft) / refWidth) * width),
+    led_y: round(Math.min(105, top + ((y - refTop) / refHeight) * height)),
+    led_length: round((length / refWidth) * width),
+    led_angle: angle,
+    led_size: 4,
+  };
+};
+
 const stoveMaterialLabel = (t, mat) => t[`stove_mat_${mat}`] || mat;
 
 const loadImageFile = (file) =>
@@ -4016,7 +4367,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
         ...this._form.data,
         stove_image: res.dataUrl,
         stove_picture_rev: PICTURES_REV,
-        stove_window: { ...pictureWindow(pic), stove_window_radius: cfg.stove_window_radius ?? 6 },
+        stove_window: { ...fireWindow(pic).window, stove_window_radius: cfg.stove_window_radius ?? fireWindow(pic).radius },
       });
     } catch (e) {
       /* stays with the old picture */
@@ -4055,7 +4406,8 @@ class DrooffFireplusCardEditor extends HTMLElement {
 
   _detect() {
     const r = resolveFireplus(this._hass, this._config);
-    const available = HIDEABLE.filter((k) => !NEEDS[k] || r.entities[NEEDS[k]]);
+    /* with a stove picture the LED is shown by the light strip, without one by the tile */
+    const available = HIDEABLE.filter((k) => (!NEEDS[k] || r.entities[NEEDS[k]]) && (k !== "led_strip" || !!this._config.stove_image) && (k !== "led_status" || !this._config.stove_image));
     return { ...r, available };
   }
 
@@ -4208,8 +4560,30 @@ class DrooffFireplusCardEditor extends HTMLElement {
                 { name: "stove_window_radius", selector: { number: { min: 0, max: 60, step: 1, mode: "box", unit_of_measurement: "px" } } },
               ],
             },
+            {
+              type: "expandable",
+              name: "stove_window_shape",
+              title: this._ledLabel("stove_window_shape"),
+              schema: Object.keys(windowShapePreset({})).map((name) => ({
+                name,
+                selector: { number: { min: name === "shape_corner" ? 0 : -20, max: name === "shape_corner" ? 100 : 40, step: 0.5, mode: "slider", unit_of_measurement: "%" } },
+              })),
+            },
             { name: "stove_window_soft", selector: { boolean: {} } },
             { name: "stove_window_debug", selector: { boolean: {} } },
+            {
+              type: "expandable",
+              name: "led_strip_position",
+              title: this._ledLabel("led_strip_position"),
+              schema: [
+                ["led_x", 0, 100, 0.1, "%"],
+                ["led_y", 0, 105, 0.1, "%"],
+                ["led_length", 2, 100, 0.1, "%"],
+                ["led_angle", -180, 180, 1, "°"],
+                ["led_size", 2, 16, 0.5, "px"],
+              ].map(([name, min, max, step, unit]) => ({ name, selector: { number: { min, max, step, mode: "slider", unit_of_measurement: unit } } })),
+            },
+            { name: "led_strip_debug", selector: { boolean: {} } },
           ]
         : []),
       {
@@ -4237,6 +4611,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement("ha-form");
       this._form.computeLabel = (sch) =>
+        (sch.name && /^(led_|shape_)/.test(sch.name) && this._ledLabel(sch.name)) ||
         tr(this._hass, this._config).editor[sch.name] || (this._entityLabels && this._entityLabels[sch.name]) || sch.name;
       this._form.addEventListener("value-changed", (ev) => this._changed(ev.detail.value));
       this.appendChild(this._form);
@@ -4266,10 +4641,16 @@ class DrooffFireplusCardEditor extends HTMLElement {
         ...(this._config.stove_window || {}),
         stove_window_radius: this._config.stove_window_radius ?? 4,
       },
+      stove_window_shape: { ...windowShapePreset(this._config), ...(this._config.stove_window_shape || {}) },
+      led_strip_position: { ...ledPreset(this._config), ...(this._config.led_strip_position || {}) },
       /* everything the fire+ provides is preselected unless hidden */
-      show: det.available.filter((k) => !hide.includes(k)),
+      show: det.available.filter((k) => !hide.includes(k) && (k !== "led_strip" || ledStripOn(this._config))),
       entities: { ...det.detected, ...(this._config.entities || {}) },
     };
+  }
+
+  _ledLabel(key) {
+    return (LED_EDITOR[lang(this._hass, this._config).slice(0, 2)] || LED_EDITOR.en)[key];
   }
 
   _renderPicker() {
@@ -4375,7 +4756,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
           }
           if (!resp.ok) throw new Error(String(resp.status));
           const res = await processStoveImage(await resp.blob(), true);
-          const [left, top, width, height] = pic[4];
+          const { window: win, radius } = fireWindow(pic);
           this._lastDetect = true;
           this._changed({
             ...this._form.data,
@@ -4383,7 +4764,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
             stove_picture: pic[0],
             stove_picture_rev: PICTURES_REV,
             stove_window_soft: true,
-            stove_window: { left, top, width, height, stove_window_radius: 6 },
+            stove_window: { ...win, stove_window_radius: radius },
           });
         } catch (e) {
           hint.textContent = t.stove_error;
@@ -4526,18 +4907,35 @@ class DrooffFireplusCardEditor extends HTMLElement {
     /* show list -> hide list (only elements this device provides) */
     const show = Array.isArray(cfg.show) ? cfg.show : det.available;
     const oldHide = hideList(this._config);
-    cfg.hide = [...new Set([...det.available.filter((k) => !show.includes(k)), ...oldHide.filter((k) => !det.available.includes(k))])];
+    /* a light strip that is off by default is not "hidden", else a later model change would keep it off */
+    const unticked = (k) => !show.includes(k) && (k !== "led_strip" || ledStripOn(this._config) || oldHide.includes(k));
+    cfg.hide = [...new Set([...det.available.filter(unticked), ...oldHide.filter((k) => !det.available.includes(k))])];
     delete cfg.show;
     if (cfg.stove_window && typeof cfg.stove_window === "object") {
       const { stove_window_radius: rad, ...win } = cfg.stove_window;
       if (rad !== undefined) cfg.stove_window_radius = rad;
       cfg.stove_window = win;
     }
+    /* a changed shape belongs to one stove: another model starts with its own default */
+    if (cfg.stove_model !== this._config.stove_model) delete cfg.stove_window_shape;
+    const shape = cfg.stove_window_shape;
+    if (!shape || Object.entries(windowShapePreset(this._config)).every(([k, v]) => Number(shape[k]) === v)) delete cfg.stove_window_shape;
+    /* light strip: only keep what differs from the default */
+    /* ticked in the list although this stove has none by default: switch it on */
+    if (show.includes("led_strip") && det.available.includes("led_strip") && !ledStripOn(this._config)) cfg.led_strip = true;
+    const preset = ledPreset(this._config);
+    const pos = cfg.led_strip_position;
+    if (!pos || Object.entries(preset).every(([k, v]) => Number(pos[k]) === v)) delete cfg.led_strip_position;
+    if (!cfg.led_strip_debug) delete cfg.led_strip_debug;
     if (!cfg.stove_image) {
+      delete cfg.led_strip;
+      delete cfg.led_strip_position;
+      delete cfg.led_strip_debug;
       delete cfg.stove_window;
       delete cfg.stove_window_radius;
       delete cfg.stove_window_debug;
       delete cfg.stove_window_soft;
+      delete cfg.stove_window_shape;
       delete cfg.stove_picture;
       delete cfg.stove_picture_rev;
     }
