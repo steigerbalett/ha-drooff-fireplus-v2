@@ -6,7 +6,7 @@
  * next to the values of the fire+ combustion control. Every value can be hidden.
  */
 
-const CARD_VERSION = "1.0.23";
+const CARD_VERSION = "1.0.24";
 const DOMAIN = "drooff_fireplus_v2";
 const REPOSITORY = "https://github.com/steigerbalett/ha-drooff-fireplus-v2";
 /* share of the window on each side that fades into the picture (stove_window_soft, pictures of older versions) */
@@ -1297,15 +1297,16 @@ function ledStripOn(cfg) {
   return !!cfg.led_strip || !!cfg.led_strip_position || cfg.stove_model === "livera2l" || ["liverapm", "livera2m", "liverapl"].includes(cfg.stove_model);
 }
 
-/* default: below the middle of the left front, relative to the window so it follows pictures with bench or shelf */
+/* default for every picture without a measured place (LED_REFERENCE): the strip is under the stove, so it lies at
+   the lower edge of the picture, which is cut to the stove, below the middle of the window */
 function ledStripPreset(win) {
   const w = { left: 20, top: 20, width: 60, height: 40, ...(win || {}) };
   const round = (v) => Math.round(v * 10) / 10;
   return {
-    led_x: round(Number(w.left) + 0.266 * Number(w.width)),
-    led_y: round(Math.min(105, Number(w.top) + 2.257 * Number(w.height))),
+    led_x: round(Number(w.left) + 0.5 * Number(w.width)),
+    led_y: 100,
     led_length: round(0.1826 * Number(w.width)),
-    led_angle: 11,
+    led_angle: 0,
     led_size: 4,
   };
 }

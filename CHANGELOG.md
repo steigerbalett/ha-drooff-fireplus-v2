@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.3-beta.2
+
+- Dashboard card 1.0.24: the **light strip** now lies **under the stove** by default, at the lower edge of the stove picture. Before, it was drawn across the front of many stoves (*BRUNELLO*, *GARDA*, *FORANO*, *IMOLA*, …). This applies to all stoves whose place was not measured and to your own photos. The measured places of *LIVERA 2 M*, *2 L*, *Panorama M* and *Panorama L* stay, and so does a strip you moved yourself.
+- Unchanged copies of the blueprint are updated automatically, existing automations keep their settings.
+
 ## 2026.12.3-beta.1
 
 **Thank you, @t3kliteon!** The LED status, the light strip and the window shape are a contribution from [#19](https://github.com/steigerbalett/ha-drooff-fireplus-v2/pull/19).
