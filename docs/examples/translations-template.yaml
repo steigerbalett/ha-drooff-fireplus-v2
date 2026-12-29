@@ -59,6 +59,8 @@ translations:
   not_found: "No Drooff fire+ entities found. Please configure `device` or `entities`."
   hide_labels:
     flame: "Flame animation"
+    led_strip: "Light strip on the stove picture"
+    led_status: "LED status (tile)"
     name: "Title"
     status: "Operation status"
     temperature: "Temperature"

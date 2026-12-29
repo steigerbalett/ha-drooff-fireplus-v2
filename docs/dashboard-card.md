@@ -24,6 +24,7 @@ A Lovelace dashboard card for the Home Assistant integration [Drooff fire+ V2](h
 - Temperature with target and maximum, heating progress, air slider, chimney draught
 - **Recommended wood load shown as logs** (stack of split logs, half a log is drawn smaller)
 - **Optional: a picture of your stove** – the fire is then shown inside its window (default is the open fireplace)
+- **LED of the fire+**: without a stove picture a tile shows the state as the fire+ reports it (`Gelb blinkt`, …). On a stove picture the **light strip** with its three LEDs lights up in that colour, a blinking state fades
 - **Stove model selection** for all Drooff fire+ stoves: applies the optimal draught range and offers the product pictures of Drooff, which come with the integration
 - Burn rate (1–6 or 1–7, only Eco and Power on stoves with the Blue Angel label) and ember burndown can be changed directly in the card (`controls: false` turns this off). Like the fire+ web app, controls are locked while a remote control, room controller or the panel controls the fire+
 - **Click for details**: a click on a value opens the dialog of its entity with history and settings, like an entities card (`more_info: false` turns this off)
@@ -76,7 +77,11 @@ Everything else is detected automatically.
 | `stove_window_soft` | `false` | Set for the pictures of Drooff chosen in the editor: the window is the clear glass, the fire lies under the printed border of the glass |
 | `stove_picture` | – | Picture of Drooff chosen in the editor |
 | `stove_picture_rev` | – | Version of that picture. If the integration brings a newer one, the card shows it at once (loaded once per browser), the editor puts it into the card, save to keep it |
-| `stove_window_debug` | `false` | Shows the window as red frame for alignment |
+| `stove_window_shape` | set for LIVERA 2 M, 2 L, Panorama M and Panorama L, else a rectangle | Shape of the pane, for corner stoves. How far the edges move in, in percent of the window height: `shape_top_left`, `shape_top_mid`, `shape_top_right`, `shape_bottom_left`, `shape_bottom_mid`, `shape_bottom_right`; `shape_corner` is the place of the corner in percent of the window width. Another stove model starts with its own default |
+| `stove_window_debug` | `false` | Shows the window as red frame for alignment, with a shape also the dashed rectangle it is cut from |
+| `led_strip` | `true` for LIVERA 2 M, 2 L, Panorama M and Panorama L, else `false` | Light strip on the stove picture. In the editor under “Show” |
+| `led_strip_position` | matches the picture | Place of the light strip: `led_x` and `led_y` (its middle, percent of the picture), `led_length` (percent of the picture width), `led_angle` (degrees clockwise, 0 = horizontal, 90 = top to bottom), `led_size` (size of the LEDs in px). Another picture or stove model starts with its own default |
+| `led_strip_debug` | `false` | Shows the light strip steadily in turquoise for alignment, also while the LED is off |
 | `draught_min` / `draught_max` | `-30` / `10` | Gauge scale in Pa (strong draught on the right, overpressure on the left) |
 | `draught_optimal_from` / `draught_optimal_to` | `-12` / `-20` | Optimal range in Pa (dark green). Between 0 and `draught_optimal_from` is grey, beyond `draught_optimal_to` light green, above 0 red |
 | `draught_show_optimal` | `false` | Shows the optimal range as a small, muted text below the current draught (gauge only) |
@@ -93,7 +98,7 @@ Everything else is detected automatically.
 | `entities` | automatic | Assign entities manually, e.g. `temperature: sensor.stove_temperature` |
 | `flame_intensity` | – | Fixed flame size (0–1), e.g. for testing |
 
-Without `hide`, LED brightness, volume, Wi-Fi and Ethernet are hidden and everything else is shown; `hide: []` shows everything. Values for `hide`: `flame`, `name`, `status`, `temperature`, `target_temperature`, `max_temperature`, `heating_progress`, `burn_rate`, `burn_rate_kw` (only the estimated kW), `air_slider`, `draught`, `wood_load`, `wood_logs` (only the log graphic), `door`, `ember_burndown`, `error`, `operating_time`, `led`, `brightness`, `volume`, `wifi`, `ethernet`.
+Without `hide`, LED brightness, volume, Wi-Fi and Ethernet are hidden and everything else is shown; `hide: []` shows everything. Values for `hide`: `flame`, `led_strip` (light strip on the stove picture), `led_status` (tile with the state of the LED, only without a stove picture), `name`, `status`, `temperature`, `target_temperature`, `max_temperature`, `heating_progress`, `burn_rate`, `burn_rate_kw` (only the estimated kW), `air_slider`, `draught`, `wood_load`, `wood_logs` (only the log graphic), `door`, `ember_burndown`, `error`, `operating_time`, `led`, `brightness`, `volume`, `wifi`, `ethernet`.
 
 Keys for `entities`: `operation_status`, `temperature`, `target_temperature`, `heating_progress`, `air_slider_position`, `draught`, `weight`, `error_message`, `operating_time`, `burn_rate`, `ember_burndown`, `error`, `door_open`, `led`, `brightness`, `volume`, `wifi_signal_strength`, `ethernet_link`, `control_mode`, `door_open_too_long`, `filter_problem`, `filter_status`.
 
@@ -107,7 +112,7 @@ A complete dashboard example is in [examples/dashboard.yaml](examples/dashboard.
 
 1. Edit the card, click **Choose picture …** in the section **Stove picture** and select a front photo of your stove (white background works best, e.g. the product picture of the manufacturer).
 2. The card scales the picture down, makes a white background transparent, crops it to the stove and **detects the window automatically**. The red marker in the preview shows where the fire will appear.
-3. Fine-tune under **Window** (left/top/width/height in percent, corner radius) if necessary.
+3. Fine-tune under **Window** (left/top/width/height in percent, corner radius) if necessary, and under **Window: shape of the pane** if the pane is not a rectangle.
 4. **Remove** switches back to the open fireplace.
 
 The picture is stored in the card configuration (typically 10–60 KB), nothing has to be copied to `/config/www`. A URL works as well:

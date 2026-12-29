@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.3-beta.1
+
+**Thank you, @t3kliteon!** The LED status, the light strip and the window shape are a contribution from [#19](https://github.com/steigerbalett/ha-drooff-fireplus-v2/pull/19).
+
+- New sensor **LED status**: the state of the LED as the fire+ reports it, for example `Gelb blinkt`. It is not translated. The attribute `led_status` of the operation status stays.
+- Dashboard card 1.0.23: the **light strip** with its three LEDs lights up on the stove picture in the colour of the LED, a blinking state fades. It is on by default for *LIVERA 2 M*, *2 L*, *Panorama M* and *Panorama L*. For every other stove with a picture it can be ticked in the editor under “Show”, and it can be moved, turned and resized.
+- Card without a stove picture: a new tile shows the state of the LED. Untick *LED status (tile)* under “Show” to hide it.
+- **Window shape** for corner stoves: the fire follows the pane instead of a rectangle. Preset for the four *LIVERA* models, adjustable for all others.
+- Cards that already show a picture of one of these *LIVERA* models take the new window by themselves. A window you adjusted stays as it is.
+- Unchanged copies of the blueprint are updated automatically, existing automations keep their settings.
+
 ## 2026.12.2
 
 This release ends the beta phase of 2026.12.2. Coming from 2026.12.1:

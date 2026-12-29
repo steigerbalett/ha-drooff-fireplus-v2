@@ -24,6 +24,7 @@ Eine Dashboard-Card für die Home-Assistant-Integration [Drooff fire+ V2](https:
 - Temperatur mit Ziel- und Maximaltemperatur, Anheizfortschritt, Luftschieber, Kaminzug
 - **Empfohlene Holzauflage als Holzscheite** (Stapel gespaltener Scheite, ein halbes Scheit wird kleiner gezeigt)
 - **Optional: Bild deines Ofens**, das Feuer erscheint dann in seinem Sichtfenster (Standard ist die Feuerstelle)
+- **LED des fire+**: Ohne Ofenbild zeigt eine Kachel den Zustand, wie ihn der fire+ meldet (`Gelb blinkt`, …). Auf einem Ofenbild leuchtet der **Lightstripe** mit seinen drei LEDs in dieser Farbe, blinkende Zustände werden gefadet
 - **Ofenmodell-Auswahl** für alle Drooff-Öfen mit fire+: übernimmt den optimalen Zugbereich und bietet die Produktbilder von Drooff an, die mit der Integration geliefert werden
 - Brennleistung (1–6 bzw. 1–7, bei Öfen mit Blauem Engel nur Eco und Power) und Glutabbrand direkt in der Card bedienbar (`controls: false` schaltet das ab). Wie in der fire+ Webapp sind die Bedienelemente gesperrt, solange Fernbedienung, Raumregler oder Panel den fire+ steuern
 - **Klick für Details**: ein Klick auf einen Wert öffnet den Dialog seiner Entität mit Verlauf und Einstellungen, wie bei einer Entitäten-Karte (`more_info: false` schaltet das ab)
@@ -76,7 +77,11 @@ Alles Weitere wird automatisch erkannt.
 | `stove_window_soft` | `false` | Gesetzt bei den im Editor gewählten Bildern von Drooff: Das Sichtfenster ist die klare Scheibe, das Feuer liegt hinter dem Scheibendruck |
 | `stove_picture` | – | Im Editor gewähltes Bild von Drooff |
 | `stove_picture_rev` | – | Version dieses Bildes. Bringt die Integration ein neueres, zeigt die Karte es sofort (einmal pro Browser geladen), der Editor übernimmt es in die Karte, speichern genügt |
-| `stove_window_debug` | `false` | Zeigt das Sichtfenster als roten Rahmen zum Ausrichten |
+| `stove_window_shape` | gesetzt bei LIVERA 2 M, 2 L, Panorama M und Panorama L, sonst ein Rechteck | Form der Scheibe, für Eckmodelle. Wie weit die Kanten eingezogen sind, in Prozent der Fensterhöhe: `shape_top_left`, `shape_top_mid`, `shape_top_right`, `shape_bottom_left`, `shape_bottom_mid`, `shape_bottom_right`; `shape_corner` ist die Lage der Ecke in Prozent der Fensterbreite. Ein anderes Ofenmodell beginnt mit seinem eigenen Standard |
+| `stove_window_debug` | `false` | Zeigt das Sichtfenster als roten Rahmen zum Ausrichten, bei einer Scheibenform zusätzlich gestrichelt das Rechteck, aus dem sie geschnitten ist |
+| `led_strip` | `true` bei LIVERA 2 M, 2 L, Panorama M und Panorama L, sonst `false` | Lightstripe im Ofenbild. Im Editor unter „Anzeigen“ |
+| `led_strip_position` | passend zum Bild | Lage des Lightstripes: `led_x` und `led_y` (seine Mitte, Prozent des Bildes), `led_length` (Prozent der Bildbreite), `led_angle` (Grad im Uhrzeigersinn, 0 = waagerecht, 90 = von oben nach unten), `led_size` (Größe der LEDs in px). Ein anderes Bild oder Ofenmodell beginnt mit seinem eigenen Standard |
+| `led_strip_debug` | `false` | Zeigt den Lightstripe zum Ausrichten dauerhaft in Türkis, auch wenn die LED aus ist |
 | `draught_min` / `draught_max` | `-30` / `10` | Skala des Gauges in Pa (starker Zug rechts, Überdruck links) |
 | `draught_optimal_from` / `draught_optimal_to` | `-12` / `-20` | Optimaler Bereich in Pa (dunkelgrün). Zwischen 0 und `draught_optimal_from` grau, jenseits von `draught_optimal_to` hellgrün, über 0 rot |
 | `draught_show_optimal` | `false` | Zeigt den optimalen Bereich als kleinen, dezenten Text unter dem aktuellen Zug (nur beim Zeigerinstrument) |
@@ -93,7 +98,7 @@ Alles Weitere wird automatisch erkannt.
 | `entities` | automatisch | Entitäten manuell zuordnen, z. B. `temperature: sensor.kamin_temperatur` |
 | `flame_intensity` | – | Flammengröße fest vorgeben (0–1), z. B. zum Testen |
 
-Ohne `hide` sind LED-Helligkeit, Lautstärke, WLAN und LAN ausgeblendet, alles andere ist sichtbar; `hide: []` zeigt alles. Werte für `hide`: `flame`, `name`, `status`, `temperature`, `target_temperature`, `max_temperature`, `heating_progress`, `burn_rate`, `burn_rate_kw` (nur die geschätzten kW), `air_slider`, `draught`, `wood_load`, `wood_logs` (nur die Scheite-Grafik), `door`, `ember_burndown`, `error`, `operating_time`, `led`, `brightness`, `volume`, `wifi`, `ethernet`.
+Ohne `hide` sind LED-Helligkeit, Lautstärke, WLAN und LAN ausgeblendet, alles andere ist sichtbar; `hide: []` zeigt alles. Werte für `hide`: `flame`, `led_strip` (Lightstripe im Ofenbild), `led_status` (Kachel mit dem Zustand der LED, nur ohne Ofenbild), `name`, `status`, `temperature`, `target_temperature`, `max_temperature`, `heating_progress`, `burn_rate`, `burn_rate_kw` (nur die geschätzten kW), `air_slider`, `draught`, `wood_load`, `wood_logs` (nur die Scheite-Grafik), `door`, `ember_burndown`, `error`, `operating_time`, `led`, `brightness`, `volume`, `wifi`, `ethernet`.
 
 Schlüssel für `entities`: `operation_status`, `temperature`, `target_temperature`, `heating_progress`, `air_slider_position`, `draught`, `weight`, `error_message`, `operating_time`, `burn_rate`, `ember_burndown`, `error`, `door_open`, `led`, `brightness`, `volume`, `wifi_signal_strength`, `ethernet_link`, `control_mode`, `door_open_too_long`, `filter_problem`, `filter_status`.
 
@@ -107,7 +112,7 @@ Ein komplettes Dashboard-Beispiel steht in [examples/dashboard.de.yaml](examples
 
 1. Card bearbeiten, im Abschnitt **Ofenbild** auf **Bild auswählen …** klicken und ein Frontalfoto deines Ofens wählen (am besten mit weißem Hintergrund, z. B. das Produktbild des Herstellers).
 2. Die Card verkleinert das Bild, macht den weißen Hintergrund transparent, schneidet es auf den Ofen zu und **erkennt das Sichtfenster automatisch**. Die rote Markierung zeigt, wo das Feuer erscheint.
-3. Falls nötig unter **Sichtfenster** (Links/Oben/Breite/Höhe in Prozent, Eckenradius) nachjustieren.
+3. Falls nötig unter **Sichtfenster** (Links/Oben/Breite/Höhe in Prozent, Eckenradius) nachjustieren, bei einer nicht rechteckigen Scheibe auch unter **Sichtfenster: Form der Scheibe**.
 4. **Entfernen** schaltet zurück auf die Feuerstelle.
 
 Das Bild wird in der Card-Konfiguration gespeichert (typisch 10–60 KB), es muss nichts nach `/config/www` kopiert werden. Eine URL geht ebenfalls:

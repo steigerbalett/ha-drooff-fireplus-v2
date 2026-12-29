@@ -6,7 +6,7 @@
  * next to the values of the fire+ combustion control. Every value can be hidden.
  */
 
-const CARD_VERSION = "1.0.22";
+const CARD_VERSION = "1.0.23";
 const DOMAIN = "drooff_fireplus_v2";
 const REPOSITORY = "https://github.com/steigerbalett/ha-drooff-fireplus-v2";
 /* share of the window on each side that fades into the picture (stove_window_soft, pictures of older versions) */
@@ -122,7 +122,7 @@ const migrate = (config) => {
   delete cfg.draught_display;
   if (gfx.length) cfg.graphics = gfx;
   else delete cfg.graphics;
-  return cfg;
+  return refreshWindow(cfg);
 };
 
 const DEFAULTS = {
@@ -4034,6 +4034,16 @@ const fireWindow = (pic) => {
   return { window: { left, top, width, height }, radius: 0 };
 };
 
+/* cards saved before FIRE_WINDOWS existed: the picture is the same, so the window is replaced without loading it
+   again (no new PICTURES_REV), and only if it is still the one that came with the picture. An adjusted window stays */
+const refreshWindow = (cfg) => {
+  const pic = cfg.stove_window_soft && cfg.stove_window && cfg.stove_picture && stovePicture(cfg.stove_picture);
+  if (!pic || !FIRE_WINDOWS[pic[0]]) return cfg;
+  if (Object.entries(pictureWindow(pic)).some(([k, v]) => Number(cfg.stove_window[k]) !== v)) return cfg;
+  const { window: win, radius } = fireWindow(pic);
+  return { ...cfg, stove_window: win, stove_window_radius: cfg.stove_window_radius === 6 ? radius : cfg.stove_window_radius };
+};
+
 /* light strip in the LIVERA 2 L pictures, set by hand in one picture each: the picture it was set in,
    left, top, length (percent) and angle. With the bench on the left and a shelf on the right
    the strip goes to the right side of the stove */
@@ -4917,15 +4927,19 @@ class DrooffFireplusCardEditor extends HTMLElement {
       cfg.stove_window = win;
     }
     /* a changed shape belongs to one stove: another model starts with its own default */
-    if (cfg.stove_model !== this._config.stove_model) delete cfg.stove_window_shape;
+    const newModel = cfg.stove_model !== this._config.stove_model;
+    if (newModel) delete cfg.stove_window_shape;
     const shape = cfg.stove_window_shape;
     if (!shape || Object.entries(windowShapePreset(this._config)).every(([k, v]) => Number(shape[k]) === v)) delete cfg.stove_window_shape;
-    /* light strip: only keep what differs from the default */
-    /* ticked in the list although this stove has none by default: switch it on */
-    if (show.includes("led_strip") && det.available.includes("led_strip") && !ledStripOn(this._config)) cfg.led_strip = true;
+    /* light strip: only keep what differs from the default. A moved strip belongs to one picture, another one
+       starts with its own default */
+    const newPicture =
+      newModel || cfg.stove_picture !== this._config.stove_picture || (!cfg.stove_picture && cfg.stove_image !== this._config.stove_image);
     const preset = ledPreset(this._config);
     const pos = cfg.led_strip_position;
-    if (!pos || Object.entries(preset).every(([k, v]) => Number(pos[k]) === v)) delete cfg.led_strip_position;
+    if (!pos || newPicture || Object.entries(preset).every(([k, v]) => Number(pos[k]) === v)) delete cfg.led_strip_position;
+    /* ticked in the list although this stove has none by default: switch it on. The tick of the model before does not count */
+    if (show.includes("led_strip") && det.available.includes("led_strip") && !ledStripOn(newModel ? this._config : cfg)) cfg.led_strip = true;
     if (!cfg.led_strip_debug) delete cfg.led_strip_debug;
     if (!cfg.stove_image) {
       delete cfg.led_strip;
