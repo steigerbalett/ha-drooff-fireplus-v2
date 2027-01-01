@@ -2,4 +2,4 @@ pytest-homeassistant==2026.12.3
 # The integration depends on frontend (dashboard card), which needs the frontend package.
 # Keep the version in line with homeassistant/components/frontend/manifest.json of the
 # Home Assistant version that pytest-homeassistant installs (it has the same number).
-home-assistant-frontend==20261125.7
+home-assistant-frontend==20261223.0
