@@ -67,6 +67,9 @@ async def test_reconfigure(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert config_entry.data[CONF_HOST] == "fire.local"
+    # the flow reloads the entry in the background: wait for it, else the end of the test interrupts the setup
+    await hass.async_block_till_done()
+    assert config_entry.state is config_entries.ConfigEntryState.LOADED
 
 
 async def test_dhcp_discovery(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
@@ -93,6 +96,7 @@ async def test_dhcp_updates_ip_address(hass: HomeAssistant, aioclient_mock: Aioh
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
     assert entry.data[CONF_HOST] == DHCP.ip
+    await hass.async_block_till_done()
 
 
 async def test_dhcp_keeps_host_name(
