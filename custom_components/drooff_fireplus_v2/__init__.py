@@ -37,6 +37,7 @@ from custom_components.drooff_fireplus_v2.const import (
     CONF_POLLING_INTERVAL,
     DEFAULT_POLLING_INTERVAL,
     DOMAIN,
+    I18N_URL,
     STOVES_URL,
 )
 
@@ -81,10 +82,13 @@ async def async_setup(
         # headers) and load it again only when it changed, not at every start of the frontend
         digest = await hass.async_add_executor_job(lambda: hashlib.sha256(card.read_bytes()).hexdigest()[:8])
         stoves = Path(__file__).parent / "frontend" / "stoves"
+        i18n = Path(__file__).parent / "frontend" / "i18n"
         await hass.http.async_register_static_paths(
             [
                 StaticPathConfig(CARD_URL, str(card), cache_headers=True),
                 StaticPathConfig(STOVES_URL, str(stoves), cache_headers=True),
+                # no version in the address, so the browser has to ask whether a file has changed
+                StaticPathConfig(I18N_URL, str(i18n), cache_headers=False),
             ]
         )
         add_extra_js_url(hass, f"{CARD_URL}?v={CARD_VERSION}-{digest}")
@@ -137,6 +141,7 @@ SHIPPED_BLUEPRINTS = {
         "6a687146a3a6403bce45d947132c2d5959cccf15c85c09d64ccdce4df16ea52a",
         "2cd1ba76144367be84973a39a9cac3725b6e5ed2cca414ad6a8c23a7bf4ed445",
         "643e2e23f38ded47a2ebaef53df3a86e7ce405bb85a11c184ccdd3eb3c8f7d8c",
+        "19a3a3067c1dc078b5d757733f7a91d0f6b8ead76f62b7aeffc554fafda1a7ba",
     },
 }
 

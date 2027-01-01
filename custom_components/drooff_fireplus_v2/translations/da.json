@@ -1,0 +1,241 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "description": "Indtast værtsnavnet eller IP-adressen på din Drooff fire+.",
+                "data": {
+                    "host": "Vært",
+                    "force_ipv4": "Gennemtving IPv4",
+                    "polling_interval": "Forespørgselsinterval"
+                },
+                "data_description": {
+                    "host": "Som regel er `fire` nok. Hvis fire+ ikke findes på den måde, så indtast dens IP-adresse. Du finder den på routerens enhedsliste (ofte som FIRE), f.eks. 192.168.178.50.",
+                    "force_ipv4": "Lad den være slået til: via IPv6 viser fire+ portalen til Wi-Fi-opsætning i stedet for webappen.",
+                    "polling_interval": "Hvor ofte Home Assistant henter nye værdier fra fire+, i sekunder. 5 sekunder passer til de fleste. En højere værdi belaster Wi-Fi og fire+ mindre, men ændringer vises så senere."
+                }
+            },
+            "discovery_confirm": {
+                "description": "Drooff fire+ fundet på {host}. Vil du konfigurere den?"
+            }
+        },
+        "error": {
+            "connection": "fire+ på {host} svarer ikke. Kontrollér: 1. Er fire+ tændt og på samme netværk som Home Assistant? 2. Åbner fire+'s IP-adresse (http://192.168.…) dens webapp i en browser? 3. Indtast IP-adressen fra din router i stedet for navnet. 4. Lad \"Gennemtving IPv4\" være slået til.",
+            "unknown": "Der opstod en ukendt fejl."
+        },
+        "abort": {
+            "already_configured": "Denne post er allerede konfigureret.",
+            "reconfigure_successful": "Omkonfigurationen lykkedes.",
+            "unique_id_mismatch": "Omkonfigurationen blev afbrudt. Der blev fundet en enhed med et andet serienummer.",
+            "cannot_connect": "Der kan ikke oprettes forbindelse til den fundne Drooff fire+."
+        },
+        "create_entry": {
+            "default": "Drooff fire+ er konfigureret. Genindlæs denne side én gang (F5, i Companion-appen: luk og åbn appen), så vises kortet **Drooff fire+ Card** under *Tilføj kort*."
+        },
+        "flow_title": "{host}"
+    },
+    "entity": {
+        "binary_sensor": {
+            "error": {
+                "name": "Fejl"
+            },
+            "ethernet_link": {
+                "name": "Ethernet-forbindelse"
+            },
+            "door_open": {
+                "name": "Låge"
+            },
+            "online_support": {
+                "name": "Onlinesupport"
+            },
+            "auto_update": {
+                "name": "Automatiske opdateringer"
+            },
+            "draught_warning": {
+                "name": "Trækadvarsel"
+            },
+            "door_open_too_long": {
+                "name": "Låge åben for længe"
+            },
+            "filter_problem": {
+                "name": "Filterproblem"
+            }
+        },
+        "number": {
+            "brightness": {
+                "name": "Lysstyrke"
+            },
+            "burn_rate": {
+                "name": "Effekt"
+            },
+            "volume": {
+                "name": "Lydstyrke"
+            }
+        },
+        "sensor": {
+            "air_slider_position": {
+                "name": "Luftspjældets position"
+            },
+            "draught": {
+                "name": "Skorstenstræk"
+            },
+            "error_message": {
+                "name": "Fejlmeddelelse",
+                "state": {
+                    "none": "Ingen fejl",
+                    "temperature_sensor_defective": "Temperatursensor defekt",
+                    "pressure_measurement_defective": "Trykmåling defekt",
+                    "air_slider_defective": "Luftspjæld defekt",
+                    "service_mode_enabled": "Servicetilstand aktiveret",
+                    "chimney_draught_too_low": "Skorstenstræk for lavt",
+                    "air_slider_stuck": "Luftspjæld sidder fast",
+                    "no_chimney_draught": "Intet skorstenstræk",
+                    "wrong_motor_direction": "Forkert motorretning",
+                    "unknown": "Ukendt fejl"
+                }
+            },
+            "heating_progress": {
+                "name": "Optændingsforløb"
+            },
+            "operation_status": {
+                "name": "Driftsstatus",
+                "state": {
+                    "standby": "Standby",
+                    "regular": "Normal drift",
+                    "heating": "Optænding",
+                    "wood_required": "Læg brænde på",
+                    "wood_urgently_required": "Læg brænde på nu",
+                    "ember_preservation": "Gløder bevares",
+                    "ember_burndown": "Gløder brænder ud",
+                    "error": "Fejl",
+                    "unknown": "Ukendt"
+                }
+            },
+            "led_status": {
+                "name": "LED-status"
+            },
+            "operating_time": {
+                "name": "Driftstid"
+            },
+            "target_temperature": {
+                "name": "Måltemperatur"
+            },
+            "temperature": {
+                "name": "Temperatur"
+            },
+            "weight": {
+                "name": "Anbefalet brændemængde"
+            },
+            "wifi_signal_strength": {
+                "name": "Wi-Fi-signalstyrke"
+            },
+            "control_mode": {
+                "name": "Betjening",
+                "state": {
+                    "web": "Web",
+                    "panel": "Panel på ovnen",
+                    "remote_control": "Fjernbetjening",
+                    "remote_control_automatic": "Fjernbetjening (automatisk)",
+                    "room_controller": "Rumregulator"
+                }
+            },
+            "web_app_version": {
+                "name": "Webapp-version"
+            },
+            "fires": {
+                "name": "Optændinger"
+            },
+            "reloads": {
+                "name": "Påfyldninger"
+            },
+            "wood_consumption": {
+                "name": "Brændeforbrug (anslået)"
+            },
+            "last_reload": {
+                "name": "Sidste påfyldning"
+            },
+            "filter_status": {
+                "name": "Filterstatus",
+                "state": {
+                    "driver_error": "Driverfejl",
+                    "not_found": "Filter ikke fundet",
+                    "present": "Filter til stede",
+                    "inactive": "Inaktiv",
+                    "active": "Aktiv",
+                    "cleaning_required": "Rengøring nødvendig",
+                    "error": "Fejl"
+                }
+            },
+            "update_result": {
+                "name": "Seneste opdatering",
+                "state": {
+                    "not_started": "Ikke startet",
+                    "started": "Startet",
+                    "no_updates": "Ingen opdateringer",
+                    "running": "I gang",
+                    "successful": "Gennemført",
+                    "failed": "Mislykket",
+                    "postponed": "Udskudt, til ovnen er slukket",
+                    "unknown": "Ukendt"
+                }
+            },
+            "update_schedule": {
+                "name": "Opdateringssøgning"
+            }
+        },
+        "switch": {
+            "ember_burndown": {
+                "name": "Udbrænding af gløder"
+            },
+            "led": {
+                "name": "LED"
+            }
+        },
+        "button": {
+            "shutdown": {
+                "name": "Luk ned"
+            }
+        }
+    },
+    "exceptions": {
+        "update_settings_failed": {
+            "message": "Ændring af indstillingerne for Drooff fire+ mislykkedes: {error}"
+        },
+        "control_locked": {
+            "message": "Denne indstilling er låst: fire+ styres ikke via web lige nu ({control_mode}). Ændr den på fjernbetjeningen, rumregulatoren eller panelet, eller skift webappen til styring via web."
+        },
+        "burn_rate_blue_angel": {
+            "message": "Ovne med mærket Blauer Engel har kun effekt 1 (Eco) og 6 (Power), ikke {value}."
+        },
+        "shutdown_not_standby": {
+            "message": "fire+ kan kun lukkes ned i standby."
+        },
+        "shutdown_failed": {
+            "message": "Nedlukning af Drooff fire+ mislykkedes: {error}"
+        }
+    },
+    "issues": {
+        "firmware_updated": {
+            "title": "{name}: ny software installeret",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Ny software på fire+",
+                        "description": "Softwaren på {name} er ændret fra {old_version} til {new_version} (firmware / webapp). Bekræft for at fjerne denne meddelelse."
+                    }
+                }
+            }
+        },
+        "update_postponed": {
+            "title": "{name}: softwareopdatering venter",
+            "description": "fire+ har fundet en softwareopdatering. Den installeres, så snart ovnen er i standby. Meddelelse fra fire+: {message}"
+        },
+        "update_failed": {
+            "title": "{name}: softwareopdatering mislykkedes",
+            "description": "Den seneste softwareopdatering af fire+ mislykkedes. Prøv igen på servicesiden i fire+ webappen. Hvis det bliver ved med at mislykkes, så afbryd kort strømmen til fire+, eller kontakt Drooffs service. Meddelelse fra fire+: {message} Hvis du tror, at integrationen er årsagen, så meld det til projektet via *Læs mere*."
+        },
+        "shut_down": {
+            "title": "{name} er lukket ned",
+            "description": "fire+ blev lukket ned fra Home Assistant. Vent 2 minutter, før du afbryder strømmen til den. Den starter først igen, når strømmen slås fra og til, og indtil da er dens entiteter ikke tilgængelige. Denne meddelelse forsvinder, når fire+ svarer igen."
+        }
+    }
+}

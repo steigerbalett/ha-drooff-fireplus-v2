@@ -1,5 +1,14 @@
 # Changelog
 
+## 2027.1.1-beta.2
+
+- The integration is now also available in **Dutch, Italian, Polish, Czech and Danish**: setup, entity names, states and messages. With one of these languages in Home Assistant, the entities get translated names. Existing entity ids and names you set yourself stay.
+- Dashboard card 1.0.27: the **editor of the card is complete** in these five languages, before it was partly English.
+- **Adding a language is easier:** the texts of the card are now in one JSON file per language instead of in the JavaScript, like those of the integration. How it works is described in [Translating](https://github.com/steigerbalett/ha-drooff-fireplus-v2/blob/main/docs/translating.md). The card only loads the language it shows, and it is English if the file can not be loaded.
+- The five languages were not checked by native speakers. Corrections are welcome.
+- Examples for own translations: `on` and `off` are now in quotes, dashboards in YAML mode need this. The examples now contain all texts.
+- Unchanged copies of the blueprint are updated automatically, existing automations keep their settings.
+
 ## 2027.1.1-beta.1
 
 - Dashboard card 1.0.26: a **window shape** adjusted by hand no longer stays when another picture of the same stove model or your own photo is chosen. Before, the fire did not fit the pane of the new picture, for example after changing from the handle on the left to the handle on the right. Every picture now starts with its own shape, like the window already did.

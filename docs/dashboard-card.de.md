@@ -176,7 +176,7 @@ translations:
     WOOD_REQUIRED: Añadir leña
 ```
 
-[examples/translations-template.yaml](examples/translations-template.yaml) enthält alle Schlüssel mit den englischen Texten, [examples/translations-example-de.yaml](examples/translations-example-de.yaml) zeigt eine komplette Übersetzung am Beispiel Deutsch. `translations` funktioniert auch mit eingebauten Sprachen, um einzelne Texte anzupassen. Pull Requests mit neuen Sprachen sind willkommen.
+[examples/translations-template.yaml](examples/translations-template.yaml) enthält alle Schlüssel mit den englischen Texten, [examples/translations-example-de.yaml](examples/translations-example-de.yaml) zeigt eine komplette Übersetzung am Beispiel Deutsch. `translations` funktioniert auch mit eingebauten Sprachen, um einzelne Texte anzupassen. Pull Requests mit neuen Sprachen sind willkommen, siehe [Übersetzen](translating.de.md).
 
 ## Hinweis
 

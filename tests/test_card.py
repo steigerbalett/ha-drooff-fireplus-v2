@@ -6,8 +6,6 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from custom_components.drooff_fireplus_v2.api import _OPERATION_STATUS_LOOKUP
-
 from .conftest import mock_fireplus, setup_integration
 
 if TYPE_CHECKING:
@@ -52,6 +50,25 @@ async def test_stove_pictures_are_served(
     assert "DROOFF Kaminöfen GmbH & Co. KG" in await response.text()
 
 
+async def test_card_texts_are_served(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+) -> None:
+    """The card loads its language from the integration, the browser asks each time whether it has changed."""
+    mock_fireplus(aioclient_mock)
+    await setup_integration(hass, config_entry)
+    client = await hass_client()
+    response = await client.get("/drooff_fireplus_v2/i18n/de.json")
+    assert response.status == 200
+    assert (await response.json())["status"]["HEATING"] == "Anheizen"
+    assert "max-age" not in response.headers.get("Cache-Control", "")
+    etag = response.headers["ETag"]
+    response = await client.get("/drooff_fireplus_v2/i18n/de.json", headers={"If-None-Match": etag})
+    assert response.status == 304
+
+
 def test_stove_pictures_match_the_card() -> None:
     """Every picture in the card has a preview and a picture in the repository, windows lie in the picture."""
     root = Path(__file__).parent.parent
@@ -86,18 +103,3 @@ def test_stove_pictures_match_the_card() -> None:
     assert (pictures / "LICENSE.md").is_file()
     # only the small previews are part of the integration
     assert max(p.stat().st_size for p in (folder / "stoves").glob("*.webp")) < 8000
-
-
-def test_led_states_are_translated() -> None:
-    """The tile has a text in every language for each LED status the integration knows."""
-    folder = Path(__file__).parent.parent / "custom_components" / "drooff_fireplus_v2" / "frontend"
-    card = (folder / "drooff-fireplus-card.js").read_text(encoding="utf-8")
-    table = card[card.index("const LED_STATE = {") :]
-    states = dict(re.findall(r'^  "?([\w ]+?)"?: "(\w+)",$', table[: table.index("};")], re.MULTILINE))
-    assert set(states) == set(_OPERATION_STATUS_LOOKUP)
-    i18n = card[card.index("const I18N = {") : card.index("const STATUS_COLOR")]
-    languages = re.findall(r"^  (\w\w): \{$", i18n, re.MULTILINE)
-    texts = re.findall(r'^    led_status: "[^"]+",\n    led_states: \{\n(.*?)^    \},$', i18n, re.MULTILINE | re.DOTALL)
-    assert len(texts) == len(languages) > 0
-    for text in texts:
-        assert set(re.findall(r'^      (\w+): "[^"]+",$', text, re.MULTILINE)) == set(states.values())

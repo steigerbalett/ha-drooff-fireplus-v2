@@ -1,0 +1,241 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "description": "Inserisci il nome host o l'indirizzo IP del tuo Drooff fire+.",
+                "data": {
+                    "host": "Host",
+                    "force_ipv4": "Forza IPv4",
+                    "polling_interval": "Intervallo di interrogazione"
+                },
+                "data_description": {
+                    "host": "Di solito basta `fire`. Se il fire+ non viene trovato in questo modo, inserisci il suo indirizzo IP. Lo trovi nell'elenco dei dispositivi del router (spesso come FIRE), ad es. 192.168.178.50.",
+                    "force_ipv4": "Lascialo attivo: tramite IPv6 il fire+ mostra il portale di configurazione Wi-Fi invece dell'app web.",
+                    "polling_interval": "Ogni quanti secondi Home Assistant legge nuovi valori dal fire+. 5 secondi vanno bene nella maggior parte dei casi. Un valore più alto carica meno il Wi-Fi e il fire+, ma le modifiche appaiono più tardi."
+                }
+            },
+            "discovery_confirm": {
+                "description": "Drooff fire+ trovato su {host}. Vuoi configurarlo?"
+            }
+        },
+        "error": {
+            "connection": "Il fire+ su {host} non risponde. Verifica: 1. Il fire+ è acceso e nella stessa rete di Home Assistant? 2. L'indirizzo IP del fire+ (http://192.168.…) apre la sua app web in un browser? 3. Inserisci l'indirizzo IP indicato dal router invece del nome. 4. Lascia attivo \"Forza IPv4\".",
+            "unknown": "Si è verificato un errore sconosciuto."
+        },
+        "abort": {
+            "already_configured": "Questa voce è già configurata.",
+            "reconfigure_successful": "Riconfigurazione riuscita.",
+            "unique_id_mismatch": "Riconfigurazione interrotta. È stato rilevato un dispositivo con un numero di serie diverso.",
+            "cannot_connect": "Impossibile connettersi al Drooff fire+ rilevato."
+        },
+        "create_entry": {
+            "default": "Drooff fire+ è configurato. Ricarica questa pagina una volta (F5, nell'app Companion: chiudi e riapri l'app), poi la scheda **Drooff fire+ Card** appare in *Aggiungi scheda*."
+        },
+        "flow_title": "{host}"
+    },
+    "entity": {
+        "binary_sensor": {
+            "error": {
+                "name": "Errore"
+            },
+            "ethernet_link": {
+                "name": "Connessione Ethernet"
+            },
+            "door_open": {
+                "name": "Porta"
+            },
+            "online_support": {
+                "name": "Assistenza online"
+            },
+            "auto_update": {
+                "name": "Aggiornamenti automatici"
+            },
+            "draught_warning": {
+                "name": "Allarme tiraggio"
+            },
+            "door_open_too_long": {
+                "name": "Porta aperta troppo a lungo"
+            },
+            "filter_problem": {
+                "name": "Problema del filtro"
+            }
+        },
+        "number": {
+            "brightness": {
+                "name": "Luminosità"
+            },
+            "burn_rate": {
+                "name": "Potenza"
+            },
+            "volume": {
+                "name": "Volume"
+            }
+        },
+        "sensor": {
+            "air_slider_position": {
+                "name": "Posizione serranda aria"
+            },
+            "draught": {
+                "name": "Tiraggio"
+            },
+            "error_message": {
+                "name": "Messaggio di errore",
+                "state": {
+                    "none": "Nessun errore",
+                    "temperature_sensor_defective": "Sensore di temperatura difettoso",
+                    "pressure_measurement_defective": "Misurazione della pressione difettosa",
+                    "air_slider_defective": "Serranda aria difettosa",
+                    "service_mode_enabled": "Modalità di servizio attiva",
+                    "chimney_draught_too_low": "Tiraggio troppo basso",
+                    "air_slider_stuck": "Serranda aria bloccata",
+                    "no_chimney_draught": "Nessun tiraggio",
+                    "wrong_motor_direction": "Direzione del motore errata",
+                    "unknown": "Errore sconosciuto"
+                }
+            },
+            "heating_progress": {
+                "name": "Avanzamento accensione"
+            },
+            "operation_status": {
+                "name": "Stato di funzionamento",
+                "state": {
+                    "standby": "Standby",
+                    "regular": "Funzionamento normale",
+                    "heating": "Accensione",
+                    "wood_required": "Aggiungere legna",
+                    "wood_urgently_required": "Aggiungere legna subito",
+                    "ember_preservation": "Mantenimento braci",
+                    "ember_burndown": "Combustione braci",
+                    "error": "Errore",
+                    "unknown": "Sconosciuto"
+                }
+            },
+            "led_status": {
+                "name": "Stato del LED"
+            },
+            "operating_time": {
+                "name": "Ore di esercizio"
+            },
+            "target_temperature": {
+                "name": "Temperatura obiettivo"
+            },
+            "temperature": {
+                "name": "Temperatura"
+            },
+            "weight": {
+                "name": "Carica di legna consigliata"
+            },
+            "wifi_signal_strength": {
+                "name": "Intensità del segnale Wi-Fi"
+            },
+            "control_mode": {
+                "name": "Comando",
+                "state": {
+                    "web": "Web",
+                    "panel": "Pannello sulla stufa",
+                    "remote_control": "Telecomando",
+                    "remote_control_automatic": "Telecomando (automatico)",
+                    "room_controller": "Regolatore ambiente"
+                }
+            },
+            "web_app_version": {
+                "name": "Versione dell'app web"
+            },
+            "fires": {
+                "name": "Accensioni"
+            },
+            "reloads": {
+                "name": "Ricariche"
+            },
+            "wood_consumption": {
+                "name": "Consumo di legna (stimato)"
+            },
+            "last_reload": {
+                "name": "Ultima ricarica"
+            },
+            "filter_status": {
+                "name": "Stato del filtro",
+                "state": {
+                    "driver_error": "Errore del driver",
+                    "not_found": "Filtro non trovato",
+                    "present": "Filtro presente",
+                    "inactive": "Inattivo",
+                    "active": "Attivo",
+                    "cleaning_required": "Pulizia necessaria",
+                    "error": "Errore"
+                }
+            },
+            "update_result": {
+                "name": "Ultimo aggiornamento",
+                "state": {
+                    "not_started": "Non avviato",
+                    "started": "Avviato",
+                    "no_updates": "Nessun aggiornamento disponibile",
+                    "running": "In corso",
+                    "successful": "Riuscito",
+                    "failed": "Non riuscito",
+                    "postponed": "Rinviato fino allo spegnimento della stufa",
+                    "unknown": "Sconosciuto"
+                }
+            },
+            "update_schedule": {
+                "name": "Ricerca aggiornamenti"
+            }
+        },
+        "switch": {
+            "ember_burndown": {
+                "name": "Combustione braci"
+            },
+            "led": {
+                "name": "LED"
+            }
+        },
+        "button": {
+            "shutdown": {
+                "name": "Spegni"
+            }
+        }
+    },
+    "exceptions": {
+        "update_settings_failed": {
+            "message": "Modifica delle impostazioni del Drooff fire+ non riuscita: {error}"
+        },
+        "control_locked": {
+            "message": "Questa impostazione è bloccata: al momento il fire+ non è comandato via web ({control_mode}). Modificala sul telecomando, sul regolatore ambiente o sul pannello, oppure imposta l'app web sul comando via web."
+        },
+        "burn_rate_blue_angel": {
+            "message": "Le stufe con il marchio Blauer Engel offrono solo la potenza 1 (Eco) e 6 (Power), non {value}."
+        },
+        "shutdown_not_standby": {
+            "message": "Il fire+ può essere spento solo in standby."
+        },
+        "shutdown_failed": {
+            "message": "Spegnimento del Drooff fire+ non riuscito: {error}"
+        }
+    },
+    "issues": {
+        "firmware_updated": {
+            "title": "{name}: nuovo software installato",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Nuovo software sul fire+",
+                        "description": "Il software di {name} è passato da {old_version} a {new_version} (firmware / app web). Conferma per rimuovere questo avviso."
+                    }
+                }
+            }
+        },
+        "update_postponed": {
+            "title": "{name}: aggiornamento software in attesa",
+            "description": "Il fire+ ha trovato un aggiornamento software. Lo installerà non appena la stufa sarà in standby. Messaggio del fire+: {message}"
+        },
+        "update_failed": {
+            "title": "{name}: aggiornamento software non riuscito",
+            "description": "L'ultimo aggiornamento software del fire+ non è riuscito. Riprova nella pagina di servizio dell'app web del fire+. Se continua a non riuscire, scollega brevemente il fire+ dall'alimentazione o contatta l'assistenza Drooff. Messaggio del fire+: {message} Se pensi che la causa sia l'integrazione, segnalalo al progetto tramite *Ulteriori informazioni*."
+        },
+        "shut_down": {
+            "title": "{name} è stato spento",
+            "description": "Il fire+ è stato spento da Home Assistant. Attendi 2 minuti prima di scollegarlo dall'alimentazione. Si riavvia solo quando l'alimentazione viene tolta e ripristinata, fino ad allora le sue entità non sono disponibili. Questo avviso scompare quando il fire+ risponde di nuovo."
+        }
+    }
+}

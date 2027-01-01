@@ -1,0 +1,241 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "description": "Zadejte název hostitele nebo IP adresu svého Drooff fire+.",
+                "data": {
+                    "host": "Hostitel",
+                    "force_ipv4": "Vynutit IPv4",
+                    "polling_interval": "Interval dotazování"
+                },
+                "data_description": {
+                    "host": "Obvykle stačí `fire`. Pokud se fire+ takto nenajde, zadejte jeho IP adresu. Najdete ji v seznamu zařízení svého routeru (často jako FIRE), např. 192.168.178.50.",
+                    "force_ipv4": "Nechte zapnuté: přes IPv6 zobrazuje fire+ portál pro nastavení Wi-Fi místo webové aplikace.",
+                    "polling_interval": "Jak často Home Assistant načítá nové hodnoty z fire+, v sekundách. Většinou vyhovuje 5 sekund. Vyšší hodnota méně zatěžuje Wi-Fi a fire+, změny se pak zobrazí později."
+                }
+            },
+            "discovery_confirm": {
+                "description": "Drooff fire+ nalezen na {host}. Chcete ho nastavit?"
+            }
+        },
+        "error": {
+            "connection": "fire+ na {host} neodpovídá. Zkontrolujte: 1. Je fire+ zapnutý a ve stejné síti jako Home Assistant? 2. Otevře IP adresa fire+ (http://192.168.…) v prohlížeči jeho webovou aplikaci? 3. Zadejte místo názvu IP adresu ze svého routeru. 4. Nechte zapnuté „Vynutit IPv4“.",
+            "unknown": "Došlo k neznámé chybě."
+        },
+        "abort": {
+            "already_configured": "Tato položka je již nastavena.",
+            "reconfigure_successful": "Nové nastavení proběhlo úspěšně.",
+            "unique_id_mismatch": "Nové nastavení bylo přerušeno. Bylo nalezeno zařízení s jiným sériovým číslem.",
+            "cannot_connect": "K nalezenému Drooff fire+ se nelze připojit."
+        },
+        "create_entry": {
+            "default": "Drooff fire+ je nastaven. Načtěte tuto stránku jednou znovu (F5, v aplikaci Companion: aplikaci zavřete a otevřete), poté se karta **Drooff fire+ Card** objeví v části *Přidat kartu*."
+        },
+        "flow_title": "{host}"
+    },
+    "entity": {
+        "binary_sensor": {
+            "error": {
+                "name": "Chyba"
+            },
+            "ethernet_link": {
+                "name": "Připojení Ethernet"
+            },
+            "door_open": {
+                "name": "Dvířka"
+            },
+            "online_support": {
+                "name": "Online podpora"
+            },
+            "auto_update": {
+                "name": "Automatické aktualizace"
+            },
+            "draught_warning": {
+                "name": "Varování tahu"
+            },
+            "door_open_too_long": {
+                "name": "Dvířka otevřená příliš dlouho"
+            },
+            "filter_problem": {
+                "name": "Problém s filtrem"
+            }
+        },
+        "number": {
+            "brightness": {
+                "name": "Jas"
+            },
+            "burn_rate": {
+                "name": "Výkon"
+            },
+            "volume": {
+                "name": "Hlasitost"
+            }
+        },
+        "sensor": {
+            "air_slider_position": {
+                "name": "Poloha šoupátka vzduchu"
+            },
+            "draught": {
+                "name": "Komínový tah"
+            },
+            "error_message": {
+                "name": "Chybová zpráva",
+                "state": {
+                    "none": "Žádná chyba",
+                    "temperature_sensor_defective": "Vadný teplotní senzor",
+                    "pressure_measurement_defective": "Vadné měření tlaku",
+                    "air_slider_defective": "Vadné šoupátko vzduchu",
+                    "service_mode_enabled": "Servisní režim zapnutý",
+                    "chimney_draught_too_low": "Příliš slabý komínový tah",
+                    "air_slider_stuck": "Zaseknuté šoupátko vzduchu",
+                    "no_chimney_draught": "Žádný komínový tah",
+                    "wrong_motor_direction": "Nesprávný směr otáčení motoru",
+                    "unknown": "Neznámá chyba"
+                }
+            },
+            "heating_progress": {
+                "name": "Průběh zatápění"
+            },
+            "operation_status": {
+                "name": "Provozní stav",
+                "state": {
+                    "standby": "Pohotovostní režim",
+                    "regular": "Běžný provoz",
+                    "heating": "Zatápění",
+                    "wood_required": "Přiložit dřevo",
+                    "wood_urgently_required": "Naléhavě přiložit dřevo",
+                    "ember_preservation": "Udržování žhavých uhlíků",
+                    "ember_burndown": "Dohořívání uhlíků",
+                    "error": "Chyba",
+                    "unknown": "Neznámý"
+                }
+            },
+            "led_status": {
+                "name": "Stav LED"
+            },
+            "operating_time": {
+                "name": "Doba provozu"
+            },
+            "target_temperature": {
+                "name": "Cílová teplota"
+            },
+            "temperature": {
+                "name": "Teplota"
+            },
+            "weight": {
+                "name": "Doporučená dávka dřeva"
+            },
+            "wifi_signal_strength": {
+                "name": "Síla signálu Wi-Fi"
+            },
+            "control_mode": {
+                "name": "Ovládání",
+                "state": {
+                    "web": "Web",
+                    "panel": "Panel na kamnech",
+                    "remote_control": "Dálkové ovládání",
+                    "remote_control_automatic": "Dálkové ovládání (automaticky)",
+                    "room_controller": "Prostorový regulátor"
+                }
+            },
+            "web_app_version": {
+                "name": "Verze webové aplikace"
+            },
+            "fires": {
+                "name": "Zátopy"
+            },
+            "reloads": {
+                "name": "Přiložení"
+            },
+            "wood_consumption": {
+                "name": "Spotřeba dřeva (odhad)"
+            },
+            "last_reload": {
+                "name": "Poslední přiložení"
+            },
+            "filter_status": {
+                "name": "Stav filtru",
+                "state": {
+                    "driver_error": "Chyba ovladače",
+                    "not_found": "Filtr nenalezen",
+                    "present": "Filtr přítomen",
+                    "inactive": "Neaktivní",
+                    "active": "Aktivní",
+                    "cleaning_required": "Nutné čištění",
+                    "error": "Chyba"
+                }
+            },
+            "update_result": {
+                "name": "Poslední aktualizace",
+                "state": {
+                    "not_started": "Nezahájeno",
+                    "started": "Zahájeno",
+                    "no_updates": "Žádné aktualizace",
+                    "running": "Probíhá",
+                    "successful": "Úspěšná",
+                    "failed": "Neúspěšná",
+                    "postponed": "Odloženo, dokud kamna nevyhasnou",
+                    "unknown": "Neznámý"
+                }
+            },
+            "update_schedule": {
+                "name": "Vyhledávání aktualizací"
+            }
+        },
+        "switch": {
+            "ember_burndown": {
+                "name": "Dohořívání uhlíků"
+            },
+            "led": {
+                "name": "LED"
+            }
+        },
+        "button": {
+            "shutdown": {
+                "name": "Vypnout"
+            }
+        }
+    },
+    "exceptions": {
+        "update_settings_failed": {
+            "message": "Změna nastavení Drooff fire+ se nezdařila: {error}"
+        },
+        "control_locked": {
+            "message": "Toto nastavení je uzamčeno: fire+ se právě neovládá přes web ({control_mode}). Změňte ho na dálkovém ovládání, prostorovém regulátoru nebo panelu, nebo přepněte webovou aplikaci na ovládání přes web."
+        },
+        "burn_rate_blue_angel": {
+            "message": "Kamna se značkou Blauer Engel nabízejí pouze výkon 1 (Eco) a 6 (Power), ne {value}."
+        },
+        "shutdown_not_standby": {
+            "message": "fire+ lze vypnout pouze v pohotovostním režimu."
+        },
+        "shutdown_failed": {
+            "message": "Vypnutí Drooff fire+ se nezdařilo: {error}"
+        }
+    },
+    "issues": {
+        "firmware_updated": {
+            "title": "{name}: nainstalován nový software",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Nový software na fire+",
+                        "description": "Software zařízení {name} se změnil z {old_version} na {new_version} (firmware / webová aplikace). Potvrzením toto upozornění odstraníte."
+                    }
+                }
+            }
+        },
+        "update_postponed": {
+            "title": "{name}: čeká aktualizace softwaru",
+            "description": "fire+ našel aktualizaci softwaru. Nainstaluje ji, jakmile budou kamna v pohotovostním režimu. Zpráva fire+: {message}"
+        },
+        "update_failed": {
+            "title": "{name}: aktualizace softwaru se nezdařila",
+            "description": "Poslední aktualizace softwaru fire+ se nezdařila. Zkuste to znovu na servisní stránce webové aplikace fire+. Pokud se to stále nedaří, odpojte fire+ krátce od napájení nebo kontaktujte servis Drooff. Zpráva fire+: {message} Pokud si myslíte, že příčinou je integrace, nahlaste to projektu přes *Další informace*."
+        },
+        "shut_down": {
+            "title": "{name} byl vypnut",
+            "description": "fire+ byl vypnut z Home Assistant. Než ho odpojíte od napájení, počkejte 2 minuty. Znovu se spustí až po vypnutí a zapnutí napájení, do té doby jsou jeho entity nedostupné. Toto upozornění zmizí, jakmile fire+ znovu odpoví."
+        }
+    }
+}

@@ -1,0 +1,241 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "description": "Voer de hostnaam of het IP-adres van je Drooff fire+ in.",
+                "data": {
+                    "host": "Host",
+                    "force_ipv4": "IPv4 afdwingen",
+                    "polling_interval": "Opvraaginterval"
+                },
+                "data_description": {
+                    "host": "Meestal volstaat `fire`. Wordt de fire+ zo niet gevonden, voer dan het IP-adres in. Je vindt het in de apparatenlijst van je router (vaak als FIRE), bijv. 192.168.178.50.",
+                    "force_ipv4": "Laat dit ingeschakeld: via IPv6 toont de fire+ het portaal voor de wifi-instelling in plaats van de webapp.",
+                    "polling_interval": "Hoe vaak Home Assistant nieuwe waarden van de fire+ ophaalt, in seconden. 5 seconden past meestal. Een hogere waarde belast wifi en fire+ minder, wijzigingen verschijnen dan later."
+                }
+            },
+            "discovery_confirm": {
+                "description": "Drooff fire+ gevonden op {host}. Wil je deze instellen?"
+            }
+        },
+        "error": {
+            "connection": "De fire+ op {host} antwoordt niet. Controleer: 1. Is de fire+ ingeschakeld en in hetzelfde netwerk als Home Assistant? 2. Opent het IP-adres van de fire+ (http://192.168.…) de webapp in een browser? 3. Voer het IP-adres uit je router in plaats van de naam in. 4. Laat \"IPv4 afdwingen\" ingeschakeld.",
+            "unknown": "Er is een onbekende fout opgetreden."
+        },
+        "abort": {
+            "already_configured": "Dit item is al geconfigureerd.",
+            "reconfigure_successful": "Opnieuw configureren geslaagd.",
+            "unique_id_mismatch": "Opnieuw configureren afgebroken. Er is een apparaat met een ander serienummer gevonden.",
+            "cannot_connect": "Kan geen verbinding maken met de gevonden Drooff fire+."
+        },
+        "create_entry": {
+            "default": "Drooff fire+ is ingesteld. Laad deze pagina één keer opnieuw (F5, in de Companion-app: app sluiten en weer openen), dan verschijnt de dashboardkaart **Drooff fire+ Card** onder *Kaart toevoegen*."
+        },
+        "flow_title": "{host}"
+    },
+    "entity": {
+        "binary_sensor": {
+            "error": {
+                "name": "Fout"
+            },
+            "ethernet_link": {
+                "name": "Ethernetverbinding"
+            },
+            "door_open": {
+                "name": "Deur"
+            },
+            "online_support": {
+                "name": "Online ondersteuning"
+            },
+            "auto_update": {
+                "name": "Automatische updates"
+            },
+            "draught_warning": {
+                "name": "Trekwaarschuwing"
+            },
+            "door_open_too_long": {
+                "name": "Deur te lang open"
+            },
+            "filter_problem": {
+                "name": "Filterprobleem"
+            }
+        },
+        "number": {
+            "brightness": {
+                "name": "Helderheid"
+            },
+            "burn_rate": {
+                "name": "Brandvermogen"
+            },
+            "volume": {
+                "name": "Volume"
+            }
+        },
+        "sensor": {
+            "air_slider_position": {
+                "name": "Stand luchtschuif"
+            },
+            "draught": {
+                "name": "Schoorsteentrek"
+            },
+            "error_message": {
+                "name": "Foutmelding",
+                "state": {
+                    "none": "Geen fout",
+                    "temperature_sensor_defective": "Temperatuursensor defect",
+                    "pressure_measurement_defective": "Drukmeting defect",
+                    "air_slider_defective": "Luchtschuif defect",
+                    "service_mode_enabled": "Servicemodus ingeschakeld",
+                    "chimney_draught_too_low": "Schoorsteentrek te laag",
+                    "air_slider_stuck": "Luchtschuif klemt",
+                    "no_chimney_draught": "Geen schoorsteentrek",
+                    "wrong_motor_direction": "Motor draait in de verkeerde richting",
+                    "unknown": "Onbekende fout"
+                }
+            },
+            "heating_progress": {
+                "name": "Voortgang opstoken"
+            },
+            "operation_status": {
+                "name": "Bedrijfsstatus",
+                "state": {
+                    "standby": "Stand-by",
+                    "regular": "Normaal bedrijf",
+                    "heating": "Opstoken",
+                    "wood_required": "Hout bijvullen",
+                    "wood_urgently_required": "Dringend hout bijvullen",
+                    "ember_preservation": "Gloed behouden",
+                    "ember_burndown": "Gloed uitbranden",
+                    "error": "Fout",
+                    "unknown": "Onbekend"
+                }
+            },
+            "led_status": {
+                "name": "LED-status"
+            },
+            "operating_time": {
+                "name": "Bedrijfstijd"
+            },
+            "target_temperature": {
+                "name": "Doeltemperatuur"
+            },
+            "temperature": {
+                "name": "Temperatuur"
+            },
+            "weight": {
+                "name": "Aanbevolen houtlading"
+            },
+            "wifi_signal_strength": {
+                "name": "Wifi-signaalsterkte"
+            },
+            "control_mode": {
+                "name": "Bediening",
+                "state": {
+                    "web": "Web",
+                    "panel": "Paneel op de kachel",
+                    "remote_control": "Afstandsbediening",
+                    "remote_control_automatic": "Afstandsbediening (automatisch)",
+                    "room_controller": "Ruimteregelaar"
+                }
+            },
+            "web_app_version": {
+                "name": "Versie webapp"
+            },
+            "fires": {
+                "name": "Stookbeurten"
+            },
+            "reloads": {
+                "name": "Keer bijgevuld"
+            },
+            "wood_consumption": {
+                "name": "Houtverbruik (geschat)"
+            },
+            "last_reload": {
+                "name": "Laatst bijgevuld"
+            },
+            "filter_status": {
+                "name": "Filterstatus",
+                "state": {
+                    "driver_error": "Driverfout",
+                    "not_found": "Filter niet gevonden",
+                    "present": "Filter aanwezig",
+                    "inactive": "Inactief",
+                    "active": "Actief",
+                    "cleaning_required": "Reiniging nodig",
+                    "error": "Fout"
+                }
+            },
+            "update_result": {
+                "name": "Laatste update",
+                "state": {
+                    "not_started": "Niet gestart",
+                    "started": "Gestart",
+                    "no_updates": "Geen updates beschikbaar",
+                    "running": "Bezig",
+                    "successful": "Geslaagd",
+                    "failed": "Mislukt",
+                    "postponed": "Uitgesteld tot de kachel uit is",
+                    "unknown": "Onbekend"
+                }
+            },
+            "update_schedule": {
+                "name": "Zoeken naar updates"
+            }
+        },
+        "switch": {
+            "ember_burndown": {
+                "name": "Gloed uitbranden"
+            },
+            "led": {
+                "name": "LED"
+            }
+        },
+        "button": {
+            "shutdown": {
+                "name": "Afsluiten"
+            }
+        }
+    },
+    "exceptions": {
+        "update_settings_failed": {
+            "message": "Het wijzigen van de instellingen van de Drooff fire+ is mislukt: {error}"
+        },
+        "control_locked": {
+            "message": "Deze instelling is vergrendeld: de fire+ wordt nu niet via het web bediend ({control_mode}). Wijzig de instelling op de afstandsbediening, de ruimteregelaar of het paneel, of zet de webapp op bediening via het web."
+        },
+        "burn_rate_blue_angel": {
+            "message": "Kachels met het keurmerk Blauer Engel bieden alleen brandvermogen 1 (Eco) en 6 (Power), niet {value}."
+        },
+        "shutdown_not_standby": {
+            "message": "De fire+ kan alleen in stand-by worden afgesloten."
+        },
+        "shutdown_failed": {
+            "message": "Het afsluiten van de Drooff fire+ is mislukt: {error}"
+        }
+    },
+    "issues": {
+        "firmware_updated": {
+            "title": "{name}: nieuwe software geïnstalleerd",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Nieuwe software op de fire+",
+                        "description": "De software van {name} is gewijzigd van {old_version} naar {new_version} (firmware / webapp). Bevestig om deze melding te verwijderen."
+                    }
+                }
+            }
+        },
+        "update_postponed": {
+            "title": "{name}: software-update wacht",
+            "description": "De fire+ heeft een software-update gevonden. Deze wordt geïnstalleerd zodra de kachel in stand-by is. Melding van de fire+: {message}"
+        },
+        "update_failed": {
+            "title": "{name}: software-update mislukt",
+            "description": "De laatste software-update van de fire+ is mislukt. Probeer het opnieuw op de servicepagina van de fire+ webapp. Blijft het mislukken, haal de fire+ dan even van de stroom of neem contact op met de service van Drooff. Melding van de fire+: {message} Denk je dat de integratie de oorzaak is, meld het dan bij het project via *Meer informatie*."
+        },
+        "shut_down": {
+            "title": "{name} is afgesloten",
+            "description": "De fire+ is vanuit Home Assistant afgesloten. Wacht 2 minuten voordat je hem van de stroom haalt. Hij start pas weer als de stroomvoorziening uit- en weer ingeschakeld wordt, tot dan zijn de entiteiten niet beschikbaar. Deze melding verdwijnt zodra de fire+ weer antwoordt."
+        }
+    }
+}

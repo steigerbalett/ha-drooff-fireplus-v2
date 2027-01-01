@@ -27,7 +27,7 @@ Un grand merci à **DROOFF Kaminöfen GmbH & Co. KG**, qui autorise aimablement 
 - **Statistiques** issues du journal d'événements du fire+ : feux, rechargements, consommation de bois estimée, dernier rechargement
 - **Verrouillages de commande** comme dans l'application web (télécommande, thermostat d'ambiance, panneau), poêles Ange bleu avec Eco et Power uniquement
 - Nouveaux capteurs : porte ouverte trop longtemps, filtre à particules (Ange bleu), commande, état des mises à jour, réglages de l'application web
-- En allemand, en anglais et en français : intégration, textes du blueprint et carte de tableau de bord (la carte aussi en néerlandais, italien, polonais, tchèque et danois)
+- Intégration et carte de tableau de bord en allemand, anglais, français, néerlandais, italien, polonais, tchèque et danois, textes du blueprint en allemand, anglais et français. [Ajouter une langue](docs/translating.md) (en anglais) ne demande que deux fichiers JSON et une ligne dans la carte
 - Découverte via DHCP, états de fonctionnement traduits, téléchargement des diagnostics, tests pour toutes les fonctions
 
 La liste complète des modifications se trouve dans le [journal des modifications](CHANGELOG.md) (en anglais).

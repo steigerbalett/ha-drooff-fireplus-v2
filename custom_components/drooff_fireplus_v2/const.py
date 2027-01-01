@@ -34,8 +34,10 @@ CARD_URL = f"/{DOMAIN}/{CARD_FILENAME}"
 
 # product pictures of Drooff for the card, see frontend/stoves/LICENSE.md
 STOVES_URL = f"/{DOMAIN}/stoves"
+# texts of the card, one file per language
+I18N_URL = f"/{DOMAIN}/i18n"
 
-CARD_VERSION = "1.0.26"
+CARD_VERSION = "1.0.27"
 
 # New bug report with the form of the repository, e.g. from the notice about a failed update
 BUG_REPORT_URL = "https://github.com/steigerbalett/ha-drooff-fireplus-v2/issues/new?template=bug.yml"

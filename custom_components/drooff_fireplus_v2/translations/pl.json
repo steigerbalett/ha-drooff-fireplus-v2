@@ -1,0 +1,241 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "description": "Podaj nazwę hosta lub adres IP swojego Drooff fire+.",
+                "data": {
+                    "host": "Host",
+                    "force_ipv4": "Wymuś IPv4",
+                    "polling_interval": "Interwał odpytywania"
+                },
+                "data_description": {
+                    "host": "Zwykle wystarczy `fire`. Jeśli fire+ nie zostanie w ten sposób znaleziony, podaj jego adres IP. Znajdziesz go na liście urządzeń routera (często jako FIRE), np. 192.168.178.50.",
+                    "force_ipv4": "Pozostaw włączone: przez IPv6 fire+ pokazuje portal konfiguracji Wi-Fi zamiast aplikacji internetowej.",
+                    "polling_interval": "Jak często Home Assistant pobiera nowe wartości z fire+, w sekundach. Zwykle odpowiednie jest 5 sekund. Wyższa wartość mniej obciąża Wi-Fi i fire+, ale zmiany pojawiają się później."
+                }
+            },
+            "discovery_confirm": {
+                "description": "Znaleziono Drooff fire+ pod adresem {host}. Czy chcesz go skonfigurować?"
+            }
+        },
+        "error": {
+            "connection": "fire+ pod adresem {host} nie odpowiada. Sprawdź: 1. Czy fire+ jest włączony i w tej samej sieci co Home Assistant? 2. Czy adres IP fire+ (http://192.168.…) otwiera w przeglądarce jego aplikację internetową? 3. Podaj adres IP z routera zamiast nazwy. 4. Pozostaw włączone „Wymuś IPv4”.",
+            "unknown": "Wystąpił nieznany błąd."
+        },
+        "abort": {
+            "already_configured": "Ten wpis jest już skonfigurowany.",
+            "reconfigure_successful": "Ponowna konfiguracja powiodła się.",
+            "unique_id_mismatch": "Ponowna konfiguracja przerwana. Wykryto urządzenie o innym numerze seryjnym.",
+            "cannot_connect": "Nie można połączyć się ze znalezionym Drooff fire+."
+        },
+        "create_entry": {
+            "default": "Drooff fire+ jest skonfigurowany. Odśwież tę stronę jeden raz (F5, w aplikacji Companion: zamknij i otwórz aplikację), a karta **Drooff fire+ Card** pojawi się w *Dodaj kartę*."
+        },
+        "flow_title": "{host}"
+    },
+    "entity": {
+        "binary_sensor": {
+            "error": {
+                "name": "Błąd"
+            },
+            "ethernet_link": {
+                "name": "Połączenie Ethernet"
+            },
+            "door_open": {
+                "name": "Drzwi"
+            },
+            "online_support": {
+                "name": "Wsparcie online"
+            },
+            "auto_update": {
+                "name": "Automatyczne aktualizacje"
+            },
+            "draught_warning": {
+                "name": "Ostrzeżenie o ciągu"
+            },
+            "door_open_too_long": {
+                "name": "Drzwi otwarte zbyt długo"
+            },
+            "filter_problem": {
+                "name": "Problem z filtrem"
+            }
+        },
+        "number": {
+            "brightness": {
+                "name": "Jasność"
+            },
+            "burn_rate": {
+                "name": "Moc spalania"
+            },
+            "volume": {
+                "name": "Głośność"
+            }
+        },
+        "sensor": {
+            "air_slider_position": {
+                "name": "Pozycja przepustnicy powietrza"
+            },
+            "draught": {
+                "name": "Ciąg kominowy"
+            },
+            "error_message": {
+                "name": "Komunikat błędu",
+                "state": {
+                    "none": "Brak błędu",
+                    "temperature_sensor_defective": "Uszkodzony czujnik temperatury",
+                    "pressure_measurement_defective": "Uszkodzony pomiar ciśnienia",
+                    "air_slider_defective": "Uszkodzona przepustnica powietrza",
+                    "service_mode_enabled": "Włączony tryb serwisowy",
+                    "chimney_draught_too_low": "Zbyt słaby ciąg kominowy",
+                    "air_slider_stuck": "Zablokowana przepustnica powietrza",
+                    "no_chimney_draught": "Brak ciągu kominowego",
+                    "wrong_motor_direction": "Nieprawidłowy kierunek obrotów silnika",
+                    "unknown": "Nieznany błąd"
+                }
+            },
+            "heating_progress": {
+                "name": "Postęp rozpalania"
+            },
+            "operation_status": {
+                "name": "Stan pracy",
+                "state": {
+                    "standby": "Czuwanie",
+                    "regular": "Praca normalna",
+                    "heating": "Rozpalanie",
+                    "wood_required": "Dołóż drewna",
+                    "wood_urgently_required": "Pilnie dołóż drewna",
+                    "ember_preservation": "Podtrzymanie żaru",
+                    "ember_burndown": "Dopalanie żaru",
+                    "error": "Błąd",
+                    "unknown": "Nieznany"
+                }
+            },
+            "led_status": {
+                "name": "Stan diody LED"
+            },
+            "operating_time": {
+                "name": "Czas pracy"
+            },
+            "target_temperature": {
+                "name": "Temperatura docelowa"
+            },
+            "temperature": {
+                "name": "Temperatura"
+            },
+            "weight": {
+                "name": "Zalecany załadunek drewna"
+            },
+            "wifi_signal_strength": {
+                "name": "Siła sygnału Wi-Fi"
+            },
+            "control_mode": {
+                "name": "Sterowanie",
+                "state": {
+                    "web": "Web",
+                    "panel": "Panel na piecu",
+                    "remote_control": "Pilot",
+                    "remote_control_automatic": "Pilot (automatycznie)",
+                    "room_controller": "Regulator pokojowy"
+                }
+            },
+            "web_app_version": {
+                "name": "Wersja aplikacji internetowej"
+            },
+            "fires": {
+                "name": "Palenia"
+            },
+            "reloads": {
+                "name": "Dołożenia drewna"
+            },
+            "wood_consumption": {
+                "name": "Zużycie drewna (szacunkowe)"
+            },
+            "last_reload": {
+                "name": "Ostatnie dołożenie drewna"
+            },
+            "filter_status": {
+                "name": "Stan filtra",
+                "state": {
+                    "driver_error": "Błąd sterownika",
+                    "not_found": "Nie znaleziono filtra",
+                    "present": "Filtr obecny",
+                    "inactive": "Nieaktywny",
+                    "active": "Aktywny",
+                    "cleaning_required": "Wymagane czyszczenie",
+                    "error": "Błąd"
+                }
+            },
+            "update_result": {
+                "name": "Ostatnia aktualizacja",
+                "state": {
+                    "not_started": "Nie rozpoczęto",
+                    "started": "Rozpoczęto",
+                    "no_updates": "Brak dostępnych aktualizacji",
+                    "running": "W toku",
+                    "successful": "Powodzenie",
+                    "failed": "Niepowodzenie",
+                    "postponed": "Odroczono do wyłączenia pieca",
+                    "unknown": "Nieznany"
+                }
+            },
+            "update_schedule": {
+                "name": "Wyszukiwanie aktualizacji"
+            }
+        },
+        "switch": {
+            "ember_burndown": {
+                "name": "Dopalanie żaru"
+            },
+            "led": {
+                "name": "LED"
+            }
+        },
+        "button": {
+            "shutdown": {
+                "name": "Wyłącz"
+            }
+        }
+    },
+    "exceptions": {
+        "update_settings_failed": {
+            "message": "Zmiana ustawień Drooff fire+ nie powiodła się: {error}"
+        },
+        "control_locked": {
+            "message": "To ustawienie jest zablokowane: fire+ nie jest teraz sterowany przez sieć ({control_mode}). Zmień je na pilocie, regulatorze pokojowym lub panelu albo przełącz aplikację internetową na sterowanie przez sieć."
+        },
+        "burn_rate_blue_angel": {
+            "message": "Piece z certyfikatem Blauer Engel oferują tylko moc spalania 1 (Eco) i 6 (Power), nie {value}."
+        },
+        "shutdown_not_standby": {
+            "message": "fire+ można wyłączyć tylko w trybie czuwania."
+        },
+        "shutdown_failed": {
+            "message": "Wyłączenie Drooff fire+ nie powiodło się: {error}"
+        }
+    },
+    "issues": {
+        "firmware_updated": {
+            "title": "{name}: zainstalowano nowe oprogramowanie",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Nowe oprogramowanie na fire+",
+                        "description": "Oprogramowanie {name} zmieniło się z {old_version} na {new_version} (firmware / aplikacja internetowa). Potwierdź, aby usunąć to powiadomienie."
+                    }
+                }
+            }
+        },
+        "update_postponed": {
+            "title": "{name}: oczekująca aktualizacja oprogramowania",
+            "description": "fire+ znalazł aktualizację oprogramowania. Zainstaluje ją, gdy tylko piec przejdzie w tryb czuwania. Komunikat fire+: {message}"
+        },
+        "update_failed": {
+            "title": "{name}: aktualizacja oprogramowania nie powiodła się",
+            "description": "Ostatnia aktualizacja oprogramowania fire+ nie powiodła się. Spróbuj ponownie na stronie serwisowej aplikacji internetowej fire+. Jeśli nadal się nie udaje, odłącz na chwilę fire+ od zasilania lub skontaktuj się z serwisem Drooff. Komunikat fire+: {message} Jeśli sądzisz, że przyczyną jest integracja, zgłoś to w projekcie przez *Dowiedz się więcej*."
+        },
+        "shut_down": {
+            "title": "{name} został wyłączony",
+            "description": "fire+ został wyłączony z Home Assistant. Odczekaj 2 minuty, zanim odłączysz go od zasilania. Uruchomi się ponownie dopiero po wyłączeniu i włączeniu zasilania, do tego czasu jego encje są niedostępne. To powiadomienie zniknie, gdy fire+ znów odpowie."
+        }
+    }
+}

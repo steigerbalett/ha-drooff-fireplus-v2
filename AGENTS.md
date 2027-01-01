@@ -25,7 +25,7 @@ The Drooff logo in `custom_components/drooff_fireplus_v2/brand/` and all product
 - Dashboard card: `custom_components/drooff_fireplus_v2/frontend/drooff-fireplus-card.js`, plain JavaScript without a build step. `CARD_VERSION` in the card and in `const.py` must match.
 - A release needs a higher `version` in `manifest.json` and a matching section in `CHANGELOG.md`. Versions follow Home Assistant: year.month.number (`2026.12.0`, `2026.12.1`, `2027.1.0`). A beta is written `2026.12.1-beta.1` (SemVer) and becomes a pre-release. Do not use `2026.12.1b1`: AwesomeVersion in Home Assistant/HACS cannot compare it with `2026.12.1`, so the update is not shown (a test checks the scheme).
 - The `source_url` of each blueprint points to the tag `v<version>` of `manifest.json` (a test checks it). When a blueprint changes, add the sha256 of its previous released content to `SHIPPED_BLUEPRINTS` in `__init__.py`.
-- Texts of the card are in the card itself (German and English, other languages fall back to English); the templates in `docs/examples/translations-*.yaml` follow them.
+- Texts of the card: one file per language in `custom_components/drooff_fireplus_v2/frontend/i18n/`, `en.json` is the reference. The card has the English texts built in (`I18N_EN`), keep them identical to `en.json`. A new text belongs in every language file and in the examples `docs/examples/translations-*.yaml` (tests check all of this). Texts of the integration: `strings.json` and `translations/`. See [docs/translating.md](docs/translating.md).
 - Documentation exists in English and German (`*.md` and `*.de.md`). Change both. The README also exists in French (`README.fr.md`), keep it in line with `README.md`.
 
 ---
