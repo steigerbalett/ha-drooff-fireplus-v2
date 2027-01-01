@@ -6,7 +6,7 @@
  * next to the values of the fire+ combustion control. Every value can be hidden.
  */
 
-const CARD_VERSION = "1.0.25";
+const CARD_VERSION = "1.0.26";
 const DOMAIN = "drooff_fireplus_v2";
 const REPOSITORY = "https://github.com/steigerbalett/ha-drooff-fireplus-v2";
 /* share of the window on each side that fades into the picture (stove_window_soft, pictures of older versions) */
@@ -4873,6 +4873,8 @@ class DrooffFireplusCardEditor extends HTMLElement {
             stove_picture_rev: PICTURES_REV,
             stove_window_soft: true,
             stove_window: { ...win, stove_window_radius: radius },
+            /* the shape belongs to the window of the picture before */
+            stove_window_shape: undefined,
           });
         } catch (e) {
           hint.textContent = t.stove_error;
@@ -4921,6 +4923,7 @@ class DrooffFireplusCardEditor extends HTMLElement {
             stove_picture_rev: undefined,
             stove_window_soft: undefined,
             stove_window: { ...win, stove_window_radius: 6 },
+            stove_window_shape: undefined,
           });
         } catch (e) {
           hint.textContent = t.stove_error;

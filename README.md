@@ -161,7 +161,7 @@ The card editor detects the fire+ device and its entities automatically. Every v
 - With a stove picture, the light strip with its three LEDs is drawn on top of it in the colour of the LED; a blinking state fades. It is on by default for the LIVERA 2 L, 2 M, Panorama M and Panorama L (`led_strip`), can be placed freely (`led_strip_position`) and unticked in the editor under "Show". `led_strip_debug` shows it for alignment.
 - `stove_window_shape` adapts the fire to panes that are not rectangles, e.g. of corner stoves.
 - Light strip, window and pane shape are preset for LIVERA 2 L, LIVERA 2 M, Panorama M and Panorama L.
-- Choosing another stove model restores the default shape of the pane, which can then be adjusted.
+- Choosing another stove model or a picture restores the default shape of the pane, which can then be adjusted.
 
 ## Blueprint: wood reminder
 

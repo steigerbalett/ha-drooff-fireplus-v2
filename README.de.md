@@ -161,7 +161,7 @@ Der Karteneditor findet das fire+ Gerät und seine Entitäten automatisch. Jeder
 - Bei einem Ofenbild wird der Lightstripe mit seinen drei LEDs in der LED-Farbe darübergelegt; blinkende Zustände werden gefadet. Bei LIVERA 2 L, 2 M, Panorama M und Panorama L ist er voreingestellt (`led_strip`), er lässt sich frei anordnen (`led_strip_position`) und im Editor unter „Anzeigen“ abwählen. `led_strip_debug` zeigt ihn zum Ausrichten.
 - `stove_window_shape` passt das Feuer an Scheiben an, die nicht rechteckig sind, z. B. bei Eckmodellen.
 - Für LIVERA 2 L, LIVERA 2 M, Panorama M und Panorama L sind Lightstripe, Sichtfenster und Scheibenform bereits voreingestellt.
-- Beim Wechsel des Ofenmodells gelten wieder die Standardwerte der Scheibenform, sie lassen sich danach anpassen.
+- Beim Wechsel des Ofenmodells und bei der Auswahl eines Bildes gelten wieder die Standardwerte der Scheibenform, sie lassen sich danach anpassen.
 
 ## Blueprint: Holz nachlegen
 

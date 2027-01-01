@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027.1.1-beta.1
+
+- Dashboard card 1.0.26: a **window shape** adjusted by hand no longer stays when another picture of the same stove model or your own photo is chosen. Before, the fire did not fit the pane of the new picture, for example after changing from the handle on the left to the handle on the right. Every picture now starts with its own shape, like the window already did.
+- Does a card still show a shape that does not fit? Choose the picture again in the editor, this restores its window and shape. An adjusted shape stays as long as no picture or other model is chosen.
+- Unchanged copies of the blueprint are updated automatically, existing automations keep their settings.
+
 ## 2027.1.0
 
 ### 🎆 Happy New Year 2027! 🎆

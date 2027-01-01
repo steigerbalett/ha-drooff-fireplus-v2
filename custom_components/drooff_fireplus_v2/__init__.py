@@ -136,6 +136,7 @@ SHIPPED_BLUEPRINTS = {
         "4a6019fc74c3f9a0054e5798f1fb459b6e95fce59daa3c37725ea90e1b6de906",
         "6a687146a3a6403bce45d947132c2d5959cccf15c85c09d64ccdce4df16ea52a",
         "2cd1ba76144367be84973a39a9cac3725b6e5ed2cca414ad6a8c23a7bf4ed445",
+        "643e2e23f38ded47a2ebaef53df3a86e7ce405bb85a11c184ccdd3eb3c8f7d8c",
     },
 }
 
