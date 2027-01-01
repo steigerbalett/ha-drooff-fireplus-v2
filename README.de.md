@@ -157,7 +157,7 @@ Der Karteneditor findet das fire+ Gerät und seine Entitäten automatisch. Jeder
 
 ### LED-Status, Lightstripe und Scheibenform
 
-- Ohne Ofenbild zeigt eine Kachel den Zustand der LED, wie ihn der fire+ meldet; sie lässt sich im Editor unter „Anzeigen“ abwählen.
+- Ohne Ofenbild zeigt eine Kachel den Zustand der LED in der Sprache der Karte; sie lässt sich im Editor unter „Anzeigen“ abwählen.
 - Bei einem Ofenbild wird der Lightstripe mit seinen drei LEDs in der LED-Farbe darübergelegt; blinkende Zustände werden gefadet. Bei LIVERA 2 L, 2 M, Panorama M und Panorama L ist er voreingestellt (`led_strip`), er lässt sich frei anordnen (`led_strip_position`) und im Editor unter „Anzeigen“ abwählen. `led_strip_debug` zeigt ihn zum Ausrichten.
 - `stove_window_shape` passt das Feuer an Scheiben an, die nicht rechteckig sind, z. B. bei Eckmodellen.
 - Für LIVERA 2 L, LIVERA 2 M, Panorama M und Panorama L sind Lightstripe, Sichtfenster und Scheibenform bereits voreingestellt.

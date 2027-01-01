@@ -24,7 +24,7 @@ Eine Dashboard-Card für die Home-Assistant-Integration [Drooff fire+ V2](https:
 - Temperatur mit Ziel- und Maximaltemperatur, Anheizfortschritt, Luftschieber, Kaminzug
 - **Empfohlene Holzauflage als Holzscheite** (Stapel gespaltener Scheite, ein halbes Scheit wird kleiner gezeigt)
 - **Optional: Bild deines Ofens**, das Feuer erscheint dann in seinem Sichtfenster (Standard ist die Feuerstelle)
-- **LED des fire+**: Ohne Ofenbild zeigt eine Kachel den Zustand, wie ihn der fire+ meldet (`Gelb blinkt`, …). Auf einem Ofenbild leuchtet der **Lightstripe** mit seinen drei LEDs in dieser Farbe, blinkende Zustände werden gefadet
+- **LED des fire+**: Ohne Ofenbild zeigt eine Kachel den Zustand in der Sprache der Karte (`Gelb blinkt`, …). Auf einem Ofenbild leuchtet der **Lightstripe** mit seinen drei LEDs in dieser Farbe, blinkende Zustände werden gefadet
 - **Ofenmodell-Auswahl** für alle Drooff-Öfen mit fire+: übernimmt den optimalen Zugbereich und bietet die Produktbilder von Drooff an, die mit der Integration geliefert werden
 - Brennleistung (1–6 bzw. 1–7, bei Öfen mit Blauem Engel nur Eco und Power) und Glutabbrand direkt in der Card bedienbar (`controls: false` schaltet das ab). Wie in der fire+ Webapp sind die Bedienelemente gesperrt, solange Fernbedienung, Raumregler oder Panel den fire+ steuern
 - **Klick für Details**: ein Klick auf einen Wert öffnet den Dialog seiner Entität mit Verlauf und Einstellungen, wie bei einer Entitäten-Karte (`more_info: false` schaltet das ab)

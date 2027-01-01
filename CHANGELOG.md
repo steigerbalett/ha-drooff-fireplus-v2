@@ -1,5 +1,22 @@
 # Changelog
 
+## 2027.1.0
+
+### 🎆 Happy New Year 2027! 🎆
+
+**Thank you, @t3kliteon!** The LED status, the light strip and the window shape of this release are a contribution from [#19](https://github.com/steigerbalett/ha-drooff-fireplus-v2/pull/19).
+
+**Danke, @t3kliteon!** LED-Status, Lightstripe und Scheibenform in dieser Version sind ein Beitrag aus [#19](https://github.com/steigerbalett/ha-drooff-fireplus-v2/pull/19).
+
+This release brings together the betas 2026.12.3-beta.1 and beta.2. Coming from 2026.12.2:
+
+- New in this version, dashboard card 1.0.25: the **LED tile is translated**. It shows the state of the LED in the language of the card (German, English, French, Dutch, Italian, Polish, Czech, Danish), for example `Yellow, blinking` instead of `Gelb blinkt`. Own texts are possible with `led_status` and `led_states` under `translations`. The tile is shown on cards without a stove picture.
+- New sensor **LED status**: the state of the LED as the fire+ reports it, for example `Gelb blinkt`. It is not translated, so automations work in every language.
+- **Light strip** on the stove picture: its three LEDs light up in the colour of the LED, a blinking state fades. It is on by default for *LIVERA 2 M*, *2 L*, *Panorama M* and *Panorama L*. For every other stove with a picture it can be ticked in the editor under “Show”. It lies under the stove and can be moved, turned and resized.
+- **Window shape** for corner stoves: the fire follows the pane instead of a rectangle. Preset for the four *LIVERA* models, adjustable for all others.
+- Cards that already show a picture of one of these *LIVERA* models take the new window by themselves. A window you adjusted stays as it is.
+- Unchanged copies of the blueprint are updated automatically, existing automations keep their settings.
+
 ## 2026.12.3-beta.2
 
 - Dashboard card 1.0.24: the **light strip** now lies **under the stove** by default, at the lower edge of the stove picture. Before, it was drawn across the front of many stoves (*BRUNELLO*, *GARDA*, *FORANO*, *IMOLA*, …). This applies to all stoves whose place was not measured and to your own photos. The measured places of *LIVERA 2 M*, *2 L*, *Panorama M* and *Panorama L* stay, and so does a strip you moved yourself.

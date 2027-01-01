@@ -6,7 +6,7 @@
  * next to the values of the fire+ combustion control. Every value can be hidden.
  */
 
-const CARD_VERSION = "1.0.24";
+const CARD_VERSION = "1.0.25";
 const DOMAIN = "drooff_fireplus_v2";
 const REPOSITORY = "https://github.com/steigerbalett/ha-drooff-fireplus-v2";
 /* share of the window on each side that fades into the picture (stove_window_soft, pictures of older versions) */
@@ -207,6 +207,17 @@ const I18N = {
     ember: "Glut",
     ember_on: "Abbrand",
     ember_off: "Erhalten",
+    led_status: "LED-Anzeige",
+    led_states: {
+      off: "aus",
+      green: "Grün",
+      green_blinking: "Grün blinkt",
+      yellow: "Gelb",
+      yellow_blinking: "Gelb blinkt",
+      violet_dark: "Violett dunkel",
+      orange: "Orange",
+      red_blinking: "Rot blinkt",
+    },
     operating_time: "Betriebszeit",
     brightness: "Helligkeit",
     volume: "Lautstärke",
@@ -384,6 +395,17 @@ const I18N = {
     ember: "Ember",
     ember_on: "Burndown",
     ember_off: "Preserve",
+    led_status: "LED indicator",
+    led_states: {
+      off: "off",
+      green: "Green",
+      green_blinking: "Green, blinking",
+      yellow: "Yellow",
+      yellow_blinking: "Yellow, blinking",
+      violet_dark: "Dark violet",
+      orange: "Orange",
+      red_blinking: "Red, blinking",
+    },
     operating_time: "Operating time",
     brightness: "Brightness",
     volume: "Volume",
@@ -559,6 +581,17 @@ const I18N = {
     ember: "Gloed",
     ember_on: "Uitbranden",
     ember_off: "Behouden",
+    led_status: "LED-indicator",
+    led_states: {
+      off: "uit",
+      green: "Groen",
+      green_blinking: "Groen, knipperend",
+      yellow: "Geel",
+      yellow_blinking: "Geel, knipperend",
+      violet_dark: "Donkerviolet",
+      orange: "Oranje",
+      red_blinking: "Rood, knipperend",
+    },
     operating_time: "Bedrijfstijd",
     brightness: "Helderheid",
     volume: "Volume",
@@ -674,6 +707,17 @@ const I18N = {
     ember: "Braises",
     ember_on: "Combustion",
     ember_off: "Maintien",
+    led_status: "Voyant LED",
+    led_states: {
+      off: "éteint",
+      green: "Vert",
+      green_blinking: "Vert clignotant",
+      yellow: "Jaune",
+      yellow_blinking: "Jaune clignotant",
+      violet_dark: "Violet foncé",
+      orange: "Orange",
+      red_blinking: "Rouge clignotant",
+    },
     operating_time: "Durée de fonctionnement",
     brightness: "Luminosité",
     volume: "Volume",
@@ -849,6 +893,17 @@ const I18N = {
     ember: "Braci",
     ember_on: "Combustione",
     ember_off: "Mantenimento",
+    led_status: "Indicatore LED",
+    led_states: {
+      off: "spento",
+      green: "Verde",
+      green_blinking: "Verde lampeggiante",
+      yellow: "Giallo",
+      yellow_blinking: "Giallo lampeggiante",
+      violet_dark: "Viola scuro",
+      orange: "Arancione",
+      red_blinking: "Rosso lampeggiante",
+    },
     operating_time: "Ore di esercizio",
     brightness: "Luminosità",
     volume: "Volume",
@@ -962,6 +1017,17 @@ const I18N = {
     ember: "Żar",
     ember_on: "Dopalanie",
     ember_off: "Podtrzymanie",
+    led_status: "Wskaźnik LED",
+    led_states: {
+      off: "wyłączony",
+      green: "Zielony",
+      green_blinking: "Zielony, miga",
+      yellow: "Żółty",
+      yellow_blinking: "Żółty, miga",
+      violet_dark: "Ciemnofioletowy",
+      orange: "Pomarańczowy",
+      red_blinking: "Czerwony, miga",
+    },
     operating_time: "Czas pracy",
     brightness: "Jasność",
     volume: "Głośność",
@@ -1075,6 +1141,17 @@ const I18N = {
     ember: "Uhlíky",
     ember_on: "Dohořívání",
     ember_off: "Udržování",
+    led_status: "LED kontrolka",
+    led_states: {
+      off: "nesvítí",
+      green: "Zelená",
+      green_blinking: "Zelená, bliká",
+      yellow: "Žlutá",
+      yellow_blinking: "Žlutá, bliká",
+      violet_dark: "Tmavě fialová",
+      orange: "Oranžová",
+      red_blinking: "Červená, bliká",
+    },
     operating_time: "Doba provozu",
     brightness: "Jas",
     volume: "Hlasitost",
@@ -1188,6 +1265,17 @@ const I18N = {
     ember: "Gløder",
     ember_on: "Udbrænding",
     ember_off: "Bevar",
+    led_status: "LED-indikator",
+    led_states: {
+      off: "slukket",
+      green: "Grøn",
+      green_blinking: "Grøn, blinker",
+      yellow: "Gul",
+      yellow_blinking: "Gul, blinker",
+      violet_dark: "Mørk violet",
+      orange: "Orange",
+      red_blinking: "Rød, blinker",
+    },
     operating_time: "Driftstid",
     brightness: "Lysstyrke",
     volume: "Lydstyrke",
@@ -1287,7 +1375,17 @@ const STATUS_COLOR = {
 
 /* LED of the stove, from the led_status attribute of the operation status, e.g. "Gelb blinkt" */
 const LED_COLOR = { Gruen: "#43a047", Gelb: "#fbc02d", Orange: "#ef6c00", Violett: "#7b3cff", Rot: "#e53935", aus: "#8a8a8a" };
-const LED_LABEL = { de: "LED-Anzeige", en: "LED indicator", fr: "Voyant LED" };
+/* text of each state in led_states of the translations, an unknown state is shown as the fire+ reports it */
+const LED_STATE = {
+  aus: "off",
+  Gruen: "green",
+  "Gruen blinkt": "green_blinking",
+  Gelb: "yellow",
+  "Gelb blinkt": "yellow_blinking",
+  "Violett dunkel": "violet_dark",
+  Orange: "orange",
+  "Rot blinkt": "red_blinking",
+};
 
 /* The light strip of the fire+ has three equidistant LEDs and can be stuck anywhere on the stove.
    It is placed by its middle (percent of the picture), its length (percent of the picture width),
@@ -3100,12 +3198,11 @@ class DrooffFireplusCard extends HTMLElement {
     const ledRaw = usable(statusObj) ? statusObj.attributes.led_status : "";
     /* with a stove picture the light strip shows the LED, the tile would only repeat it */
     if (this._show("led_status") && ledRaw && !cfg.stove_image) {
-      const l = lang(this._hass, this._config).slice(0, 2);
       const color = LED_COLOR[ledRaw.split(" ")[0]] || LED_COLOR.aus;
-      const text = l === "de" ? ledRaw.replace("Gruen", "Grün") : ledRaw;
+      const text = t.led_states[LED_STATE[ledRaw]] || ledRaw;
       tiles.push(`
         <div class="tile"${this._mi("operation_status")}>
-          <span class="label">${esc(LED_LABEL[l] || LED_LABEL.en)}</span>
+          <span class="label">${esc(t.led_status)}</span>
           <span class="val"><span class="led-dot ${ledRaw.endsWith("blinkt") ? "blink" : ""}" style="background:${color}"></span>${esc(text)}</span>
         </div>`);
     }

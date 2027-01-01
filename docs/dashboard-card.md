@@ -24,7 +24,7 @@ A Lovelace dashboard card for the Home Assistant integration [Drooff fire+ V2](h
 - Temperature with target and maximum, heating progress, air slider, chimney draught
 - **Recommended wood load shown as logs** (stack of split logs, half a log is drawn smaller)
 - **Optional: a picture of your stove** – the fire is then shown inside its window (default is the open fireplace)
-- **LED of the fire+**: without a stove picture a tile shows the state as the fire+ reports it (`Gelb blinkt`, …). On a stove picture the **light strip** with its three LEDs lights up in that colour, a blinking state fades
+- **LED of the fire+**: without a stove picture a tile shows its state in the language of the card (`Yellow, blinking`, …). On a stove picture the **light strip** with its three LEDs lights up in that colour, a blinking state fades
 - **Stove model selection** for all Drooff fire+ stoves: applies the optimal draught range and offers the product pictures of Drooff, which come with the integration
 - Burn rate (1–6 or 1–7, only Eco and Power on stoves with the Blue Angel label) and ember burndown can be changed directly in the card (`controls: false` turns this off). Like the fire+ web app, controls are locked while a remote control, room controller or the panel controls the fire+
 - **Click for details**: a click on a value opens the dialog of its entity with history and settings, like an entities card (`more_info: false` turns this off)

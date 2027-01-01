@@ -159,7 +159,7 @@ L'éditeur de la carte détecte automatiquement l'appareil fire+ et ses entités
 
 ### État de la LED, ruban LED et forme de la vitre
 
-- Sans photo du poêle, une tuile affiche l'état de la LED tel que le fire+ le signale ; elle se décoche dans l'éditeur sous « Afficher ».
+- Sans photo du poêle, une tuile affiche l'état de la LED dans la langue de la carte ; elle se décoche dans l'éditeur sous « Afficher ».
 - Sur une photo du poêle, le ruban à trois LED est superposé dans la couleur de la LED ; les états clignotants s'estompent en fondu. Il est activé par défaut pour les LIVERA 2 L, 2 M, Panorama M et Panorama L (`led_strip`), se place librement (`led_strip_position`) et se décoche dans l'éditeur sous « Afficher ». `led_strip_debug` l'affiche pour l'alignement.
 - `stove_window_shape` adapte le feu aux vitres non rectangulaires, par ex. des poêles d'angle.
 - Le ruban LED, la vitre et sa forme sont préréglés pour les LIVERA 2 L, LIVERA 2 M, Panorama M et Panorama L.
